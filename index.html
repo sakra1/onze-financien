@@ -4008,7 +4008,7 @@ function buildShare() {
   const ib = ibYears().map(Y => { try { const { I } = ibBest(Y); if (!I) return null; const W = ['S', 'E'].filter(w => I.p[w]); if (!W.length) return null;
     return { y: Y, tot: W.reduce((a, w) => a + I.p[w].eff, 0) - (I.box3 && I.box3.tax ? I.box3.tax : 0), proj: W.some(w => I.p[w].proj) }; } catch (e) { return null; } }).filter(Boolean);
   return { v: 1, at: new Date().toISOString(), names: { S: 'Sander', E: 'Ellen' },
-    verm: cur ? { net: cur.net, ow: cur.woz - cur.hyp, sp: cur.spaar, d: NU && NU.v0 && NU.v0.net != null ? NU.net - NU.v0.net : null, perDag: NU && NU.pd ? NU.pd.net : null, pdOw: NU && NU.pd ? NU.pd.ow : null, pdSp: NU && NU.pd ? NU.pd.sp : null, live: !!NU, year: cur.year } : null,
+    verm: cur ? { net: cur.net, ow: cur.woz - cur.hyp, woz: cur.woz, hyp: cur.hyp, sp: cur.spaar, pdWoz: NU && NU.pd ? NU.pd.woz : null, pdHyp: NU && NU.pd ? NU.pd.hyp : null, d: NU && NU.v0 && NU.v0.net != null ? NU.net - NU.v0.net : null, perDag: NU && NU.pd ? NU.pd.net : null, pdOw: NU && NU.pd ? NU.pd.ow : null, pdSp: NU && NU.pd ? NU.pd.sp : null, live: !!NU, year: cur.year } : null,
     maand: { in: m.in, uit: m.uit, spaar: m.spaar },
     netto: { S: net('S'), E: net('E') }, ib };
 }
@@ -4308,7 +4308,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 22:15';
+const APP_VERSION = '2026-11-29 22:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
