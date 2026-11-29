@@ -433,7 +433,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="card-head"><h2>Alle inkomsten</h2><span class="num" id="inTotal"></span></div>
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
       <div id="mIncome"></div>
-      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand gemiddeld. Alle inkomsten rekent de app zelf uit ("berekend"), allemaal bij het salaris van nu: het netto salaris zoals in Inkomen → Loon en belasting, en vakantiegeld, eindejaarsuitkering en DCA alsof jullie een heel jaar dit salaris hebben (de werkelijke bedragen van dit jaar staan bij Sparen → Verwacht en bij Netto per jaar), de belastingteruggaaf zoals bij Inkomstenbelasting, en de kinderbijslag uit de parameter kinderbijslag. Uit het tabblad in_uit komen alleen de namen van de posten; een post die de app niet herkent, neemt hij over uit in_uit.</div></details>
+      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand gemiddeld. Alle inkomsten rekent de app zelf uit ("berekend"), allemaal bij het salaris van nu: het netto salaris zoals op de tab Bruto-netto, en vakantiegeld, eindejaarsuitkering en DCA alsof jullie een heel jaar dit salaris hebben (de werkelijke bedragen van dit jaar staan bij Sparen → Verwacht en bij Netto per jaar), de belastingteruggaaf zoals bij Inkomstenbelasting, en de kinderbijslag uit de parameter kinderbijslag. Uit het tabblad in_uit komen alleen de namen van de posten; een post die de app niet herkent, neemt hij over uit in_uit.</div></details>
     </div>
     <div class="card" id="mDetSp" hidden>
       <div class="card-head"><h2>Sparen: begroot en verwacht</h2><span class="tiny">per maand</span></div>
@@ -2118,7 +2118,7 @@ function renderBN() {
     }
     expl = [
       ['Berekening', `maand voor maand uit het salaris en de toelage in salaris geschiedenis (bruto_${who}, toelage_${who}) en de vergoedingen uit parameters. Nabetalingen en bedragen in de kolommen voor overig en reiskosten tellen hier niet mee.`],
-      ['Volgens Excel', 'het netto uit salaris geschiedenis: de ingevulde maanden plus een prognose voor de rest. Dit telt wél mee in de jaaroverzichten (Over de jaren); voor een afgesloten jaar zijn dat de bedragen van je loonstroken.'],
+      ['Volgens Excel', 'het netto uit salaris geschiedenis: de ingevulde maanden plus een prognose voor de rest. Dit telt wél mee in de grafieken per jaar (Inkomen en Vermogen); voor een afgesloten jaar zijn dat de bedragen van je loonstroken.'],
       ['Jaarinkomen ABP', 'voltijd, salaris en toelage van januari; hierover gaat de pensioenpremie, naar rato van je fte.'],
       ['Bruto', 'salaris, toelage, vakantiegeld, eindejaarsuitkering en DCA.'],
       ['Fiscaal loon', 'bruto min pensioen-, AOP- en AOV-premie, zoals op je jaaropgave.'],
@@ -4092,7 +4092,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 14:05';
+const APP_VERSION = '2026-11-29 14:15';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
