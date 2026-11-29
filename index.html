@@ -595,7 +595,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="card-head"><h2>Reële cao-loonontwikkeling</h2><span class="tiny">index, <span class="refY">2000</span> = 100</span></div>
       <div class="controls" id="k3Chips"></div>
       <div class="chart" id="k3Chart"></div>
-      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar. Gestreept: de koopkracht van de mediane Nederlander volgens CBS, ook met <span class="refY">2000</span> = 100.</div>
+      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo. Gestreept: de koopkracht van de mediane Nederlander volgens CBS, ook met <span class="refY">2000</span> = 100.</div>
     </div>
 
     <div class="card" id="sec-fte">
@@ -2944,7 +2944,7 @@ function barChart(host, cats, series, opts) {
   host._hide = hideB;
 }
 
-const KUI = { k4: { st: true, pr: true, ca: true, ej: true, vu: true, inf: true }, k1: { S: true, E: true, I: true, M: true }, k2: { I: true, S: true, E: false }, k3: { S: true, E: true, K: true }, k5: { S: true, E: true, T: true, K: true }, k6: { c: true, p: true }, k7: { p: true, n: true, r: true, c: true }, range: 10, person: 'S', eju: true };
+const KUI = { k4: { st: true, pr: true, ca: true, ej: true, vu: true, inf: true }, k1: { S: true, E: true, I: true, M: true }, k2: { I: true, S: true, E: false }, k3: { S: true, E: true, M: true, K: true }, k5: { S: true, E: true, T: true, K: true }, k6: { c: true, p: true }, k7: { p: true, n: true, r: true, c: true }, range: 10, person: 'S', eju: true };
 /* ===== carrière-analyse, zoals in het notebook (cel "COMPUTE PROMOTION FACTOR") ===== */
 function careerSeries(who) {
   const H = DATA.hist;
@@ -3174,12 +3174,14 @@ function renderKoopkracht() {
   // 3. real cao
   if (hasCao) {
     const real = path => { const o = []; for (let y = REF_Y; y <= CPI_LAST; y++) o.push({ x: y, y: caoAvg(path, y) / priceIdx(y) * 100 }); return o; };
+    const realMod = []; if (CPI_LAST) for (let y = REF_Y; y <= CPI_LAST; y++) if (modI(y) != null && priceIdx(y)) realMod.push({ x: y, y: modI(y) / priceIdx(y) * 100 });
     lineChart($('#k3Chart'), [
       { name: 'Sander', color: '--s1', points: KUI.k3.S ? real(pS) : [] },
       { name: 'Ellen', color: '--s2', points: KUI.k3.E ? real(pE) : [] },
+      { name: 'Modaal', color: '--s3', points: KUI.k3.M ? realMod : [] },
       { name: 'CBS mediaan', color: '--ink-3', dashedAll: true, points: KUI.k3.K ? kkSeries(REF_Y) : [] }
     ], { label: 'reële cao-loonontwikkeling', yZero: false, refLine: 100, yFmt: fmtIdx, tipFmt: fmtIdx, xFmt: String, tipTitle: avgTitle });
-    chips($('#k3Chips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']].concat(Object.keys(KK).length ? [['K', 'CBS mediaan', '--ink-3', true]] : []), KUI.k3, renderKoopkracht);
+    chips($('#k3Chips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']].concat(realMod.length ? [['M', 'Modaal', '--s3']] : []).concat(Object.keys(KK).length ? [['K', 'CBS mediaan', '--ink-3', true]] : []), KUI.k3, renderKoopkracht);
 
     renderCareer();
   }
@@ -4079,7 +4081,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 11:55';
+const APP_VERSION = '2026-11-29 12:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
