@@ -4041,6 +4041,8 @@ async function uploadShare() {
 }
 function shareStatus(msg) {
   const at = lsGet('of-share-at'), tok = lsGet('of-gh-token');
+  // de sleutel zelf tonen we niet; wel dat hij bewaard is
+  $('#ghTok').placeholder = tok ? 'Sleutel bewaard (verborgen). Plak een nieuwe om te vervangen' : 'GitHub-toegangssleutel';
   $('#stShare').textContent = msg || (!tok ? 'nog niet ingesteld' : at ? `bijgewerkt ${fmtDate(new Date(at))} ${new Date(at).toTimeString().slice(0, 5)}` : 'nog niet gedeeld');
 }
 async function shareNow(auto) {
@@ -4315,7 +4317,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 21:30';
+const APP_VERSION = '2026-11-29 21:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
