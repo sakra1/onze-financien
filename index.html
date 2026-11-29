@@ -80,6 +80,8 @@ header.top .btn { background: transparent; color: var(--accent-ink); border-colo
 
 main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(120px + env(safe-area-inset-bottom)); display: grid; gap: 14px; overflow-x: clip; touch-action: pan-y pinch-zoom; }
 html, body { overflow-x: clip; }
+/* geen terugveren boven- en onderaan de pagina: daarbij schuift de kop mee en schokken de vastgezette keuzeregels */
+html, body { overscroll-behavior-y: none; }
 section[data-view] { will-change: auto; }
 section[data-view].swiping, section[data-view].peek { will-change: transform; backface-visibility: hidden; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; min-width: 0; }
@@ -510,7 +512,7 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="card" id="sec-inkomen">
       <div class="card-head"><h2>Inkomen per jaar</h2><span class="tiny">licht = (deels) prognose</span></div>
       <div class="controls">
-        <div class="seg" role="group" aria-label="Bruto of netto">
+        <div class="seg" role="group" aria-label="Bruto of netto" data-joinrg>
           <button type="button" data-inc-kind="netto" aria-pressed="true">Netto</button>
           <button type="button" data-inc-kind="bruto" aria-pressed="false">Bruto</button>
         </div>
@@ -4106,7 +4108,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 13:20';
+const APP_VERSION = '2026-11-29 13:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
