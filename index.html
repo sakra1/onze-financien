@@ -310,6 +310,10 @@ html.blurred main, html.blurred header.top { filter: blur(14px); }
 #fsOverlay .fs-close { border: 0; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 14px; cursor: pointer; }
 #fsOverlay .card { margin: 0; }
 #fsOverlay .fs-btn { display: none; }
+/* vergrootknop altijd rechts naast de titel; een ondertitel loopt eronder door */
+.card-head.has-fs { position: relative; padding-right: 40px; }
+.card-head.has-fs > .fs-btn { position: absolute; top: -3px; right: 0; margin: 0; }
+#fsOverlay .card-head.has-fs { padding-right: 0; }
 /* schermvullend: alleen de grafieken met hun knoppen en legenda, zonder tegels en uitleg */
 #fsOverlay .tiles, #fsOverlay .note, #fsOverlay details.table, #fsOverlay .math-ex { display: none; }
 .math { font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; font-style: italic; text-align: center; margin: 8px 0; font-size: 15px; color: var(--ink); }
@@ -4000,7 +4004,7 @@ function initChartTools() {
     const head = card.querySelector(':scope > .card-head');
     if (!head || !card.querySelector('.chart') || head.querySelector('.fs-btn')) continue;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'fs-btn'; b.title = 'Vergroot'; b.setAttribute('aria-label', 'Grafiek vergroten'); b.textContent = '⤢';
-    b.addEventListener('click', () => fsOpen(card)); head.appendChild(b);
+    b.addEventListener('click', () => fsOpen(card)); head.appendChild(b); head.classList.add('has-fs');
     if (RANGE_CARDS.includes(card.id)) {
       const seg = document.createElement('div'); seg.className = 'seg rg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Periode');
       seg.innerHTML = '<button type="button" data-rg="10" aria-pressed="false">10 jaar</button><button type="button" data-rg="0" aria-pressed="true">Alles</button>';
@@ -4108,7 +4112,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 13:45';
+const APP_VERSION = '2026-11-29 13:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
