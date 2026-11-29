@@ -4308,7 +4308,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 22:30';
+const APP_VERSION = '2026-11-29 22:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4368,9 +4368,13 @@ let LOCK_T = Date.now();
 document.addEventListener('visibilitychange', () => {
   if (!lockOn()) return;
   if (document.hidden) { LOCK_T = Date.now(); document.documentElement.classList.add('blurred'); }
-  else { document.documentElement.classList.remove('blurred'); if (Date.now() - LOCK_T > LOCK_AFTER) { lockShow(); unlock(true); } }
+  // Safari staat Face ID zonder tik maar één keer per geladen pagina toe. Terug na meer dan 5 minuten? Dan de pagina opnieuw laden:
+  // zo krijgt het slot weer zijn ene poging zonder tik en verschijnt Face ID vanzelf (de gegevens staan bewaard op het toestel)
+  else { document.documentElement.classList.remove('blurred'); if (Date.now() - LOCK_T > LOCK_AFTER) { lockShow(); location.reload(); } }
 });
-if (lockOn()) { lockShow(); unlock(true); } else lockHide();
+// bij openen meteen Face ID; heeft de pagina nog geen focus, dan zodra hij die krijgt
+function autoUnlock() { if (document.hasFocus()) unlock(true); else window.addEventListener('focus', () => unlock(true), { once: true }); }
+if (lockOn()) { lockShow(); autoUnlock(); } else lockHide();
 lockStatus();
 async function checkUpdate(manual) {
   try {
