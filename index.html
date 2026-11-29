@@ -550,7 +550,7 @@ section.swiping .pinned-row { visibility: hidden; }
 
 
     <div class="card" id="sec-koopkracht">
-      <div class="card-head"><h2>Koopkracht van ons netto inkomen</h2><span class="tiny" id="k5Unit">index</span></div>
+      <div class="card-head"><h2>Koopkracht netto inkomen</h2><span class="tiny" id="k5Unit">index</span></div>
       <div class="controls" id="k5Chips"></div>
       <div class="chart" id="k5Chart"></div>
       <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="k5Table"></div></details>
@@ -4112,7 +4112,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 13:55';
+const APP_VERSION = '2026-11-29 14:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
