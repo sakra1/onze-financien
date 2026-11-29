@@ -320,6 +320,8 @@ html.blurred main, html.blurred header.top { filter: blur(14px); }
 .card-head.has-fs { position: relative; padding-right: 40px; }
 .card-head.has-fs > .fs-btn { position: absolute; top: -3px; right: 0; margin: 0; }
 #fsOverlay .card-head.has-fs { padding-right: 0; }
+/* ondertitel van een grafiekkaart altijd op een eigen regel onder de titel, ook als hij kort is */
+.card-head.has-fs > .tiny { flex-basis: 100%; margin-top: -4px; }
 /* schermvullend: alleen de grafieken met hun knoppen en legenda, zonder tegels en uitleg */
 #fsOverlay .tiles, #fsOverlay .note, #fsOverlay details.table, #fsOverlay .math-ex { display: none; }
 .math { font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; font-style: italic; text-align: center; margin: 8px 0; font-size: 15px; color: var(--ink); }
@@ -4238,7 +4240,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 20:20';
+const APP_VERSION = '2026-11-29 20:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
