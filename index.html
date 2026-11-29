@@ -3015,6 +3015,7 @@ function barChart(host, cats, series, opts) {
       let p = 0, n = 0; for (const s of vis) { const v = s.values[c]; if (v == null) continue; if (v >= 0) p += v; else n += v; }
       hi = Math.max(hi, p); lo = Math.min(lo, n);
     } else for (const s of vis) { const v = s.values[c]; if (v != null) { hi = Math.max(hi, v); lo = Math.min(lo, v); } }
+    if (opts.totals && opts.totals.values[c] != null) { hi = Math.max(hi, opts.totals.values[c]); lo = Math.min(lo, opts.totals.values[c]); }
   }
   const ticks = niceTicks(lo, hi || 1, 4);
   const y0 = ticks[0], y1 = ticks[ticks.length - 1];
@@ -3409,18 +3410,20 @@ function renderOpbouw() {
 }
 
 function renderFte() {
-  // gemiddelde omvang per jaar (maanden met verlof of een halve maand tellen naar rato mee), Sander en Ellen gestapeld: de bovenkant is samen
+  // gemiddelde omvang per jaar (maanden met verlof of een halve maand tellen naar rato mee); Sander en Ellen naast elkaar,
+  // elk vanaf nul (gestapeld lijkt de bovenste te veranderen als de onderste verandert), samen als lijn
   const H = DATA.hist.filter(r => r.fs != null || r.fe != null), by = {};
   for (const r of H) { const y = new Date(r.d).getUTCFullYear(), o = by[y] = by[y] || { s: 0, e: 0, n: 0, prog: false }; o.s += r.fs || 0; o.e += r.fe || 0; o.n++; if (r.d > TODAY.getTime()) o.prog = true; }
   const cats = Object.keys(by).map(Number).sort((a, b) => a - b), S = {}, E = {};
   for (const y of cats) { S[y] = by[y].s / by[y].n; E[y] = by[y].e / by[y].n; }
-  const f2 = v => NUM2.format(Math.round(v * 100) / 100);
+  const f2 = v => NUM2.format(Math.round(v * 100) / 100), T = {}; for (const y of cats) T[y] = S[y] + E[y];
   barChart($('#fteChart'), cats, [
     { k: 'S', name: 'Sander', color: '--s1', on: GUI.fteOn.S, values: S },
     { k: 'E', name: 'Ellen', color: '--s2', on: GUI.fteOn.E, values: E }
-  ], { stack: true, label: 'omvang aanstellingen', progCat: y => by[y].prog, fmt: v => f2(v) + ' fte', yFmt: f2,
-    tipExtra: y => `<div class="r"><span>Samen</span><span>${f2(S[y] + E[y])} fte</span></div>${by[y].n < 12 ? `<div class="tiny muted">gemiddelde over ${by[y].n} ${by[y].n === 1 ? 'maand' : 'maanden'}</div>` : ''}` });
-  chips($('#fteChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], GUI.fteOn, renderFte);
+  ], { label: 'omvang aanstellingen', progCat: y => by[y].prog, fmt: v => f2(v) + ' fte', yFmt: f2,
+    totals: GUI.fteOn.T ? { values: T, color: '--s3', name: 'Samen' } : null,
+    tipExtra: y => `<div class="r"><span>Samen</span><span>${f2(T[y])} fte</span></div>${by[y].n < 12 ? `<div class="tiny muted">gemiddelde over ${by[y].n} ${by[y].n === 1 ? 'maand' : 'maanden'}</div>` : ''}` });
+  chips($('#fteChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2'], ['T', 'Samen', '--s3']], GUI.fteOn, renderFte);
 }
 
 function renderWonen() {
@@ -4226,7 +4229,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 20:00';
+const APP_VERSION = '2026-11-29 20:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
