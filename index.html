@@ -603,7 +603,7 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
 
     <div class="card" id="sec-fte">
-      <div class="card-head"><h2>Omvang aanstellingen</h2><span class="tiny">fte</span></div>
+      <div class="card-head"><h2>Omvang aanstellingen</h2><span class="tiny">gemiddeld per jaar, fte</span></div>
       <div class="controls" id="fteChips"></div>
       <div class="chart" id="fteChart"></div>
     </div>
@@ -3409,19 +3409,18 @@ function renderOpbouw() {
 }
 
 function renderFte() {
-  const H = DATA.hist.filter(r => r.fs != null || r.fe != null);
-  const mk = f => H.map(r => ({ x: r.d, y: f(r), prog: r.d > TODAY.getTime() }));
-  const ser = [
-    { k: 'S', name: 'Sander', color: '--s1', points: mk(r => r.fs || 0) },
-    { k: 'E', name: 'Ellen', color: '--s2', points: mk(r => r.fe || 0).filter((p, i, a) => p.y > 0 || a.slice(0, i).some(q => q.y > 0)) },
-    { k: 'T', name: 'Samen', color: '--s3', points: mk(r => (r.fs || 0) + (r.fe || 0)) }
-  ];
-  const yearTicks = (a, b) => { const o = []; for (let y = new Date(a).getUTCFullYear() + 1; y <= new Date(b).getUTCFullYear(); y++) o.push(Date.UTC(y, 0, 1)); return o; };
-  lineChart($('#fteChart'), ser.map(s => ({ ...s, points: GUI.fteOn[s.k] ? s.points : [] })), {
-    label: 'omvang aanstellingen', step: true, yFmt: v => NUM2.format(v), tipFmt: v => NUM2.format(Math.round(v * 100) / 100) + ' fte',
-    xFmt: v => String(new Date(v).getUTCFullYear()), xTicks: yearTicks,
-    tipTitle: v => `${MONTHS[new Date(v).getUTCMonth()]} ${new Date(v).getUTCFullYear()}` });
-  chips($('#fteChips'), ser.map(s => [s.k, s.name, s.color]), GUI.fteOn, renderFte);
+  // gemiddelde omvang per jaar (maanden met verlof of een halve maand tellen naar rato mee), Sander en Ellen gestapeld: de bovenkant is samen
+  const H = DATA.hist.filter(r => r.fs != null || r.fe != null), by = {};
+  for (const r of H) { const y = new Date(r.d).getUTCFullYear(), o = by[y] = by[y] || { s: 0, e: 0, n: 0, prog: false }; o.s += r.fs || 0; o.e += r.fe || 0; o.n++; if (r.d > TODAY.getTime()) o.prog = true; }
+  const cats = Object.keys(by).map(Number).sort((a, b) => a - b), S = {}, E = {};
+  for (const y of cats) { S[y] = by[y].s / by[y].n; E[y] = by[y].e / by[y].n; }
+  const f2 = v => NUM2.format(Math.round(v * 100) / 100);
+  barChart($('#fteChart'), cats, [
+    { k: 'S', name: 'Sander', color: '--s1', on: GUI.fteOn.S, values: S },
+    { k: 'E', name: 'Ellen', color: '--s2', on: GUI.fteOn.E, values: E }
+  ], { stack: true, label: 'omvang aanstellingen', progCat: y => by[y].prog, fmt: v => f2(v) + ' fte', yFmt: f2,
+    tipExtra: y => `<div class="r"><span>Samen</span><span>${f2(S[y] + E[y])} fte</span></div>${by[y].n < 12 ? `<div class="tiny muted">gemiddelde over ${by[y].n} ${by[y].n === 1 ? 'maand' : 'maanden'}</div>` : ''}` });
+  chips($('#fteChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], GUI.fteOn, renderFte);
 }
 
 function renderWonen() {
@@ -4227,7 +4226,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 16:25';
+const APP_VERSION = '2026-11-29 20:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
