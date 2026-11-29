@@ -291,6 +291,9 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .rows .r:last-child { border-bottom: 0; }
 .rows.tev .r { justify-content: flex-start; align-items: baseline; }
 .rows.tev .r > span:last-child { white-space: normal; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* Toekomst-tegels: label, getal en toelichting per rij op dezelfde hoogte (subgrid) */
+#tTiles { grid-auto-rows: auto; }
+#tTiles .tile { grid-row: span 3; grid-template-rows: subgrid; gap: 2px; }
 #tYears table { font-size: 13px; } #tYears td, #tYears th { padding-left: 4px; padding-right: 4px; }
 .rows .r.total { font-weight: 700; }
 .rows .r > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -4224,7 +4227,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 16:20';
+const APP_VERSION = '2026-11-29 16:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
