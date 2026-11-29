@@ -525,9 +525,9 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="card" id="sec-modaal">
       <div class="card-head"><h2>Vergeleken met Nederland</h2><span class="tiny" id="cmpSub">bruto per jaar</span></div>
       <div class="controls">
-        <div class="seg" role="group" aria-label="Weergave">
-          <button type="button" data-cmp="keer" aria-pressed="true">Keer modaal</button>
-          <button type="button" data-cmp="eur" aria-pressed="false">In euro's</button>
+        <div class="seg" role="group" aria-label="Weergave" data-joinrg>
+          <button type="button" data-cmp="keer" aria-pressed="true" aria-label="Keer modaal">× modaal</button>
+          <button type="button" data-cmp="eur" aria-pressed="false" aria-label="In euro's">€</button>
           <button type="button" data-cmp="pos" aria-pressed="false">Percentiel</button>
         </div>
       </div>
@@ -4108,7 +4108,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 13:35';
+const APP_VERSION = '2026-11-29 13:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
