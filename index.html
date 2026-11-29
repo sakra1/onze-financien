@@ -3423,10 +3423,8 @@ function renderFte() {
   const H = DATA.hist.filter(r => r.fs != null || r.fe != null);
   const clean = vals => { const v = vals.slice(); for (let i = 1; i < v.length - 1; i++) { const a = v[i - 1], b = v[i + 1]; if (a !== b && v[i] > Math.min(a, b) && v[i] < Math.max(a, b)) v[i] = b; } return v; };
   const fs = clean(H.map(r => r.fs || 0)), fe = clean(H.map(r => r.fe || 0));
-  const steps = (vals, from) => { const o = []; let prev = null;
-    H.forEach((r, i) => { if (i < from) return; const v = Math.round(vals[i] * 10000) / 10000, prog = r.d > TODAY.getTime();
-      const lastAct = !prog && (i === H.length - 1 || H[i + 1].d > TODAY.getTime());
-      if (v !== prev || i === H.length - 1 || lastAct) o.push({ x: r.d, y: v, prog }); prev = v; }); return o; };
+  // elke maand een punt (de lijn blijft een trapje), zodat de aanwijzer maand voor maand meeloopt
+  const steps = (vals, from) => H.slice(from).map((r, k) => ({ x: r.d, y: Math.round(vals[from + k] * 10000) / 10000, prog: r.d > TODAY.getTime() }));
   const eStart = Math.max(0, fe.findIndex(v => v > 0));
   const dom = [H[0].d, H[H.length - 1].d], f2 = v => NUM2.format(Math.round(v * 100) / 100);
   const yearTicks = (a, b) => { const o = []; for (let y = new Date(a).getUTCFullYear() + 1; y <= new Date(b).getUTCFullYear(); y++) o.push(Date.UTC(y, 0, 1)); return o; };
@@ -4240,7 +4238,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 20:30';
+const APP_VERSION = '2026-11-29 20:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
