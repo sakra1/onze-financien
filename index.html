@@ -692,9 +692,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls" id="w3Chips"></div>
       <div class="chart" id="w3Chart"></div>
       <div class="note">Hypotheekrente + aflossing als deel van het bruto inkomen samen; premies voor de spaarpolis los. <span id="halfNote"></span></div>
-      <h3>Huizenprijzen per jaar</h3>
-      <div class="chart" id="w4Chart"></div>
-      <div class="note">Stijging van de CBS-prijsindex bestaande koopwoningen in Nederland: het jaargemiddelde tegenover het jaar ervoor; voor het lopende jaar de maanden tot nu tegenover dezelfde maanden een jaar eerder. Met deze index schat de app de WOZ-waarde zolang er geen nieuwe beschikking is.</div>
     </div>
 
 
@@ -3319,23 +3316,6 @@ function renderWonen() {
     { name: 'Premie spaarpolis', color: '--s2', on: GUI.w3On.p, values: pr }
   ], { stack: true, label: 'woonquote', progCat: y => A[y].prog, fmt: v => PCT1.format(v / 100) });
   chips($('#w3Chips'), [['q', 'Rente + aflossing', '--s4'], ['p', 'Premie spaarpolis', '--s2']], GUI.w3On, renderWonen);
-
-  // huizenprijzen per jaar (CBS, Nederland): jaargemiddelde tegenover het jaar ervoor, net als de inflatie
-  const HN = typeof LIVE !== 'undefined' && LIVE && LIVE.huis && LIVE.huis.nl;
-  const hv = {}, hNote = {};
-  if (HN) {
-    const ys = [...new Set(Object.keys(HN).map(k => +k.slice(0, 4)))].sort((a, b) => a - b);
-    for (const y of ys) {
-      const ms = []; for (let m = 1; m <= 12; m++) { const k = `${y}-${String(m).padStart(2, '0')}`, k0 = `${y - 1}-${String(m).padStart(2, '0')}`; if (HN[k] && HN[k0]) ms.push([HN[k], HN[k0]]); }
-      if (!ms.length) continue;
-      hv[y] = Math.round((ms.reduce((a, x) => a + x[0], 0) / ms.reduce((a, x) => a + x[1], 0) - 1) * 1000) / 10;
-      if (ms.length < 12) hNote[y] = `${MONTHS[0]}–${MONTHS[ms.length - 1]} tegenover dezelfde maanden ${y - 1}`;
-    }
-  }
-  const hc = Object.keys(hv).map(Number);
-  if (!hc.length) $('#w4Chart').innerHTML = '<div class="note">De huizenprijsindex is nog niet opgehaald bij CBS.</div>';
-  else barChart($('#w4Chart'), hc, [{ k: 'H', name: 'Huizenprijzen', color: '--s3', values: hv, on: true }], { label: 'huizenprijzen per jaar',
-    tipExtra: y => hNote[y] ? `<div class="tiny muted" style="white-space:normal;max-width:170px;margin-top:4px">${hNote[y]}</div>` : '' });
 }
 
 function savingsRows() {
@@ -4112,7 +4092,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 14:00';
+const APP_VERSION = '2026-11-29 14:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
