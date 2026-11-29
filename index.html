@@ -739,7 +739,11 @@ section.swiping .pinned-row { visibility: hidden; }
       </div>
       <div class="card" id="tEvents"></div>
       <div class="card" id="sec-tjaar">
-        <div class="card-head"><h2>Per jaar</h2><span class="tiny">licht = uit Over de jaren</span></div>
+        <div class="card-head"><h2>Sparen per maand</h2><span class="tiny" id="tDecSub"></span></div>
+        <div class="legend" id="tDecLeg"></div>
+        <div class="chart" id="tDec"></div>
+        <div class="note" id="tDecNote"></div>
+        <h3>Per jaar</h3>
         <div class="tablewrap" id="tYears"></div>
         <div class="note" id="tYearsNote"></div>
       </div>
@@ -2826,11 +2830,27 @@ function renderToekomst() {
   // per jaar
   const yrs = [];
   const r1 = F.r1; yrs.push({ y: Y1, tn: r1.svTn, woon: (r1.rente || 0) + (r1.aflossing || 0), sv: r1.svEst, est: true });
-  for (const r of rows) yrs.push({ y: r.year, tn: r.tn, woon: r.R + r.Af, sv: r.sv });
+  for (const r of rows) yrs.push({ y: r.year, tn: r.tn + r.intD, woon: r.R + r.Af, sv: r.sv });
   for (const q of yrs) q.uit = q.tn - q.woon - q.sv;
-  $('#tYears').innerHTML = `<table><thead><tr><th>Jaar</th><th>Netto</th><th>Uitgaven</th><th>Hypotheek</th><th>Sparen</th></tr></thead><tbody>${yrs.map(q =>
+  // waardoor verandert het sparen tegenover Y1? per maand, opgesplitst
+  const r1x = F.r1, w1 = (r1x.rente || 0) + (r1x.aflossing || 0);
+  const parts = [['sal', 'Salarissen', '--s1'], ['uit', 'Uitgaven (inflatie)', '--s4'], ['kb', 'Kinderbijslag', '--s2'], ['post', 'Posten met datum', '--s5'], ['won', 'Hypotheek, rente en belasting', '--s3']];
+  const vals = Object.fromEntries(parts.map(p => [p[0], {}])), tot = {};
+  for (const r of rows) {
+    const y = r.year, d = {
+      sal: (r.tn - r1x.svTn) / 12, uit: -(r.base - r1x.svBase) / 12, kb: (r.kbD - (r1x.svKb || 0)) / 12,
+      post: -(r.pD - (r1x.svPosts || 0)) / 12, won: (-(r.R + r.Af - w1) + r.intD - r.b3D - r.ewD) / 12 };
+    for (const k in d) vals[k][y] = d[k];
+    tot[y] = (r.sv - r1x.svEst) / 12;
+  }
+  barChart($('#tDec'), rows.map(r => r.year), parts.map(([k, name, color]) => ({ k, name, color, values: vals[k], on: true })),
+    { stack: true, label: 'verschil in sparen per maand', yFmt: v => eur(v), fmt: v => (v >= 0 ? '+' : '−') + eur(Math.abs(v)), totals: { values: tot, color: '--ink' } });
+  $('#tDecLeg').innerHTML = parts.map(([, n, c]) => `<span style="--c:var(${c})">${n}</span>`).join('') + `<span class="dotline" style="--c:var(--ink)">Totaal</span>`;
+  $('#tDecSub').textContent = `verschil met ${Y1}`;
+  $('#tDecNote').textContent = `Per jaar hoeveel jullie per maand meer (boven de nul) of minder (onder de nul) sparen dan in ${Y1} (${eur(r1x.svEst / 12)} per maand), en waardoor. De lijn is het totaal. Posten met datum: de regels in in_uit met vanaf of tot en met, zoals de studie van de kinderen.`;
+  $('#tYears').innerHTML = `<table><thead><tr><th>Jaar</th><th>Inkomen</th><th>Uitgaven</th><th>Hypotheek</th><th>Sparen</th></tr></thead><tbody>${yrs.map(q =>
     `<tr${q.est ? ' class="muted"' : ''}><td>${q.y}</td><td>${eur(q.tn)}</td><td>${eur(q.uit)}</td><td>${eur(q.woon)}</td><td>${eur(q.sv)}</td></tr>`).join('')}</tbody></table>`;
-  $('#tYearsNote').textContent = `Netto = de netto salarissen samen. Hypotheek = rente en aflossing. Uitgaven = alles behalve rente en aflossing: het patroon van het basisjaar ${DATA.proj.anchor} plus inflatie, min kinderbijslag, plus posten die beginnen of stoppen, min de extra spaarrente, plus box 3 en de belasting op de eigen woning. Een eenmalige aflossing uit spaargeld staat niet in Sparen.`;
+  $('#tYearsNote').textContent = `Inkomen = de netto salarissen samen, plus de extra rente op het groeiende spaargeld. Hypotheek = rente en aflossing. Uitgaven = de rest: het patroon van het basisjaar ${DATA.proj.anchor} plus inflatie, min de verandering in kinderbijslag, plus posten die beginnen of stoppen, plus box 3 en de belasting op de eigen woning. Een eenmalige aflossing uit spaargeld staat niet in Sparen.`;
   $('#tNote').textContent = `${Y1} komt uit Vermogen → Over de jaren; daarna rekent Toekomst door met de aannames hierboven. Netto salarissen met de belastingregels van ${Y1}, meegegroeid met de inflatie; zonder periodieken, alleen de cao (inflatie plus de loonstijging boven inflatie). Band: voorzichtig (WOZ ${PCT1.format(o.woz - 0.02)}, spaarrente 1 procentpunt lager, loon 0,5 procentpunt lager) tot gunstig (andersom). Dezelfde berekening schat ook wanneer jullie het miljoen halen.`;
   renderTInputs(o);
 }
@@ -4187,7 +4207,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 15:30';
+const APP_VERSION = '2026-11-29 15:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
