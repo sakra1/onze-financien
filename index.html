@@ -482,7 +482,7 @@ section.swiping .pinned-row { visibility: hidden; }
       </div>
 
 
-      <details class="card bn-wa" id="bnWa"><summary><h3>Wat als…</h3><span class="tiny muted" id="bnWaHint">salaris, fte, toelage en reisdagen aanpassen</span></summary><div id="bnInputs"></div></details>
+      <details class="card bn-wa" id="bnWa"><summary><h3>Ander salaris of fte</h3><span class="tiny muted" id="bnWaHint">salaris, fte, toelage en reisdagen aanpassen</span></summary><div id="bnInputs"></div></details>
 
       <div class="card" id="bnChanges" style="display:none"></div>
 
@@ -2066,7 +2066,7 @@ function renderBN() {
   if (future) {
     const rNow = calcNet(withUitk(DATA.bn[who], who, THIS_YEAR), bnP(THIS_YEAR)), dy = J ? r.jaarNet - rNow.jaarNet : r.netto - rNow.netto;
     const filled = Object.values(DATA.parY || {}).filter(o => o[BN_YEAR] != null).length, all = Object.keys(DATA.parY || {}).length;
-    dEl.innerHTML = `${J ? signed(dy) : signed2(dy)} ${per} t.o.v. ${THIS_YEAR}${changed ? ` · ${signed(d)} door Wat als` : ''}<div class="tiny">Schatting: salaris en fte uit de prognose (cao_nu), ${filled ? `${filled} van ${all} parameters uit de kolom ${BN_YEAR}, de rest` : 'alle parameters'} van ${THIS_YEAR}.</div>`;
+    dEl.innerHTML = `${J ? signed(dy) : signed2(dy)} ${per} t.o.v. ${THIS_YEAR}${changed ? ` · ${signed(d)} door ander salaris of fte` : ''}<div class="tiny">Schatting: salaris en fte uit de prognose (cao_nu), ${filled ? `${filled} van ${all} parameters uit de kolom ${BN_YEAR}, de rest` : 'alle parameters'} van ${THIS_YEAR}.</div>`;
     dEl.className = 'delta ' + (dy >= 0 ? 'pos' : 'neg');
   } else if (!changed) { dEl.textContent = ''; dEl.className = 'delta muted'; }
   else { dEl.textContent = `${signed(d)} ${per} door Wat als`; dEl.className = 'delta ' + (d > 0 ? 'pos' : 'neg'); }
@@ -2373,7 +2373,7 @@ function renderChanges() {
   const groups = []; for (const r of C.rows) { let g = groups.find(x => x.g === r.group); if (!g) groups.push(g = { g: r.group, rows: [] }); g.rows.push(r); }
   const table = C.rows.length ? `<details class="dp-more"><summary>Alle wijzigingen die jullie raken (${C.rows.length})</summary><div class="tablewrap"><table class="chgt"><thead><tr><th></th><th>${C.y0}</th><th>${C.y1}</th></tr></thead><tbody>${groups.map(g =>
       `${g.g ? `<tr class="grp"><td colspan="3">${esc(g.g)}</td></tr>` : ''}${g.rows.map(r => `<tr><td>${lbl(r)}<div class="tiny muted">${chgDiff(r.k, r.a, r.b)}</div></td><td>${chgFmt(r.k, r.a)}</td><td>${chgFmt(r.k, r.b)}</td></tr>`).join('')}`).join('')}</tbody></table></div>
-    <div class="note">Uit het tabblad parameters: de kolom ${C.y1} vergeleken met ${C.y0} (${C.filled} parameters ingevuld voor ${C.y1}; lege velden tellen als ongewijzigd). Alleen wat jullie raakt: effect op het netto van een van jullie, of de regels voor eigen woning en box 3 (Wat als).${C.hidden.length ? ` Wel veranderd, maar zonder effect voor jullie: ${C.hidden.map(r => lbl(r)).join(', ')}.` : ''} Maatregelen zonder parameter staan er niet in.</div></details>`
+    <div class="note">Uit het tabblad parameters: de kolom ${C.y1} vergeleken met ${C.y0} (${C.filled} parameters ingevuld voor ${C.y1}; lege velden tellen als ongewijzigd). Alleen wat jullie raakt: effect op het netto van een van jullie, of de regels voor eigen woning en box 3 (Toekomst).${C.hidden.length ? ` Wel veranderd, maar zonder effect voor jullie: ${C.hidden.map(r => lbl(r)).join(', ')}.` : ''} Maatregelen zonder parameter staan er niet in.</div></details>`
     : `<div class="note">In de kolom ${C.y1} staan nog geen waarden die afwijken van ${C.y0}${C.hidden.length ? ' en die jullie raken' : ''}.</div>`;
   el.innerHTML = `<h3>Wat verandert er in ${C.y1}</h3>
     <div class="small muted" style="margin-bottom:6px">Januari ${C.y1} vergeleken met ${C.y0 >= THIS_YEAR ? 'nu' : C.y0}, en waar het verschil vandaan komt.</div>
@@ -4092,7 +4092,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 14:15';
+const APP_VERSION = '2026-11-29 14:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
