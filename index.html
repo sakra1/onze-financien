@@ -587,7 +587,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="k1Table"></div></details>
       <details class="table"><summary>Toon cao-verhogingen voor Sander en Ellen</summary><div class="tablewrap" id="k1Moments"></div></details>
       <div class="note" id="k1Diag"></div>
-      <div class="note">Cumulatieve loonstijging volgens de cao Nederlandse Universiteiten, inclusief de verhogingen van de eindejaarsuitkering (zoals het notebook), naast de cumulatieve inflatie (CPI, CBS). Vaste euro-bedragen wegen per persoon anders, daarom twee cao-lijnen. Elke stip is het gemiddelde cao-loon of prijspeil van dat jaar. 100 = het gemiddelde van <span class="refY">2000</span>. Modaal: het modale inkomen volgens het CPB, ter vergelijking met de rest van Nederland; jaren na dit jaar zijn ramingen.</div>
+      <div class="note">Cumulatieve loonstijging volgens de cao Nederlandse Universiteiten, inclusief de verhogingen van de eindejaarsuitkering (zoals het notebook), naast de cumulatieve inflatie (CPI, CBS). Vaste euro-bedragen wegen per persoon anders, daarom twee cao-lijnen. Elke stip is het gemiddelde cao-loon of prijspeil van dat jaar. 100 = het gemiddelde van <span class="refY">2000</span>. Modaal: het modale inkomen volgens het CPB, ter vergelijking met de rest van Nederland; jaren na dit jaar zijn ramingen.<span class="inflEst"></span></div>
     </div>
 
 
@@ -595,7 +595,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="card-head"><h2>Reële cao-loonontwikkeling</h2><span class="tiny">index, <span class="refY">2000</span> = 100</span></div>
       <div class="controls" id="k3Chips"></div>
       <div class="chart" id="k3Chart"></div>
-      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo. Gestreept: de koopkracht van de mediane Nederlander volgens CBS, ook met <span class="refY">2000</span> = 100.</div>
+      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo. Gestreept: de koopkracht van de mediane Nederlander volgens CBS, ook met <span class="refY">2000</span> = 100.<span class="inflEst"></span></div>
     </div>
 
     <div class="card" id="sec-fte">
@@ -2771,12 +2771,16 @@ function renderW() {
 /* ================= cao, inflatie en koopkracht ================= */
 // Alle externe cijfers komen uit externe_data.xlsx (zie applyExt); de app bevat zelf geen cijfers.
 let EXT = null;          // { fileName, loadedAt, cpi, modaal, pct, params, cao }
-let CPI = {}, CPI_LAST = null, MODAAL = {}, PCT = {}, TAX = null, CPI_DEC = {}, KK = {};
+let CPI_EST = {}, CPI = {}, CPI_LAST = null, MODAAL = {}, PCT = {}, TAX = null, CPI_DEC = {}, KK = {};
 let REF_Y = 2000, REF_SAMEN = null, HALFJAAR = null;
 // Eén afspraak voor alle grafieken: elk jaar is één punt (het jaargemiddelde),
 // en 100 = het gemiddelde van het referentiejaar.
 // Prijspeil = jaargemiddelde. De CBS-jaarmutatie is precies de stijging van dat jaargemiddelde,
 // dus de inflatie van het referentiejaar zelf (stijging t.o.v. het jaar ervoor) valt vóór het beginpunt.
+// prijspeil incl. het geschatte jaar (alleen voor de cao-grafieken onder Carrière)
+function priceIdxE(Y) { if (Y <= CPI_LAST) return priceIdx(Y); const e = CPI_EST[Y], b = priceIdx(Y - 1); return e && b ? b * (1 + e.v / 100) : null; }
+const cpiEnd = () => CPI_LAST ? CPI_LAST + (CPI_EST[CPI_LAST + 1] ? 1 : 0) : null;
+const cpiEstNote = () => { const y = CPI_LAST + 1, e = CPI_EST[y]; return e ? ` De inflatie van ${y} is geschat uit de maandcijfers van CBS (${e.n === 1 ? MONTHS[0] : `${MONTHS[0]}–${MONTHS[e.n - 1]}`}: gemiddeld ${PCT1.format(e.v / 100)}); zodra CBS het jaarcijfer publiceert, gebruikt de app dat.` : ''; };
 function priceIdx(Y) { if (Y < REF_Y) return null; let v = 100; for (let y = REF_Y + 1; y <= Y; y++) { if (CPI[y] == null) return null; v *= 1 + CPI[y] / 100; } return v; }
 const cpiYear = priceIdx;
 // jaargemiddelde van een cao-pad: gemiddelde van de stand aan het eind van elke maand (zoals het notebook)
@@ -3145,7 +3149,9 @@ function renderKoopkracht() {
 
   // 1. cumulative cao vs inflation
   $$('.refY').forEach(n => n.textContent = REF_Y);
-  const infl = []; if (CPI_LAST) for (let y = REF_Y; y <= CPI_LAST; y++) infl.push({ x: y, y: priceIdx(y) });
+  const YE = cpiEnd();
+  const infl = []; if (CPI_LAST) for (let y = REF_Y; y <= YE; y++) infl.push({ x: y, y: priceIdxE(y), prog: y > CPI_LAST });
+  $$('.inflEst').forEach(n => n.textContent = cpiEstNote());
   // modaal inkomen (CPB), op dezelfde manier geïndexeerd; jaren na dit jaar zijn ramingen
   const modI = y => MODAAL[y] && MODAAL[REF_Y] ? MODAAL[y] / MODAAL[REF_Y] * 100 : null;
   const mod = Object.keys(MODAAL).map(Number).filter(y => y >= REF_Y && modI(y) != null).sort((a, b) => a - b).map(y => ({ x: y, y: modI(y), prog: y > THIS_YEAR }));
@@ -3165,16 +3171,16 @@ function renderKoopkracht() {
       }).join('; ') + '.';
     chips($('#k1Chips'), [['S', 'Cao Sander', '--s1'], ['E', 'Cao Ellen', '--s2'], ['I', 'Inflatie', '--s4']].concat(mod.length ? [['M', 'Modaal', '--s3']] : []), KUI.k1, renderKoopkracht);
     const rows = [];
-    for (let y = REF_Y; y <= CPI_LAST; y++) rows.push(`<tr><td>${y}</td><td>${fmtIdx(caoAvg(pS, y))}</td><td>${fmtIdx(caoAvg(pE, y))}</td><td>${fmtIdx(priceIdx(y))}</td><td>${modI(y) != null ? fmtIdx(modI(y)) : '–'}</td></tr>`);
+    for (let y = REF_Y; y <= YE; y++) rows.push(`<tr><td>${y}${y > CPI_LAST ? ' *' : ''}</td><td>${fmtIdx(caoAvg(pS, y))}</td><td>${fmtIdx(caoAvg(pE, y))}</td><td>${fmtIdx(priceIdxE(y))}</td><td>${modI(y) != null ? fmtIdx(modI(y)) : '–'}</td></tr>`);
     const mS = caoMoments(pS), mE = new Map(caoMoments(pE).map((m, i) => [i, m]));
     $('#k1Moments').innerHTML = `<table><thead><tr><th>Datum</th><th>Afspraak</th><th>Sander</th><th>Ellen</th></tr></thead><tbody>${mS.map((m, i) => `<tr><td>${fmtDate(m.d)}${m.prog ? ' *' : ''}</td><td>${caoDeal(m.ev)}</td><td>${PCT1.format(m.pct)}</td><td>${mE.get(i) ? PCT1.format(mE.get(i).pct) : '–'}</td></tr>`).reverse().join('')}</tbody></table>`;
-    $('#k1Table').innerHTML = `<table><thead><tr><th>Jaar</th><th>Cao Sander</th><th>Cao Ellen</th><th>Prijzen</th><th>Modaal</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table>`;
+    $('#k1Table').innerHTML = `<table><thead><tr><th>Jaar</th><th>Cao Sander</th><th>Cao Ellen</th><th>Prijzen</th><th>Modaal</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table>${YE > CPI_LAST ? `<div class="note">* prijzen geschat</div>` : ''}`;
   }
 
   // 3. real cao
   if (hasCao) {
-    const real = path => { const o = []; for (let y = REF_Y; y <= CPI_LAST; y++) o.push({ x: y, y: caoAvg(path, y) / priceIdx(y) * 100 }); return o; };
-    const realMod = []; if (CPI_LAST) for (let y = REF_Y; y <= CPI_LAST; y++) if (modI(y) != null && priceIdx(y)) realMod.push({ x: y, y: modI(y) / priceIdx(y) * 100 });
+    const real = path => { const o = []; for (let y = REF_Y; y <= YE; y++) o.push({ x: y, y: caoAvg(path, y) / priceIdxE(y) * 100, prog: y > CPI_LAST }); return o; };
+    const realMod = []; if (CPI_LAST) for (let y = REF_Y; y <= YE; y++) if (modI(y) != null && priceIdxE(y)) realMod.push({ x: y, y: modI(y) / priceIdxE(y) * 100, prog: y > CPI_LAST });
     lineChart($('#k3Chart'), [
       { name: 'Sander', color: '--s1', points: KUI.k3.S ? real(pS) : [] },
       { name: 'Ellen', color: '--s2', points: KUI.k3.E ? real(pE) : [] },
@@ -3552,15 +3558,20 @@ async function cbsRows(table, select, filter) {
 const LIVE_SOURCES = {
   // CPI, jaarmutatie (JJ00) en december-op-december (MM12); alleen volledige jaren, zoals cpi_data
   async cpi() {
-    const rows = await cbsRows('70936ned', 'Perioden,JaarmutatieCPI_1', "substringof('JJ',Perioden) or substringof('MM12',Perioden)");
-    const cpi = {}, cpiDec = {}, maxY = new Date().getFullYear() - 1;
+    const maxY = new Date().getFullYear() - 1;
+    // plus de maandcijfers van vorig en dit jaar: daarmee schat de app het jaar waarvoor CBS nog geen jaarcijfer heeft
+    const rows = await cbsRows('70936ned', 'Perioden,JaarmutatieCPI_1', `substringof('JJ',Perioden) or substringof('MM12',Perioden) or substringof('${maxY}MM',Perioden) or substringof('${maxY + 1}MM',Perioden)`);
+    const cpi = {}, cpiDec = {}, cpiM = {};
     for (const r of rows) {
       const per = String(r.Perioden).trim(), y = +per.slice(0, 4), v = numNL(r.JaarmutatieCPI_1);
-      if (!(y >= 1990 && y <= maxY) || v == null) continue;
+      if (v == null) continue;
+      const mm = per.match(/^(\d{4})MM(\d{2})$/);
+      if (mm && y >= maxY) cpiM[`${mm[1]}-${mm[2]}`] = v;
+      if (!(y >= 1990 && y <= maxY)) continue;
       if (per.endsWith('JJ00')) cpi[y] = v; else if (per.endsWith('MM12')) cpiDec[y] = v;
     }
     if (!Object.keys(cpi).length) throw new Error('CPI: geen jaarcijfers');
-    return { cpi, cpiDec };
+    return { cpi, cpiDec, cpiM };
   },
   // mediane koopkracht: drie CBS-tabellen achter elkaar, eerste waarde per jaar telt (notebook cel 9)
   async kk() {
@@ -3672,6 +3683,12 @@ function applyExt(ext) {
   CPI = overlay(ext?.cpi, LIVE?.cpi);
   const ys = Object.keys(CPI).map(Number);
   CPI_LAST = ys.length ? Math.max(...ys) : null;
+  // jaar na het laatste CBS-jaarcijfer: gemiddelde van de maandelijkse jaarmutaties tot nu (wordt vanzelf vervangen door het jaarcijfer)
+  CPI_EST = {};
+  if (CPI_LAST && LIVE && LIVE.cpiM) {
+    const y = CPI_LAST + 1, ms = []; for (let m = 1; m <= 12; m++) { const v = LIVE.cpiM[`${y}-${String(m).padStart(2, '0')}`]; if (v != null) ms.push(v); else break; }
+    if (ms.length) CPI_EST[y] = { v: ms.reduce((a, b) => a + b, 0) / ms.length, n: ms.length };
+  }
   MODAAL = overlay(ext?.modaal, LIVE?.modaal);
   CPI_DEC = overlay(ext?.cpiDec, LIVE?.cpiDec);
   KK = overlay(ext?.kk, LIVE?.kk);
@@ -4081,7 +4098,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 12:05';
+const APP_VERSION = '2026-11-29 12:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
