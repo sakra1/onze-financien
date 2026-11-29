@@ -440,13 +440,13 @@ section.swiping .pinned-row { visibility: hidden; }
       <div id="spDet" style="padding:0 14px 12px"></div>
     </div>
     <div class="card" id="mDetUit" hidden>
-      <div class="card-head"><h2>Waar gaat het geld heen?</h2><span class="tiny">tik voor de posten</span></div>
+      <div class="card-head"><h2>Uitgaven per post</h2><span class="tiny">tik voor de posten</span></div>
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
       <div class="bars" id="mBars"></div>
       <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand, als deel van de totale inkomsten. De posten komen uit het tabblad in_uit, behalve de hypotheek: die rekent de app uit het aflossingsschema ("berekend"). Jaar-, kwartaal- en weekbedragen zijn omgerekend naar een maand.</div></details>
     </div>
     <div class="card" id="flowCard">
-      <div class="card-head"><h2>Waar blijft elke euro?</h2>
+      <div class="card-head"><h2>Van bruto tot besteding</h2>
         <div class="seg" role="group" aria-label="Bedragen per"><button type="button" data-flow="j" aria-pressed="true">Jaar</button><button type="button" data-flow="m" aria-pressed="false">Maand</button></div>
       </div>
       <div class="chart" id="flowChart" style="overflow:visible"></div>
@@ -4092,7 +4092,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 14:25';
+const APP_VERSION = '2026-11-29 14:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
