@@ -123,9 +123,8 @@ function render(D, stale) {
       <div class="note">Een gewone maand, zonder vakantiegeld of eindejaarsuitkering.</div></div>`);
   if (D.ib && D.ib.length) out.push(`<div class="card"><h2>Belastingaangifte</h2><div class="rows">
       ${D.ib.map(b => `<div class="r"><span>${b.y}${b.proj ? ' (verwacht)' : ''}</span><b class="${b.tot >= 0.5 ? 'pos' : b.tot <= -0.5 ? 'neg' : ''}">${b.tot >= 0 ? 'terug' : 'bijbetalen'} ${eur(Math.abs(b.tot))}</b></div>`).join('')}</div></div>`);
-  out.push(`<div class="foot"><span class="note">Bijgewerkt door ${esc(N.S)}, elke keer dat hij de cijfers inleest.</span><button type="button" id="again">Vernieuw</button></div>`);
+  out.push(`<div class="foot"><span class="note">Bijgewerkt door ${esc(N.S)}, elke keer dat hij de cijfers inleest.</span></div>`);
   $('#main').innerHTML = out.join('');
-  $('#again').addEventListener('click', load);
 }
 
 async function load() {
