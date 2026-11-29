@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'none'; connect-src 'self' https://opendata.cbs.nl https://nl.wikipedia.org; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'none'; connect-src 'self' https://opendata.cbs.nl https://nl.wikipedia.org https://api.github.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14324f">
 <title>Financiën</title>
@@ -411,6 +411,13 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="dp-row"><div><b>CBS en Wikipedia</b> <span class="small" id="stLive"></span></div><button class="btn sm" type="button" id="liveBtn">Ververs</button></div>
     <label class="small dp-chk"><input type="checkbox" id="rememberChk"> Onthoud op dit toestel</label>
     <div class="dp-row"><div><b>Face ID</b> <span class="small" id="stLock"></span></div><button class="btn sm" type="button" id="lockBtn">Aanzetten</button></div>
+    <div class="dp-row"><div><b>Samenvatting delen</b> <span class="small" id="stShare"></span></div><button class="btn sm" type="button" id="shareBtn">Bijwerken</button></div>
+    <details class="dp-more" id="dpShare"><summary>Samenvatting instellen</summary><div class="small">
+      <p style="margin:6px 0">Een eenvoudige pagina met de belangrijkste cijfers, voor wie de hele app te uitgebreid vindt. De app zet de samenvatting <b>versleuteld</b> bij de app op GitHub, elke keer dat je een nieuwe Excel inleest (of met Bijwerken). Alleen wie de link heeft, kan hem lezen: de sleutel zit in de link en staat nergens online.</p>
+      <p style="margin:6px 0">Eenmalig: maak op github.com een toegangssleutel (fine-grained token) die alleen <b>Contents: read and write</b> mag op de repository onze-financien, en plak hem hier. Hij wordt alleen op dit toestel bewaard.</p>
+      <div class="dp-row"><input type="password" id="ghTok" placeholder="GitHub-toegangssleutel" autocomplete="off" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="ghTokSave">Bewaar</button></div>
+      <div class="dp-row"><div class="small muted">Link voor de samenvatting</div><button class="btn sm" type="button" id="shareLinkBtn">Link delen</button></div>
+    </div></details>
     <div class="dp-row"><div class="small">App-versie <span id="appVer"></span> <span class="muted" id="updMsg"></span></div><button class="btn sm" type="button" id="updBtn">Zoek update</button></div>
     <div class="small" id="loadMsg" role="status"></div>
     <div class="small" id="stWarn"></div>
@@ -2793,6 +2800,30 @@ function ewTax(R, F, y) {
   return R >= F ? F * top - R * cap : (1 - hillenPct(y)) * (F - R) * top + R * (top - cap);
 }
 const box3Tax = (S, spRente) => Math.max(0, S - TAX.b3free) * Math.min(spRente, TAX.b3bank) * TAX.b3rate;
+function futFacts(o, F) {
+  const V = {}; DATA.verm.forEach(r => V[r.year] = r);
+  const Y1 = F.Y1, rows = F.rows, end = rows[rows.length - 1];
+  // jaar waarin de hypotheek op nul komt (Over de jaren: stand per 1 januari van het jaar erna)
+  let freeHow = o.aflos > Y1 ? 'in één keer, uit spaargeld' : 'volgens schema';
+  const free = (() => { for (let y = THIS_YEAR + 1; y <= Y1 + 1; y++) if (V[y] && V[y].hyp != null && V[y].hyp < 1) { freeHow = 'met de extra aflossing uit vermogen IB'; return y - 1; } const r = rows.find(q => q.H1 < 1); return r ? r.year : null; })();
+  // gebeurtenissen
+  const ev = [];
+  for (let y = THIS_YEAR + 1; y <= end.year; y++) {
+    const k0 = kbYear(y - 1) ?? 0, k1 = kbYear(y) ?? 0;
+    if (k1 < k0) ev.push([y, k1 <= 0 ? `Kinderbijslag stopt (was ${eur(k0)} per jaar)` : `Kinderbijslag lager: ${eur(k1)} per jaar (was ${eur(k0)})`]);
+    for (const p of datedPosts()) {
+      const m = eur(p.amount * PER[p.per]);
+      if (p.from != null && Math.floor(p.from / 12) === y) ev.push([y, `${p.label}: vanaf ${monthTxt(p.from)}, ${m} per maand`]);
+      if (p.to != null && Math.floor(p.to / 12) === y) ev.push([y, `${p.label}: tot en met ${monthTxt(p.to)}, daarna ${m} per maand minder`]);
+    }
+    for (const w of ['S', 'E']) if (o.toel[w] != null && o.toel[w] + 1 === y) ev.push([y, `Toelage ${w === 'S' ? 'Sander' : 'Ellen'} stopt (${eur(DATA.bn[w].toelage)} bruto per maand)`]);
+    if (free === y) { const r = rows.find(q => q.year === y); ev.push([y, r && r.payoff ? `Hypotheek in één keer afgelost: ${eur(r.payoff)} uit spaargeld` : 'Hypotheek afgelost: de maandlast valt weg']); }
+    // in de loop van welk jaar het netto vermogen de grens passeert (zoals bij "op weg naar het miljoen" op Nu)
+    const r = rows.find(q => q.year === y), rp = rows.find(q => q.year + 1 === y), prevNet = rp ? rp.net1 : V[y] && V[y].net;
+    if (r && prevNet != null && prevNet < MIL_T && r.net1 >= MIL_T) ev.push([y, `Netto vermogen komt boven ${eur(MIL_T)}`]);
+  }
+  return { free, freeHow, ev };
+}
 function renderToekomst() {
   initW();
   const o = futOpts(1), F = futureRows(o);
@@ -2825,31 +2856,13 @@ function renderToekomst() {
     return `<tr><td>${p.x}${p.est ? ' *' : ''}</td><td>${eur(p.sp)}</td><td>${eur(p.h)}</td><td>${eur(p.w)}</td><td>${eur(p.net)}</td></tr>`; }).join('')}</tbody></table><div class="note">* uit Vermogen → Over de jaren</div>`;
   // tegels
   const lo1 = lo.rows[lo.rows.length - 1], hi1 = hi.rows[hi.rows.length - 1];
-  // jaar waarin de hypotheek op nul komt (Over de jaren: stand per 1 januari van het jaar erna)
-  let freeHow = o.aflos > Y1 ? 'in één keer, uit spaargeld' : 'volgens schema';
-  const free = (() => { for (let y = THIS_YEAR + 1; y <= Y1 + 1; y++) if (V[y] && V[y].hyp != null && V[y].hyp < 1) { freeHow = 'met de extra aflossing uit vermogen IB'; return y - 1; } const r = rows.find(q => q.H1 < 1); return r ? r.year : null; })();
+  const { free, freeHow, ev } = futFacts(o, F);
   const svY1 = F.r1.svEst / dF(Y1), svEnd = end.sv / dF(end.year), dE = dS(end.year + 1);
   $('#tTiles').innerHTML = `
     <div class="tile"><span>Netto vermogen 1 jan ${end.year + 1}</span><b>${eur(end.net1 / dE)}</b><em>${eur(lo1.net1 / dE)} tot ${eur(hi1.net1 / dE)}</em></div>
     <div class="tile"><span>Spaargeld 1 jan ${end.year + 1}</span><b>${eur(end.S1 / dE)}</b><em>nu ${eur(V[THIS_YEAR] ? V[THIS_YEAR].spaar : 0)}</em></div>
     <div class="tile"><span>Hypotheek afgelost</span><b>${free ?? 'na ' + (end.year)}</b><em>${freeHow}</em></div>
     <div class="tile"><span>Sparen per maand</span><b>${eur(svEnd / 12)}</b><em>in ${end.year}; in ${Y1}: ${eur(svY1 / 12)}</em></div>`;
-  // gebeurtenissen
-  const ev = [];
-  for (let y = THIS_YEAR + 1; y <= end.year; y++) {
-    const k0 = kbYear(y - 1) ?? 0, k1 = kbYear(y) ?? 0;
-    if (k1 < k0) ev.push([y, k1 <= 0 ? `Kinderbijslag stopt (was ${eur(k0)} per jaar)` : `Kinderbijslag lager: ${eur(k1)} per jaar (was ${eur(k0)})`]);
-    for (const p of datedPosts()) {
-      const m = eur(p.amount * PER[p.per]);
-      if (p.from != null && Math.floor(p.from / 12) === y) ev.push([y, `${p.label}: vanaf ${monthTxt(p.from)}, ${m} per maand`]);
-      if (p.to != null && Math.floor(p.to / 12) === y) ev.push([y, `${p.label}: tot en met ${monthTxt(p.to)}, daarna ${m} per maand minder`]);
-    }
-    for (const w of ['S', 'E']) if (o.toel[w] != null && o.toel[w] + 1 === y) ev.push([y, `Toelage ${w === 'S' ? 'Sander' : 'Ellen'} stopt (${eur(DATA.bn[w].toelage)} bruto per maand)`]);
-    if (free === y) { const r = rows.find(q => q.year === y); ev.push([y, r && r.payoff ? `Hypotheek in één keer afgelost: ${eur(r.payoff)} uit spaargeld` : 'Hypotheek afgelost: de maandlast valt weg']); }
-    // in de loop van welk jaar het netto vermogen de grens passeert (zoals bij "op weg naar het miljoen" op Nu)
-    const r = rows.find(q => q.year === y), rp = rows.find(q => q.year + 1 === y), prevNet = rp ? rp.net1 : V[y] && V[y].net;
-    if (r && prevNet != null && prevNet < MIL_T && r.net1 >= MIL_T) ev.push([y, `Netto vermogen komt boven ${eur(MIL_T)}`]);
-  }
   $('#tEvents').innerHTML = `<div class="card-head"><h2>Wat verandert er</h2></div>${ev.length ? `<div class="rows tev">${ev.map(([y, t]) => `<div class="r"><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>` : '<div class="note">Geen bekende veranderingen.</div>'}
     <div class="note">Een post die begint of stopt zet je in in_uit met de kolommen <b>vanaf</b> en <b>tot en met</b> (bijvoorbeeld "sep 2027"). Kinderbijslag uit de parameter kinderbijslag.</div>`;
   // per jaar
@@ -3980,6 +3993,69 @@ function restore() {
   } catch (e) { /* negeren */ }
   return d;
 }
+/* ================= samenvatting delen (versleuteld via GitHub) ================= */
+const SHARE = { repo: 'sakra1/onze-financien', path: 'samenvatting.enc', page: 'https://sakra1.github.io/onze-financien/samenvatting.html' };
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64url = u8 => b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64url = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+function shareKey() { let k = lsGet('of-share-key'); if (!k) { k = b64url(crypto.getRandomValues(new Uint8Array(32))); lsSet('of-share-key', k); } return k; }
+function buildShare() {
+  let NU = null; try { NU = vermNu(); } catch (e) { }
+  const cur = NU || DATA.verm.filter(r => r.year <= THIS_YEAR).pop();
+  const m = inuitTotals();
+  const net = w => { const x = DATA.bn && DATA.bn[w]; return x && x.full ? calcNet(x, DATA.bn.P).netto : null; };
+  const ib = ibYears().map(Y => { try { const { I } = ibBest(Y); if (!I) return null; const W = ['S', 'E'].filter(w => I.p[w]); if (!W.length) return null;
+    return { y: Y, tot: W.reduce((a, w) => a + I.p[w].eff, 0) - (I.box3 && I.box3.tax ? I.box3.tax : 0), proj: W.some(w => I.p[w].proj) }; } catch (e) { return null; } }).filter(Boolean);
+  let fut = null;
+  try {
+    const o = futOpts(1), F = futureRows(o);
+    if (F) { const lo = futureRows(futOpts(0)), hi = futureRows(futOpts(2)), end = F.rows[F.rows.length - 1], f = futFacts(o, F);
+      fut = { y: end.year + 1, net: end.net1, lo: lo.rows[lo.rows.length - 1].net1, hi: hi.rows[hi.rows.length - 1].net1, real: end.net1 / Math.pow(1 + o.infl, end.year - THIS_YEAR), infl: o.infl,
+        free: f.free, freeHow: f.freeHow, ev: f.ev.filter(e => e[0] <= THIS_YEAR + 4) }; }
+  } catch (e) { console.error(e); }
+  let M = null; try { M = miljoen(); } catch (e) { }
+  return { v: 1, at: new Date().toISOString(), names: { S: 'Sander', E: 'Ellen' },
+    verm: cur ? { net: cur.net, ow: cur.woz - cur.hyp, sp: cur.spaar, d: NU && NU.v0 && NU.v0.net != null ? NU.net - NU.v0.net : null, perDag: NU && NU.pd ? NU.pd.net : null, live: !!NU, year: cur.year } : null,
+    maand: { in: m.in, uit: m.uit, spaar: m.spaar },
+    netto: { S: net('S'), E: net('E') }, ib, fut,
+    mil: M ? { T: M.T, t: M.t, past: !!M.past, never: !!M.never, lo: M.lo ?? null, hi: M.hi ?? null } : null };
+}
+async function encShare(obj) {
+  const key = await crypto.subtle.importKey('raw', unb64url(shareKey()), 'AES-GCM', false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64(out);
+}
+async function uploadShare() {
+  const tok = lsGet('of-gh-token'); if (!tok) throw new Error('nog geen GitHub-toegangssleutel ingesteld');
+  if (!DATA) throw new Error('nog geen Excel ingelezen');
+  const body = await encShare(buildShare());
+  const api = `https://api.github.com/repos/${SHARE.repo}/contents/${SHARE.path}`, h = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' };
+  let sha;
+  const g = await fetch(api + '?ref=main', { headers: h, cache: 'no-store' });
+  if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error(g.status === 401 ? 'de toegangssleutel klopt niet of is verlopen' : `GitHub antwoordde ${g.status}`);
+  const r = await fetch(api, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Samenvatting bijgewerkt', content: btoa(body), branch: 'main', ...(sha ? { sha } : {}) }) });
+  if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? 'de toegangssleutel mag niet schrijven in deze repository' : `GitHub antwoordde ${r.status}`);
+  lsSet('of-share-at', new Date().toISOString());
+}
+function shareStatus(msg) {
+  const at = lsGet('of-share-at'), tok = lsGet('of-gh-token');
+  $('#stShare').textContent = msg || (!tok ? 'nog niet ingesteld' : at ? `bijgewerkt ${fmtDate(new Date(at))} ${new Date(at).toTimeString().slice(0, 5)}` : 'nog niet gedeeld');
+}
+async function shareNow(auto) {
+  if (auto && !lsGet('of-gh-token')) return;
+  shareStatus('bezig…');
+  try { await uploadShare(); shareStatus(); } catch (e) { shareStatus('niet gelukt: ' + (e && e.message || e)); if (!auto) $('#dpShare').open = true; }
+}
+$('#shareBtn').addEventListener('click', () => shareNow(false));
+$('#ghTokSave').addEventListener('click', () => { const v = $('#ghTok').value.trim(); if (v) lsSet('of-gh-token', v); else try { localStorage.removeItem('of-gh-token'); } catch (e) { } $('#ghTok').value = ''; shareStatus(); if (v) shareNow(false); });
+$('#shareLinkBtn').addEventListener('click', async () => {
+  const url = `${SHARE.page}#k=${shareKey()}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Samenvatting financiën', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); shareStatus('link gekopieerd'); } catch (e) { prompt('Kopieer deze link', url); }
+});
+shareStatus();
 async function handleFiles(e, slot) {
   const files = [...e.target.files];
   const msg = $('#loadMsg');
@@ -4017,6 +4093,7 @@ async function handleFiles(e, slot) {
   save();
   msg.textContent = 'Geladen: ' + notes.join(' ');
   e.target.value = '';
+  if (DATA) shareNow(true);
 }
 $('#fileMain').addEventListener('change', e => handleFiles(e, 'main'));
 $('#fileExt').addEventListener('change', e => handleFiles(e, 'ext'));
@@ -4238,7 +4315,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 20:35';
+const APP_VERSION = '2026-11-29 21:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;

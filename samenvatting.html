@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14324f">
+<meta name="apple-mobile-web-app-title" content="Onze financiën">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" type="image/png" href="icon-180.png?v=2">
+<title>Onze financiën</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f5f8; --card: #ffffff; --ink: #12202e; --ink-2: #4b5866; --ink-3: #7a8693; --line: #dfe4ea; --soft: #e8eef5;
+  --head: #14324f; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --neg: #c0392b;
+  --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f151b; --card: #18212a; --ink: #eef2f6; --ink-2: #b4bfca; --ink-3: #8794a1; --line: #2a3541; --soft: #22303d; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --neg: #e3735f; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+header { background: var(--head); color: #fff; padding: calc(env(safe-area-inset-top) + 14px) 18px 16px; }
+header h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+header .at { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+main { max-width: 560px; margin: 0 auto; padding: 14px 14px calc(env(safe-area-inset-bottom) + 24px); display: grid; gap: 12px; }
+.card { background: var(--card); border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+.card h2 { margin: 0 0 8px; font-size: 15px; color: var(--ink-2); font-weight: 600; }
+.big { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sub { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+.rows { display: grid; }
+.r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.r:last-child { border-bottom: 0; }
+.r b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r.total { font-weight: 700; }
+.ev { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.35; }
+.ev:last-child { border-bottom: 0; }
+.ev b { min-width: 3em; color: var(--ink-2); }
+.pos { color: var(--s3); } .neg { color: var(--neg); }
+.split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 6px; background: var(--soft); }
+.split i { display: block; } .split .o { background: var(--s2); } .split .p { background: var(--s3); }
+.leg { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+.leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.note { font-size: 13px; color: var(--ink-3); line-height: 1.4; }
+.msg { text-align: center; padding: 30px 10px; color: var(--ink-2); font-size: 16px; line-height: 1.45; }
+button { font: inherit; font-size: 15px; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<header><h1>Onze financiën</h1><div class="at" id="at">&nbsp;</div></header>
+<main id="main"><div class="msg">Even laden…</div></main>
+<script>
+'use strict';
+// Deze pagina bevat zelf geen gegevens. Ze haalt een versleutelde samenvatting op en ontsleutelt die met de sleutel uit de link
+// (het deel na #, dat nooit naar een server gaat). De sleutel wordt op dit toestel onthouden.
+const SRC = 'https://api.github.com/repos/sakra1/onze-financien/contents/samenvatting.enc?ref=main';
+const $ = s => document.querySelector(s);
+const EUR = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const eur = v => EUR.format(Math.round(v));
+const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const unb64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+
+function keyFromLink() {
+  const m = location.hash.match(/k=([A-Za-z0-9_-]{20,})/);
+  if (m) { ls.set('sv-key', m[1]); return m[1]; }
+  return ls.get('sv-key');
+}
+async function decrypt(txt, k) {
+  const raw = unb64(txt.trim()), key = await crypto.subtle.importKey('raw', unb64(k), 'AES-GCM', false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function fetchEnc() {
+  try {
+    const r = await fetch(SRC, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
+    if (r.ok) return await r.text();
+  } catch (e) { }
+  const r = await fetch('samenvatting.enc?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('niet gevonden');
+  return await r.text();
+}
+const dateTxt = iso => { const d = new Date(iso); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+const monthTxt = t => { const d = new Date(t); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+
+function render(D, stale) {
+  const N = D.names || { S: 'Sander', E: 'Ellen' };
+  $('#at').textContent = `stand van ${dateTxt(D.at)}${stale ? ' · niet ververst (geen verbinding)' : ''}`;
+  const out = [];
+  const V = D.verm;
+  if (V) {
+    const ow = Math.max(0, V.ow), sp = Math.max(0, V.sp), T = ow + sp || 1;
+    out.push(`<div class="card"><h2>${V.live ? 'Ons vermogen nu' : `Ons vermogen op 1 januari ${V.year}`}</h2><div class="big">${eur(V.net)}</div>
+      ${V.d != null ? `<div class="sub">${V.d >= 0 ? '+' : '−'} ${eur(Math.abs(V.d))} sinds 1 januari</div>` : ''}
+      <div class="split"><i class="o" style="width:${(ow / T * 100).toFixed(1)}%"></i><i class="p" style="width:${(sp / T * 100).toFixed(1)}%"></i></div>
+      <div class="leg"><span><i style="background:var(--s2)"></i>huis min hypotheek ${eur(V.ow)}</span><span><i style="background:var(--s3)"></i>spaargeld ${eur(V.sp)}</span></div></div>`);
+  }
+  if (D.maand) out.push(`<div class="card"><h2>Per maand</h2><div class="rows">
+      <div class="r"><span>Er komt binnen</span><b>${eur(D.maand.in)}</b></div>
+      <div class="r"><span>Er gaat uit</span><b>${eur(D.maand.uit)}</b></div>
+      <div class="r total"><span>We sparen</span><b class="${D.maand.spaar >= 0 ? 'pos' : 'neg'}">${eur(D.maand.spaar)}</b></div></div>
+      <div class="note">Gemiddeld per maand, inclusief vakantiegeld en eindejaarsuitkering.</div></div>`);
+  if (D.netto && (D.netto.S || D.netto.E)) out.push(`<div class="card"><h2>Netto salaris per maand</h2><div class="rows">
+      ${['S', 'E'].filter(w => D.netto[w]).map(w => `<div class="r"><span>${esc(N[w])}</span><b>${eur(D.netto[w])}</b></div>`).join('')}</div>
+      <div class="note">Een gewone maand, zonder vakantiegeld of eindejaarsuitkering.</div></div>`);
+  if (D.ib && D.ib.length) out.push(`<div class="card"><h2>Belastingaangifte</h2><div class="rows">
+      ${D.ib.map(b => `<div class="r"><span>${b.y}${b.proj ? ' (verwacht)' : ''}</span><b class="${b.tot >= 0.5 ? 'pos' : b.tot <= -0.5 ? 'neg' : ''}">${b.tot >= 0 ? 'terug' : 'bijbetalen'} ${eur(Math.abs(b.tot))}</b></div>`).join('')}</div></div>`);
+  const F = D.fut;
+  if (F && F.ev && F.ev.length) out.push(`<div class="card"><h2>Wat verandert er</h2>${F.ev.map(([y, t]) => `<div class="ev"><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>`);
+  if (F) {
+    const M = D.mil;
+    out.push(`<div class="card"><h2>Vooruitblik</h2><div class="rows">
+      <div class="r"><span>Vermogen op 1 januari ${F.y}</span><b>${eur(F.net)}</b></div>
+      <div class="r"><span>In geld van nu</span><b>${eur(F.real)}</b></div>
+      <div class="r"><span>Hypotheek afgelost</span><b>${F.free ?? 'na ' + (F.y - 1)}</b></div>
+      ${M && !M.never ? `<div class="r"><span>${M.past ? `Boven ${eur(M.T)}` : `${eur(M.T)} bereikt`}</span><b>${M.past ? 'al gehaald' : M.t ? monthTxt(M.t) : '–'}</b></div>` : ''}</div>
+      <div class="note">Een schatting: tussen ${eur(F.lo)} en ${eur(F.hi)}, afhankelijk van huizenprijzen, rente en lonen. "In geld van nu" houdt rekening met ${String(Math.round(F.infl * 1000) / 10).replace('.', ',')}% inflatie per jaar.</div></div>`);
+  }
+  out.push(`<div class="foot"><span class="note">Bijgewerkt door ${esc(N.S)}, elke keer dat hij de cijfers inleest.</span><button type="button" id="again">Vernieuw</button></div>`);
+  $('#main').innerHTML = out.join('');
+  $('#again').addEventListener('click', load);
+}
+
+async function load() {
+  const k = keyFromLink();
+  if (!k) { $('#main').innerHTML = '<div class="msg">Open deze pagina via de link die je hebt gekregen. Daarna onthoudt deze telefoon hem.</div>'; return; }
+  try {
+    const D = await decrypt(await fetchEnc(), k);
+    ls.set('sv-last', JSON.stringify(D));
+    render(D, false);
+  } catch (e) {
+    const last = ls.get('sv-last');
+    if (last) { try { render(JSON.parse(last), true); return; } catch (e2) { } }
+    $('#main').innerHTML = `<div class="msg">${e && e.name === 'OperationError' ? 'De sleutel in de link past niet bij de samenvatting. Vraag een nieuwe link.' : 'De samenvatting kon niet worden opgehaald. Controleer de internetverbinding en probeer het opnieuw.'}</div><div style="text-align:center"><button type="button" id="again">Probeer opnieuw</button></div>`;
+    $('#again').addEventListener('click', load);
+  }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+load();
+</script>
+</body>
+</html>
