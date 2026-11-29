@@ -376,6 +376,8 @@ section[data-view].active { display: grid; }
 .pinned-row { position: fixed !important; top: calc(var(--hdr, 64px) - 1px); z-index: 4; margin: 0 !important; box-shadow: 0 1px 0 var(--line); }
 section.swiping .pinned-row { visibility: hidden; }
 .pinned-row.noshadow { box-shadow: none; }
+.lane-h { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 -4px; display: flex; align-items: center; gap: 6px; }
+.lane-h::before { content: ''; width: 10px; height: 3px; border-radius: 2px; background: var(--c); }
 .stickyctl-spacer { display: none; }
 .stickyctl-spacer.on { display: block; }
 </style>
@@ -603,9 +605,11 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
 
     <div class="card" id="sec-fte">
-      <div class="card-head"><h2>Omvang aanstellingen</h2><span class="tiny">gemiddeld per jaar, fte</span></div>
-      <div class="controls" id="fteChips"></div>
-      <div class="chart" id="fteChart"></div>
+      <div class="card-head"><h2>Omvang aanstellingen</h2><span class="tiny">fte</span></div>
+      <div class="lane-h" style="--c:var(--s1)">Sander</div><div class="chart" id="fteChartS"></div>
+      <div class="lane-h" style="--c:var(--s2)">Ellen</div><div class="chart" id="fteChartE"></div>
+      <div class="lane-h" style="--c:var(--s3)">Samen</div><div class="chart" id="fteChartT"></div>
+      <div class="note">Elke knik is een wijziging van de aanstelling. Een losse maand met een tussenwaarde (bijvoorbeeld een wijziging halverwege de maand) telt als het begin van de nieuwe omvang.</div>
     </div>
 
     <div class="card cao-only" id="sec-carriere">
@@ -1127,11 +1131,12 @@ const rangeFrom = (host, years) => { const c = host.closest('.card'), n = c && +
 const yearOfX = x => x > 1e6 ? new Date(x).getUTCFullYear() : x;
 function lineChart(host, series, opts) {
   clearHost(host);
-  { const from = rangeFrom(host, series.flatMap(s => s.points.map(p => yearOfX(p.x))));
-    if (from != null) { const keep = x => yearOfX(x) >= from; series = series.map(s => ({ ...s, points: s.points.filter(p => keep(p.x)) }));
+  let xDom = opts.xDomain || null; // gedeelde x-as voor grafieken onder elkaar
+  { const from = rangeFrom(host, series.flatMap(s => s.points.map(p => yearOfX(p.x))).concat(xDom ? xDom.map(yearOfX) : []));
+    if (from != null) { const keep = x => yearOfX(x) >= from; if (xDom) xDom = xDom.filter(keep); series = series.map(s => ({ ...s, points: s.points.filter(p => keep(p.x)) }));
       if (opts.bands) opts = { ...opts, bands: opts.bands.map(b => ({ ...b, lo: new Map([...b.lo].filter(([k]) => keep(k))), hi: new Map([...b.hi].filter(([k]) => keep(k))) })) }; } }
   const W = Math.max(280, host.clientWidth || 320), H = fsH(host, opts.height || 230);
-  const m = { l: 52, r: 12, t: 10, b: 26 };
+  const m = { l: 52, r: 12, t: 10, b: opts.noXLabels ? 6 : 26 };
   const vis = series.filter(s => s.points.length);
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': opts.label || 'grafiek' }, host);
   const tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip);
@@ -1151,9 +1156,10 @@ function lineChart(host, series, opts) {
   // logaritmische y-as: ticks op 1, 2, 5 × 10^k
   const logTicks = (lo, hi) => { const out = []; for (let k = Math.floor(Math.log10(lo)) - 1; k <= Math.ceil(Math.log10(hi)); k++) for (const mm of [1, 2, 3, 5]) out.push(mm * 10 ** k);
     const a = out.filter(v => v <= lo * 1.0001).pop() ?? out[0], b = out.find(v => v >= hi * 0.9999) ?? out[out.length - 1]; return out.filter(v => v >= a && v <= b); };
-  const ticks = opts.log ? logTicks(yMin, yMax) : niceTicks(yMin, yMax);
+  const ticks = opts.log ? logTicks(yMin, yMax) : niceTicks(yMin, yMax, opts.yTickN || 5);
   const y0 = ticks[0], y1 = ticks[ticks.length - 1];
-  const xMin = xs[0], xMax = xs[xs.length - 1] === xs[0] ? xs[0] + 1 : xs[xs.length - 1];
+  let xMin = xs[0], xMax = xs[xs.length - 1] === xs[0] ? xs[0] + 1 : xs[xs.length - 1];
+  if (xDom && xDom.length) { xMin = Math.min(xMin, ...xDom); xMax = Math.max(xMax, ...xDom); }
   const X = v => m.l + (v - xMin) / (xMax - xMin) * (W - m.l - m.r);
   const Y = opts.log ? v => m.t + (1 - (Math.log(Math.max(v, y0)) - Math.log(y0)) / (Math.log(y1) - Math.log(y0))) * (H - m.t - m.b)
                      : v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
@@ -1173,7 +1179,7 @@ function lineChart(host, series, opts) {
   xt.forEach(v => {
     const yv = yearOf(v), major = Number.isInteger(yv) && yv % stepY === 0;
     el('line', { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: line, 'stroke-width': major ? 0.8 : 0.4, opacity: major ? 1 : 0.7 }, svg);
-    if (major) { const tx = el('text', { x: X(v), y: H - 6, 'text-anchor': 'middle' }, svg); tx.textContent = opts.xFmt(v); }
+    if (major && !opts.noXLabels) { const tx = el('text', { x: X(v), y: H - 6, 'text-anchor': 'middle' }, svg); tx.textContent = opts.xFmt(v); }
   });
   for (const b of bands) {
     const xsB = [...b.lo.keys()].filter(x => b.hi.has(x) && x >= xMin && x <= xMax).sort((a, c) => a - c);
@@ -3410,20 +3416,23 @@ function renderOpbouw() {
 }
 
 function renderFte() {
-  // gemiddelde omvang per jaar (maanden met verlof of een halve maand tellen naar rato mee); Sander en Ellen naast elkaar,
-  // elk vanaf nul (gestapeld lijkt de bovenste te veranderen als de onderste verandert), samen als lijn
-  const H = DATA.hist.filter(r => r.fs != null || r.fe != null), by = {};
-  for (const r of H) { const y = new Date(r.d).getUTCFullYear(), o = by[y] = by[y] || { s: 0, e: 0, n: 0, prog: false }; o.s += r.fs || 0; o.e += r.fe || 0; o.n++; if (r.d > TODAY.getTime()) o.prog = true; }
-  const cats = Object.keys(by).map(Number).sort((a, b) => a - b), S = {}, E = {};
-  for (const y of cats) { S[y] = by[y].s / by[y].n; E[y] = by[y].e / by[y].n; }
-  const f2 = v => NUM2.format(Math.round(v * 100) / 100), T = {}; for (const y of cats) T[y] = S[y] + E[y];
-  barChart($('#fteChart'), cats, [
-    { k: 'S', name: 'Sander', color: '--s1', on: GUI.fteOn.S, values: S },
-    { k: 'E', name: 'Ellen', color: '--s2', on: GUI.fteOn.E, values: E }
-  ], { label: 'omvang aanstellingen', progCat: y => by[y].prog, fmt: v => f2(v) + ' fte', yFmt: f2,
-    totals: GUI.fteOn.T ? { values: T, color: '--s3', name: 'Samen' } : null,
-    tipExtra: y => `<div class="r"><span>Samen</span><span>${f2(T[y])} fte</span></div>${by[y].n < 12 ? `<div class="tiny muted">gemiddelde over ${by[y].n} ${by[y].n === 1 ? 'maand' : 'maanden'}</div>` : ''}` });
-  chips($('#fteChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2'], ['T', 'Samen', '--s3']], GUI.fteOn, renderFte);
+  // per persoon een eigen strook met een trapjeslijn: zo blijft de ingangsdatum van elke wijziging zichtbaar
+  // en lopen de lijnen niet over elkaar heen. Een losse maand met een tussenwaarde (deel van de maand) telt als begin van de nieuwe omvang.
+  const H = DATA.hist.filter(r => r.fs != null || r.fe != null);
+  const clean = vals => { const v = vals.slice(); for (let i = 1; i < v.length - 1; i++) { const a = v[i - 1], b = v[i + 1]; if (a !== b && v[i] > Math.min(a, b) && v[i] < Math.max(a, b)) v[i] = b; } return v; };
+  const fs = clean(H.map(r => r.fs || 0)), fe = clean(H.map(r => r.fe || 0));
+  const steps = (vals, from) => { const o = []; let prev = null;
+    H.forEach((r, i) => { if (i < from) return; const v = Math.round(vals[i] * 10000) / 10000, prog = r.d > TODAY.getTime();
+      const lastAct = !prog && (i === H.length - 1 || H[i + 1].d > TODAY.getTime());
+      if (v !== prev || i === H.length - 1 || lastAct) o.push({ x: r.d, y: v, prog }); prev = v; }); return o; };
+  const eStart = Math.max(0, fe.findIndex(v => v > 0));
+  const dom = [H[0].d, H[H.length - 1].d], f2 = v => NUM2.format(Math.round(v * 100) / 100);
+  const yearTicks = (a, b) => { const o = []; for (let y = new Date(a).getUTCFullYear() + 1; y <= new Date(b).getUTCFullYear(); y++) o.push(Date.UTC(y, 0, 1)); return o; };
+  const base = { step: true, height: 96, yZero: true, yTickN: 2, xDomain: dom, yFmt: f2, tipFmt: v => f2(v) + ' fte',
+    xFmt: v => String(new Date(v).getUTCFullYear()), xTicks: yearTicks, tipTitle: v => `${MONTHS[new Date(v).getUTCMonth()]} ${new Date(v).getUTCFullYear()}` };
+  lineChart($('#fteChartS'), [{ name: 'Sander', color: '--s1', points: steps(fs, 0) }], { ...base, label: 'aanstelling Sander', yMaxFix: 1, noXLabels: true, height: 76 });
+  lineChart($('#fteChartE'), [{ name: 'Ellen', color: '--s2', points: steps(fe, eStart) }], { ...base, label: 'aanstelling Ellen', yMaxFix: 1, noXLabels: true, height: 76 });
+  lineChart($('#fteChartT'), [{ name: 'Samen', color: '--s3', points: steps(fs.map((v, i) => v + fe[i]), 0) }], { ...base, label: 'aanstellingen samen', yMaxFix: 2 });
 }
 
 function renderWonen() {
@@ -4229,7 +4238,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 20:05';
+const APP_VERSION = '2026-11-29 20:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
