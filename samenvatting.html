@@ -123,16 +123,6 @@ function render(D, stale) {
       <div class="note">Een gewone maand, zonder vakantiegeld of eindejaarsuitkering.</div></div>`);
   if (D.ib && D.ib.length) out.push(`<div class="card"><h2>Belastingaangifte</h2><div class="rows">
       ${D.ib.map(b => `<div class="r"><span>${b.y}${b.proj ? ' (verwacht)' : ''}</span><b class="${b.tot >= 0.5 ? 'pos' : b.tot <= -0.5 ? 'neg' : ''}">${b.tot >= 0 ? 'terug' : 'bijbetalen'} ${eur(Math.abs(b.tot))}</b></div>`).join('')}</div></div>`);
-  const F = D.fut;
-  if (F) {
-    const M = D.mil;
-    out.push(`<div class="card"><h2>Vooruitblik</h2><div class="rows">
-      <div class="r"><span>Vermogen op 1 januari ${F.y}</span><b>${eur(F.net)}</b></div>
-      <div class="r"><span>In geld van nu</span><b>${eur(F.real)}</b></div>
-      <div class="r"><span>Hypotheek afgelost</span><b>${F.free ?? 'na ' + (F.y - 1)}</b></div>
-      ${M && !M.never ? `<div class="r"><span>${M.past ? `Boven ${eur(M.T)}` : `${eur(M.T)} bereikt`}</span><b>${M.past ? 'al gehaald' : M.t ? monthTxt(M.t) : '–'}</b></div>` : ''}</div>
-      <div class="note">Een schatting: tussen ${eur(F.lo)} en ${eur(F.hi)}, afhankelijk van huizenprijzen, rente en lonen. "In geld van nu" houdt rekening met ${String(Math.round(F.infl * 1000) / 10).replace('.', ',')}% inflatie per jaar.</div></div>`);
-  }
   out.push(`<div class="foot"><span class="note">Bijgewerkt door ${esc(N.S)}, elke keer dat hij de cijfers inleest.</span><button type="button" id="again">Vernieuw</button></div>`);
   $('#main').innerHTML = out.join('');
   $('#again').addEventListener('click', load);
