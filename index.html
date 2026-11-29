@@ -4308,7 +4308,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 22:45';
+const APP_VERSION = '2026-11-29 22:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4328,12 +4328,15 @@ async function lockVerify() {
   await navigator.credentials.get({ publicKey: { challenge: rnd(32), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: unb64u(id) }], userVerification: 'required', timeout: 60000 } });
   return true;
 }
-let unlocking = false;
+let unlocking = false, autoFailed = false;
 async function unlock(auto) {
+  // na een mislukte poging zonder tik weigert Safari soms ook de volgende poging (tot de pagina opnieuw laadt);
+  // een tik op Ontgrendel laadt dan de pagina opnieuw, waarna Face ID vanzelf start
+  if (!auto && autoFailed) { $('#lockMsg').textContent = 'Even opnieuw laden…'; location.reload(); return; }
   if (unlocking) return; unlocking = true; $('#lockMsg').textContent = '';
-  try { await lockVerify(); lockHide(); LOCK_T = Date.now(); }
+  try { await lockVerify(); lockHide(); LOCK_T = Date.now(); autoFailed = false; }
   // automatische poging (zonder tik) mag stil mislukken: sommige browsers willen eerst een tik
-  catch (e) { if (auto) return; $('#lockMsg').textContent = e && e.name === 'NotAllowedError' ? 'Niet gelukt of geannuleerd. Probeer het opnieuw.' : 'Ontgrendelen lukt niet (' + (e && e.name || 'fout') + ').'; $('#lockReset').hidden = false; }
+  catch (e) { if (auto) { autoFailed = true; return; } $('#lockMsg').textContent = e && e.name === 'NotAllowedError' ? 'Niet gelukt of geannuleerd. Probeer het opnieuw.' : 'Ontgrendelen lukt niet (' + (e && e.name || 'fout') + ').'; $('#lockReset').hidden = false; }
   finally { unlocking = false; }
 }
 async function lockEnable() {
