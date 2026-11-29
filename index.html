@@ -449,13 +449,45 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="tiles" id="kpis"></div>
   </section>
 
-  <!-- ============ INKOMEN ============ -->
-  <section data-view="inkomen" aria-label="Inkomen">
-    <div class="seg subseg" role="group" aria-label="Weergave">
-      <button type="button" data-sub="bn" aria-pressed="true">Loon en belasting</button>
-      <button type="button" data-sub="ov-ink" aria-pressed="false">Over de jaren</button>
+  <!-- ============ LOON ============ -->
+  <section data-view="loon" aria-label="Loon en belasting">
+    <div class="sub active" data-subview="bn">
+      <div class="bnbar">
+        <div class="seg" role="group" aria-label="Persoon">
+          <button type="button" data-person="S" aria-pressed="true">Sander</button>
+          <button type="button" data-person="E" aria-pressed="false">Ellen</button>
+        </div>
+        <div class="seg" role="group" aria-label="Jaar" id="bnYearSeg"></div>
+      </div>
+      <div class="card">
+        <div class="card-head" style="flex-wrap:nowrap;align-items:flex-start">
+          <div style="min-width:0"><div class="small muted" id="bnNetLbl">Netto per maand</div><div class="big" id="bnNet">–</div></div>
+          <div class="seg" role="group" aria-label="Periode">
+            <button type="button" data-bnper="m" aria-pressed="true">Maand</button>
+            <button type="button" data-bnper="j" aria-pressed="false">Jaar</button>
+          </div>
+        </div>
+        <div class="delta" id="bnDelta"></div>
+        <div class="stackbar" id="bnBar" aria-hidden="true"></div>
+        <div class="legend" id="bnLegend"></div>
+        <div class="rows" id="bnRows"></div>
+        <div class="note" id="bnNote"></div>
+      </div>
+
+
+      <details class="card bn-wa" id="bnWa"><summary><h3>Wat als…</h3><span class="tiny muted" id="bnWaHint">salaris, fte, toelage en reisdagen aanpassen</span></summary><div id="bnInputs"></div></details>
+
+      <div class="card" id="bnChanges" style="display:none"></div>
+
+      <details class="card bn-wa" id="ibCard" style="display:none"><summary><h3 id="ibTitle">Inkomstenbelasting</h3><span class="small" id="ibSum"></span><div class="seg ibseg" role="group" aria-label="Jaar van de aangifte" id="ibYearSeg"></div></summary><div id="ibBody"></div></details>
+
+
     </div>
-    <div class="sub" data-subview="ov-ink">
+  </section>
+
+  <!-- ============ INKOMEN ============ -->
+  <section data-view="inkomen" aria-label="Inkomen over de jaren">
+    <div class="sub active" data-subview="ov-ink">
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-inkomen">Inkomen</button>
       <button type="button" class="chip" data-jump="sec-opbouw">Bruto-netto</button>
@@ -472,13 +504,6 @@ section.swiping .pinned-row { visibility: hidden; }
         </div>
       </div>
       <div class="controls" id="incChips"></div>
-      <div class="controls">
-        <div class="seg" role="group" aria-label="Periode">
-          <button type="button" data-range="5" aria-pressed="false">5 jaar</button>
-          <button type="button" data-range="10" aria-pressed="false">10 jaar</button>
-          <button type="button" data-range="0" aria-pressed="true">Alles</button>
-        </div>
-      </div>
       <div class="chart" id="incChart"></div>
       <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="incTable"></div></details>
     </div>
@@ -528,38 +553,6 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
 
     <div class="note src-note" style="padding:0 2px"></div>
-    </div>
-    <div class="sub active" data-subview="bn">
-      <div class="bnbar">
-        <div class="seg" role="group" aria-label="Persoon">
-          <button type="button" data-person="S" aria-pressed="true">Sander</button>
-          <button type="button" data-person="E" aria-pressed="false">Ellen</button>
-        </div>
-        <div class="seg" role="group" aria-label="Jaar" id="bnYearSeg"></div>
-      </div>
-      <div class="card">
-        <div class="card-head" style="flex-wrap:nowrap;align-items:flex-start">
-          <div style="min-width:0"><div class="small muted" id="bnNetLbl">Netto per maand</div><div class="big" id="bnNet">–</div></div>
-          <div class="seg" role="group" aria-label="Periode">
-            <button type="button" data-bnper="m" aria-pressed="true">Maand</button>
-            <button type="button" data-bnper="j" aria-pressed="false">Jaar</button>
-          </div>
-        </div>
-        <div class="delta" id="bnDelta"></div>
-        <div class="stackbar" id="bnBar" aria-hidden="true"></div>
-        <div class="legend" id="bnLegend"></div>
-        <div class="rows" id="bnRows"></div>
-        <div class="note" id="bnNote"></div>
-      </div>
-
-
-      <details class="card bn-wa" id="bnWa"><summary><h3>Wat als…</h3><span class="tiny muted" id="bnWaHint">salaris, fte, toelage en reisdagen aanpassen</span></summary><div id="bnInputs"></div></details>
-
-      <div class="card" id="bnChanges" style="display:none"></div>
-
-      <details class="card bn-wa" id="ibCard" style="display:none"><summary><h3 id="ibTitle">Inkomstenbelasting</h3><span class="small" id="ibSum"></span><div class="seg ibseg" role="group" aria-label="Jaar van de aangifte" id="ibYearSeg"></div></summary><div id="ibBody"></div></details>
-
-
     </div>
   </section>
 
@@ -748,6 +741,7 @@ section.swiping .pinned-row { visibility: hidden; }
 
 <nav class="tabs" aria-label="Onderdelen">
   <a href="#nu" data-tab="nu" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>Nu</a>
+  <a href="#loon" data-tab="loon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>Loon</a>
   <a href="#inkomen" data-tab="inkomen"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Inkomen</a>
   <a href="#carriere" data-tab="carriere"><svg viewBox="0 0 24 24"><path d="M1.5 9.5L12 4.5l10.5 5L12 14.5z"/><path d="M6 12.4v4.4c1.7 1.5 3.7 2.2 6 2.2s4.3-.7 6-2.2v-4.4"/><path d="M21 10v5.5"/><circle cx="21" cy="17" r=".9" fill="currentColor"/></svg>Carrière</a>
   <a href="#vermogen" data-tab="vermogen"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Vermogen</a>
@@ -3917,7 +3911,6 @@ $('#dataBtn').addEventListener('click', () => {
 function setPressed(sel, attr, val) { for (const b of $$(sel)) b.setAttribute('aria-pressed', String(b.getAttribute(attr) === String(val))); }
 $$('[data-inc-kind]').forEach(b => b.addEventListener('click', () => { UI.incKind = b.dataset.incKind; setPressed('[data-inc-kind]', 'data-inc-kind', UI.incKind); renderIncome(); }));
 $$('[data-inc-mode]').forEach(b => b.addEventListener('click', () => { UI.incMode = b.dataset.incMode; setPressed('[data-inc-mode]', 'data-inc-mode', UI.incMode); renderIncome(); }));
-$$('[data-range]').forEach(b => b.addEventListener('click', () => { UI.range = +b.dataset.range; setPressed('[data-range]', 'data-range', UI.range); renderIncome(); }));
 $$('[data-person]').forEach(b => b.addEventListener('click', () => { UI.person = b.dataset.person; setPressed('[data-person]', 'data-person', UI.person); renderBNInputs(); renderBN(); }));
 $$('[data-opwho]').forEach(b => b.addEventListener('click', () => { GUI.opWho = b.dataset.opwho; setPressed('[data-opwho]', 'data-opwho', GUI.opWho); renderOpbouw(); }));
 $$('[data-bnper]').forEach(b => b.addEventListener('click', () => { BN_PER = b.dataset.bnper; setPressed('[data-bnper]', 'data-bnper', BN_PER); renderBN(); }));
@@ -3927,10 +3920,10 @@ setHdr(); window.addEventListener('resize', setHdr);
 try { new ResizeObserver(setHdr).observe(document.querySelector('header.top')); } catch (e) { }
 window.addEventListener('load', setHdr); window.addEventListener('pageshow', setHdr);
 
-const VIEWS = ['nu', 'inkomen', 'carriere', 'vermogen'];
+const VIEWS = ['nu', 'loon', 'inkomen', 'carriere', 'vermogen'];
 // oude bladwijzers blijven werken
-const ALIAS = { grafieken: ['inkomen', 'ov-ink'], rekenen: ['inkomen', 'bn'], 'bruto-netto': ['inkomen', 'bn'], maand: ['nu'], koopkracht: ['carriere'], 'wat-als': ['vermogen', 'wa'], toekomst: ['vermogen', 'wa'], nederland: ['nu'] };
-const SUBS = { inkomen: 'bn', vermogen: 'ov-verm' };
+const ALIAS = { grafieken: ['inkomen'], rekenen: ['loon'], 'bruto-netto': ['loon'], belasting: ['loon'], maand: ['nu'], koopkracht: ['carriere'], 'wat-als': ['vermogen', 'wa'], toekomst: ['vermogen', 'wa'], nederland: ['nu'] };
+const SUBS = { vermogen: 'ov-verm' };
 function setSub(v) {
   const d = $(`[data-subview="${v}"]`); if (!d) return;
   const sec = d.closest('section[data-view]');
@@ -4013,7 +4006,7 @@ function renderCharts() {
   if (!DATA) return;
   const v = $('section[data-view].active')?.dataset.view;
   if (v === 'nu') { renderFlow(); }
-  if (v === 'inkomen' && SUBS.inkomen === 'ov-ink') { renderIncome(); renderOpbouw(); renderCmp(); renderKoopkracht(); }
+  if (v === 'inkomen') { renderIncome(); renderOpbouw(); renderCmp(); renderKoopkracht(); }
   if (v === 'carriere') { renderKoopkracht(); renderFte(); }
   if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); }
   if (v === 'vermogen' && SUBS.vermogen === 'wa') renderW();
@@ -4098,7 +4091,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 12:25';
+const APP_VERSION = '2026-11-29 12:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
