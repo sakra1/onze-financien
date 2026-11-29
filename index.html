@@ -1813,7 +1813,7 @@ function futureRows(o) {
     I *= 1 + o.infl; base *= 1 + o.infl;
     const S0 = S, H0 = H;
     let payoff = 0;
-    if (o.aflos != null && y === o.aflos && H > 0) { payoff = H; S -= H; H = 0; }
+    if (o.aflos != null && o.aflos > Y1 && y === o.aflos && H > 0) { payoff = H; S -= H; H = 0; }
     // annuïteit maand voor maand tot de einddatum van de hypotheek
     let R = 0, Af = 0;
     if (H > 0 && rente != null && eY != null) {
@@ -2780,7 +2780,7 @@ const box3Tax = (S, spRente) => Math.max(0, S - TAX.b3free) * Math.min(spRente, 
 function renderToekomst() {
   initW();
   const o = futOpts(1), F = futureRows(o);
-  if (!F) { for (const id of ['tTiles', 'tChart', 'tTable', 'tYears', 'tEvents', 'tChips']) $('#' + id).innerHTML = ''; $('#tNote').textContent = 'Voor de toekomst is een basisjaar nodig: zie Vermogen → Over de jaren → Wat de app heeft geschat.'; renderTInputs(o); return; }
+  if (!F) { for (const id of ['tTiles', 'tChart', 'tTable', 'tYears', 'tEvents', 'tChips']) $('#' + id).innerHTML = ''; $('#tNote').textContent = 'Voor de toekomst is een basisjaar nodig: zie Vermogen → Over de jaren → Wat de app heeft geschat.'; renderTInputs(o, THIS_YEAR + 1); return; }
   const lo = futureRows(futOpts(0)), hi = futureRows(futOpts(2));
   const V = {}; DATA.verm.forEach(r => V[r.year] = r);
   const Y1 = F.Y1, rows = F.rows, end = rows[rows.length - 1];
@@ -2802,12 +2802,14 @@ function renderToekomst() {
     return `<tr><td>${p.x}${p.est ? ' *' : ''}</td><td>${eur(p.sp)}</td><td>${eur(h)}</td><td>${eur(w)}</td><td>${eur(p.net)}</td></tr>`; }).join('')}</tbody></table><div class="note">* uit Vermogen → Over de jaren</div>`;
   // tegels
   const lo1 = lo.rows[lo.rows.length - 1], hi1 = hi.rows[hi.rows.length - 1];
-  const free = (() => { const r0 = V[THIS_YEAR] && V[THIS_YEAR].hyp; for (let y = THIS_YEAR; y <= Y1; y++) if (V[y] && V[y].hyp != null && V[y].hyp < 1) return y; const r = rows.find(q => q.H1 < 1); return r ? r.year : null; })();
+  // jaar waarin de hypotheek op nul komt (Over de jaren: stand per 1 januari van het jaar erna)
+  let freeHow = o.aflos > Y1 ? 'in één keer, uit spaargeld' : 'volgens schema';
+  const free = (() => { for (let y = THIS_YEAR + 1; y <= Y1 + 1; y++) if (V[y] && V[y].hyp != null && V[y].hyp < 1) { freeHow = 'met de extra aflossing uit vermogen IB'; return y - 1; } const r = rows.find(q => q.H1 < 1); return r ? r.year : null; })();
   const svY1 = F.r1.svEst, svEnd = end.sv;
   $('#tTiles').innerHTML = `
     <div class="tile"><span>Netto vermogen 1 jan ${end.year + 1}</span><b>${eur(end.net1)}</b><em>${eur(lo1.net1)} tot ${eur(hi1.net1)}</em></div>
     <div class="tile"><span>Spaargeld 1 jan ${end.year + 1}</span><b>${eur(end.S1)}</b><em>nu ${eur(V[THIS_YEAR] ? V[THIS_YEAR].spaar : 0)}</em></div>
-    <div class="tile"><span>Hypotheek afgelost</span><b>${free ?? 'na ' + (end.year)}</b><em>${o.aflos ? 'in één keer, uit spaargeld' : 'volgens schema'}</em></div>
+    <div class="tile"><span>Hypotheek afgelost</span><b>${free ?? 'na ' + (end.year)}</b><em>${freeHow}</em></div>
     <div class="tile"><span>Sparen per maand</span><b>${eur(svEnd / 12)}</b><em>in ${end.year}; in ${Y1}: ${eur(svY1 / 12)}</em></div>`;
   // gebeurtenissen
   const ev = [];
@@ -2852,9 +2854,9 @@ function renderToekomst() {
     `<tr${q.est ? ' class="muted"' : ''}><td>${q.y}</td><td>${eur(q.tn)}</td><td>${eur(q.uit)}</td><td>${eur(q.woon)}</td><td>${eur(q.sv)}</td></tr>`).join('')}</tbody></table>`;
   $('#tYearsNote').textContent = `Inkomen = de netto salarissen samen, plus de extra rente op het groeiende spaargeld. Hypotheek = rente en aflossing. Uitgaven = de rest: het patroon van het basisjaar ${DATA.proj.anchor} plus inflatie, min de verandering in kinderbijslag, plus posten die beginnen of stoppen, plus box 3 en de belasting op de eigen woning. Een eenmalige aflossing uit spaargeld staat niet in Sparen.`;
   $('#tNote').textContent = `${Y1} komt uit Vermogen → Over de jaren; daarna rekent Toekomst door met de aannames hierboven. Netto salarissen met de belastingregels van ${Y1}, meegegroeid met de inflatie; zonder periodieken, alleen de cao (inflatie plus de loonstijging boven inflatie). Band: voorzichtig (WOZ ${PCT1.format(o.woz - 0.02)}, spaarrente 1 procentpunt lager, loon 0,5 procentpunt lager) tot gunstig (andersom). Dezelfde berekening schat ook wanneer jullie het miljoen halen.`;
-  renderTInputs(o);
+  renderTInputs(o, Y1);
 }
-function renderTInputs(o) {
+function renderTInputs(o, Y1) {
   const S = futSaved(), def = futDefaults();
   const pct = v => PCT1.format(v);
   const f = (id, label, min, max, step, val) =>
@@ -2868,7 +2870,8 @@ function renderTInputs(o) {
     ${f('t-rend', 'Spaarrente', 0, 0.05, 0.001, o.rend)}
     ${f('t-woz', 'Stijging WOZ-waarde per jaar', 0, 0.08, 0.005, o.woz)}
     ${toelW.map(w => yrsSel('t-toel-' + w, `Toelage ${w === 'S' ? 'Sander' : 'Ellen'} tot en met`, o.toel[w], THIS_YEAR, [['', 'blijft']])).join('')}
-    ${yrsSel('t-aflos', 'Hypotheek in één keer aflossen', o.aflos, THIS_YEAR + 1, [['', 'nee, volgens schema']])}
+    ${yrsSel('t-aflos', 'Hypotheek in één keer aflossen', o.aflos > Y1 ? o.aflos : null, Y1 + 1, [['', 'nee, volgens schema']])}
+    <div class="note">Al in ${Y1} of eerder aflossen? Vul het bedrag in bij vermogen IB in de kolom extra aflossing van dat jaar. Dan rekenen Over de jaren en Toekomst er allebei mee; ${Y1} rekent Toekomst niet zelf, dat jaar komt uit Over de jaren.</div>
     <div class="note">Standaard: inflatie ${pct(def.infl)} (${pctPar(((EXT && EXT.params) || {}).inflatie_prognose) != null ? 'parameter inflatie_prognose' : 'aanname'}), loon ${pct(def.real)} boven inflatie, spaarrente ${pct(def.rend)}, WOZ ${pct(def.woz)}. Je keuzes blijven bewaard op dit toestel.</div>`;
   const save = (k, v) => { const s = futSaved(); if (k.startsWith('toel.')) { s.toel = s.toel || {}; s.toel[k.slice(5)] = v; } else s[k] = v; futSave(s); };
   for (const [id, k] of [['t-infl', 'infl'], ['t-real', 'real'], ['t-rend', 'rend'], ['t-woz', 'woz']]) {
@@ -4207,7 +4210,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 15:50';
+const APP_VERSION = '2026-11-29 16:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
