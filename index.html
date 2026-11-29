@@ -363,6 +363,7 @@ section[data-view].active { display: grid; }
 .controls.stickyctl { flex-wrap: nowrap; justify-content: space-between; background: var(--card); margin: -4px -16px 0; padding: 6px 16px; }
 .pinned-row { position: fixed !important; top: calc(var(--hdr, 64px) - 1px); z-index: 4; margin: 0 !important; box-shadow: 0 1px 0 var(--line); }
 section.swiping .pinned-row { visibility: hidden; }
+.pinned-row.noshadow { box-shadow: none; }
 .stickyctl-spacer { display: none; }
 .stickyctl-spacer.on { display: block; }
 </style>
@@ -485,7 +486,7 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="card" id="sec-opbouw">
         <div class="card-head"><h2>Van bruto naar netto per jaar</h2></div>
         <div class="controls">
-          <div class="seg" role="group" aria-label="Euro of procent">
+          <div class="seg" role="group" aria-label="Euro of procent" data-joinrg>
             <button type="button" data-op-unit="eur" aria-pressed="true">€</button>
             <button type="button" data-op-unit="pct" aria-pressed="false">%</button>
           </div>
@@ -3953,27 +3954,40 @@ function fsClose() {
   $('#fsOverlay').hidden = true; document.body.style.overflow = ''; renderCharts(); window.dispatchEvent(new Event('scroll'));
 }
 // Vaste keuzeregel: geen CSS-sticky (trilt in iOS Safari binnen de kaart), maar position: fixed zolang de kaart onder de kop doorschuift
-function pinRow(card, row) {
+function pinRow(card, row, always) {
   const sp = document.createElement('div'); sp.className = 'stickyctl-spacer'; row.after(sp);
-  let on = false, tick = 0;
+  let on = false, tick = 0, gap = 0;
+  const unpin = () => { on = false; row.style.left = row.style.width = row.style.top = row.style.paddingTop = ''; sp.classList.remove('on'); row.classList.remove('pinned', 'pinned-row', 'noshadow'); };
   const upd = () => {
     tick = 0;
     // onderkant van de kop live meten: op de iPhone wordt de veilige zone bovenin soms pas na het starten toegepast
     const hb = document.querySelector('header.top'), hdr = hb ? hb.getBoundingClientRect().bottom : 64, cr = card.getBoundingClientRect(), active = !FS && card.offsetParent && card.closest('section.active') && !card.closest('#fsOverlay');
-    const ref = on ? sp : row, h = row.getBoundingClientRect().height, top = ref.getBoundingClientRect().top;
-    const want = !!active && top < hdr - 1 && cr.bottom > hdr + h + 16;
+    const ref = on ? sp : row, h = on ? sp.getBoundingClientRect().height : row.getBoundingClientRect().height, top = ref.getBoundingClientRect().top;
+    // afstand tussen kop en regel als de pagina bovenaan staat
+    const g = top + window.scrollY - (hdr - 1);
+    // always: staat er niets boven de regel, dan blijft hij vast zolang de tab open is. Geen wisselen tussen vast en
+    // meeschuiven, dus ook geen schokje als je snel naar boven scrolt. De ruimte tot de kop wordt opgevuld.
+    const still = always && g >= 0 && g <= 24;
+    if (on && still && Math.abs(g - gap) > 1) unpin(); // er is iets boven de regel bijgekomen of weggegaan
+    const want = !!active && (still || (top < hdr - 1 && cr.bottom > hdr + h + 16));
     if (want !== on) {
-      on = want;
-      if (on) { sp.style.margin = getComputedStyle(row).margin; sp.style.height = h + 'px'; row.style.top = (hdr - 1) + 'px'; row.style.left = (cr.left + card.clientLeft) + 'px'; row.style.width = card.clientWidth + 'px'; }
-      else { row.style.left = row.style.width = row.style.top = ''; }
-      sp.classList.toggle('on', on); row.classList.toggle('pinned', on); row.classList.toggle('pinned-row', on);
-    } else if (on) { const l = (cr.left + card.clientLeft) + 'px', t = (hdr - 1) + 'px'; if (row.style.left !== l) row.style.left = l; if (row.style.top !== t) row.style.top = t; }
+      if (want) {
+        const cs = getComputedStyle(row); gap = still ? g : 0; on = true;
+        sp.style.margin = cs.margin; sp.style.height = h + 'px'; row.style.top = (hdr - 1) + 'px'; row.style.left = (cr.left + card.clientLeft) + 'px'; row.style.width = card.clientWidth + 'px';
+        if (gap) row.style.paddingTop = (parseFloat(cs.paddingTop) + gap) + 'px';
+        sp.classList.add('on'); row.classList.add('pinned', 'pinned-row');
+      } else unpin();
+    }
+    if (on) {
+      row.classList.toggle('noshadow', !!gap && window.scrollY < 2);
+      const l = (cr.left + card.clientLeft) + 'px', t = (hdr - 1) + 'px'; if (row.style.left !== l) row.style.left = l; if (row.style.top !== t) row.style.top = t;
+    }
   };
   const q = () => { if (!tick) tick = requestAnimationFrame(upd); };
   document.addEventListener('scroll', q, { passive: true, capture: true }); window.addEventListener('touchmove', q, { passive: true }); window.addEventListener('touchend', () => setTimeout(q, 60), { passive: true }); window.addEventListener('resize', q); window.addEventListener('hashchange', () => setTimeout(q, 50)); document.addEventListener('click', () => setTimeout(q, 0), true);
 }
 function initChartTools() {
-  for (const bar of $$('.bnbar')) if (!bar.dataset.pin) { bar.dataset.pin = '1'; pinRow(bar.parentElement, bar); }
+  for (const bar of $$('.bnbar')) if (!bar.dataset.pin) { bar.dataset.pin = '1'; pinRow(bar.parentElement, bar, true); }
   if (!$('#fsOverlay')) {
     const ov = document.createElement('div'); ov.id = 'fsOverlay'; ov.hidden = true;
     ov.innerHTML = '<div class="fs-bar"><button type="button" class="fs-close">Sluiten ✕</button></div><div class="fs-body"></div>';
@@ -3994,6 +4008,9 @@ function initChartTools() {
       // keuze voor persoon (Carrière) op dezelfde regel, en die regel blijft zichtbaar tijdens het scrollen door de kaart
       const ps = head.querySelector('.seg[aria-label="Persoon"]');
       if (ps) { row.insertBefore(ps, seg); row.classList.add('stickyctl'); }
+      // een eenheidskeuze (€ / %) rechts op dezelfde regel, in dezelfde maat
+      const js = card.querySelector('.seg[data-joinrg]');
+      if (js && !ps) { const old = js.parentElement; js.classList.add('rg'); row.appendChild(js); row.style.justifyContent = 'space-between'; if (old && !old.children.length) old.remove(); }
       head.after(row);
       if (ps) pinRow(card, row);
     }
@@ -4089,7 +4106,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 13:05';
+const APP_VERSION = '2026-11-29 13:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
