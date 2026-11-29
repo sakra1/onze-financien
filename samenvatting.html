@@ -96,11 +96,20 @@ function render(D, stale) {
   const out = [];
   const V = D.verm;
   if (V) {
-    const ow = Math.max(0, V.ow), sp = Math.max(0, V.sp), T = ow + sp || 1;
-    out.push(`<div class="card"><h2>${V.live ? 'Ons vermogen nu' : `Ons vermogen op 1 januari ${V.year}`}</h2><div class="big">${eur(V.net)}</div>
-      ${V.d != null ? `<div class="sub">${V.d >= 0 ? '+' : '−'} ${eur(Math.abs(V.d))} sinds 1 januari</div>` : ''}
+    // het vermogen loopt door vanaf het moment van bijwerken, met de groei per dag (hooguit twee maanden en binnen hetzelfde jaar)
+    const t0 = new Date(D.at).getTime(), endY = Date.UTC(new Date(D.at).getUTCFullYear() + 1, 0, 1);
+    const days = () => V.live && V.perDag ? Math.max(0, Math.min(Date.now(), endY, t0 + 61 * 864e5) - t0) / 864e5 : 0;
+    const now = () => { const d = days(); return { net: V.net + (V.perDag || 0) * d, ow: V.ow + (V.pdOw || 0) * d, sp: V.sp + (V.pdSp || 0) * d, dd: V.d != null ? V.d + (V.perDag || 0) * d : null }; };
+    const n = now(), ow = Math.max(0, n.ow), sp = Math.max(0, n.sp), T = ow + sp || 1;
+    out.push(`<div class="card"><h2>${V.live ? 'Ons vermogen nu' : `Ons vermogen op 1 januari ${V.year}`}</h2><div class="big" id="vNet">${eur(n.net)}</div>
+      ${n.dd != null ? `<div class="sub" id="vD">${n.dd >= 0 ? '+' : '−'} ${eur(Math.abs(n.dd))} sinds 1 januari</div>` : ''}
       <div class="split"><i class="o" style="width:${(ow / T * 100).toFixed(1)}%"></i><i class="p" style="width:${(sp / T * 100).toFixed(1)}%"></i></div>
-      <div class="leg"><span><i style="background:var(--s2)"></i>huis min hypotheek ${eur(V.ow)}</span><span><i style="background:var(--s3)"></i>spaargeld ${eur(V.sp)}</span></div></div>`);
+      <div class="leg"><span><i style="background:var(--s2)"></i>huis min hypotheek <span id="vOw">${eur(n.ow)}</span></span><span><i style="background:var(--s3)"></i>spaargeld <span id="vSp">${eur(n.sp)}</span></span></div>
+      ${V.live && V.perDag ? '<div class="note" style="margin-top:6px">Een schatting die per dag doorloopt, tot de volgende keer bijwerken.</div>' : ''}</div>`);
+    clearInterval(window.__tick);
+    if (V.live && V.perDag) window.__tick = setInterval(() => { const m = now(), e = id => document.getElementById(id);
+      if (e('vNet')) e('vNet').textContent = eur(m.net); if (e('vOw')) e('vOw').textContent = eur(m.ow); if (e('vSp')) e('vSp').textContent = eur(m.sp);
+      if (e('vD') && m.dd != null) e('vD').textContent = `${m.dd >= 0 ? '+' : '−'} ${eur(Math.abs(m.dd))} sinds 1 januari`; }, 5000);
   }
   if (D.maand) out.push(`<div class="card"><h2>Per maand</h2><div class="rows">
       <div class="r"><span>Er komt binnen</span><b>${eur(D.maand.in)}</b></div>
@@ -113,7 +122,6 @@ function render(D, stale) {
   if (D.ib && D.ib.length) out.push(`<div class="card"><h2>Belastingaangifte</h2><div class="rows">
       ${D.ib.map(b => `<div class="r"><span>${b.y}${b.proj ? ' (verwacht)' : ''}</span><b class="${b.tot >= 0.5 ? 'pos' : b.tot <= -0.5 ? 'neg' : ''}">${b.tot >= 0 ? 'terug' : 'bijbetalen'} ${eur(Math.abs(b.tot))}</b></div>`).join('')}</div></div>`);
   const F = D.fut;
-  if (F && F.ev && F.ev.length) out.push(`<div class="card"><h2>Wat verandert er</h2>${F.ev.map(([y, t]) => `<div class="ev"><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>`);
   if (F) {
     const M = D.mil;
     out.push(`<div class="card"><h2>Vooruitblik</h2><div class="rows">

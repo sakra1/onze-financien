@@ -4012,11 +4012,11 @@ function buildShare() {
     const o = futOpts(1), F = futureRows(o);
     if (F) { const lo = futureRows(futOpts(0)), hi = futureRows(futOpts(2)), end = F.rows[F.rows.length - 1], f = futFacts(o, F);
       fut = { y: end.year + 1, net: end.net1, lo: lo.rows[lo.rows.length - 1].net1, hi: hi.rows[hi.rows.length - 1].net1, real: end.net1 / Math.pow(1 + o.infl, end.year - THIS_YEAR), infl: o.infl,
-        free: f.free, freeHow: f.freeHow, ev: f.ev.filter(e => e[0] <= THIS_YEAR + 4) }; }
+        free: f.free, freeHow: f.freeHow }; }
   } catch (e) { console.error(e); }
   let M = null; try { M = miljoen(); } catch (e) { }
   return { v: 1, at: new Date().toISOString(), names: { S: 'Sander', E: 'Ellen' },
-    verm: cur ? { net: cur.net, ow: cur.woz - cur.hyp, sp: cur.spaar, d: NU && NU.v0 && NU.v0.net != null ? NU.net - NU.v0.net : null, perDag: NU && NU.pd ? NU.pd.net : null, live: !!NU, year: cur.year } : null,
+    verm: cur ? { net: cur.net, ow: cur.woz - cur.hyp, sp: cur.spaar, d: NU && NU.v0 && NU.v0.net != null ? NU.net - NU.v0.net : null, perDag: NU && NU.pd ? NU.pd.net : null, pdOw: NU && NU.pd ? NU.pd.ow : null, pdSp: NU && NU.pd ? NU.pd.sp : null, live: !!NU, year: cur.year } : null,
     maand: { in: m.in, uit: m.uit, spaar: m.spaar },
     netto: { S: net('S'), E: net('E') }, ib, fut,
     mil: M ? { T: M.T, t: M.t, past: !!M.past, never: !!M.never, lo: M.lo ?? null, hi: M.hi ?? null } : null };
@@ -4317,7 +4317,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 21:45';
+const APP_VERSION = '2026-11-29 22:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4405,6 +4405,10 @@ if (stored) applyData(stored); else { applyExt(EXT); updateStatus(); }
 route();
 $('#liveBtn').addEventListener('click', fetchLive);
 fetchLive();
+// samenvatting: langer dan een week niet bijgewerkt? Dan nu, op de achtergrond (na het verversen van CBS en Wikipedia)
+function shareWeekly() { const at = lsGet('of-share-at'); if (DATA && lsGet('of-gh-token') && (!at || Date.now() - new Date(at).getTime() > 7 * 864e5)) shareNow(true); }
+setTimeout(shareWeekly, 8000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(shareWeekly, 3000); });
 </script>
 </body>
 </html>
