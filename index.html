@@ -450,7 +450,7 @@ section.swiping .pinned-row { visibility: hidden; }
   </section>
 
   <!-- ============ LOON ============ -->
-  <section data-view="loon" aria-label="Loon en belasting">
+  <section data-view="loon" aria-label="Bruto-netto">
     <div class="sub active" data-subview="bn">
       <div class="bnbar">
         <div class="seg" role="group" aria-label="Persoon">
@@ -482,6 +482,18 @@ section.swiping .pinned-row { visibility: hidden; }
       <details class="card bn-wa" id="ibCard" style="display:none"><summary><h3 id="ibTitle">Inkomstenbelasting</h3><span class="small" id="ibSum"></span><div class="seg ibseg" role="group" aria-label="Jaar van de aangifte" id="ibYearSeg"></div></summary><div id="ibBody"></div></details>
 
 
+    <div class="card" id="sec-opbouw">
+        <div class="card-head"><h2>Van bruto naar netto per jaar</h2></div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Euro of procent">
+            <button type="button" data-op-unit="eur" aria-pressed="true">€</button>
+            <button type="button" data-op-unit="pct" aria-pressed="false">%</button>
+          </div>
+        </div>
+        <div class="legend" id="opLegend"></div>
+        <div class="chart" id="opChart"></div>
+        <div class="note" id="opNote">Loonheffing = bruto − netto − ouderdomspensioenpremie, dus inclusief de premies voor arbeidsongeschiktheid en AOV (zoals in het notebook). Pensioenpremies uit het tabblad pensioen.</div>
+      </div>
     </div>
   </section>
 
@@ -490,7 +502,6 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="sub active" data-subview="ov-ink">
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-inkomen">Inkomen</button>
-      <button type="button" class="chip" data-jump="sec-opbouw">Bruto-netto</button>
       <button type="button" class="chip" data-jump="sec-modaal">Modaal</button>
       <button type="button" class="chip" data-jump="sec-koopkracht">Koopkracht</button>
     </div>
@@ -507,19 +518,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="chart" id="incChart"></div>
       <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="incTable"></div></details>
     </div>
-
-    <div class="card" id="sec-opbouw">
-        <div class="card-head"><h2>Van bruto naar netto per jaar</h2><div class="seg" role="group" aria-label="Persoon"><button type="button" data-opwho="S" aria-pressed="true">Sander</button><button type="button" data-opwho="E" aria-pressed="false">Ellen</button></div></div>
-        <div class="controls">
-          <div class="seg" role="group" aria-label="Euro of procent">
-            <button type="button" data-op-unit="eur" aria-pressed="true">€</button>
-            <button type="button" data-op-unit="pct" aria-pressed="false">%</button>
-          </div>
-        </div>
-        <div class="legend" id="opLegend"></div>
-        <div class="chart" id="opChart"></div>
-        <div class="note" id="opNote">Loonheffing = bruto − netto − ouderdomspensioenpremie, dus inclusief de premies voor arbeidsongeschiktheid en AOV (zoals in het notebook). Pensioenpremies uit het tabblad pensioen.</div>
-      </div>
 
     <div class="card" id="sec-modaal">
       <div class="card-head"><h2>Vergeleken met Nederland</h2><span class="tiny" id="cmpSub">bruto per jaar</span></div>
@@ -741,7 +739,7 @@ section.swiping .pinned-row { visibility: hidden; }
 
 <nav class="tabs" aria-label="Onderdelen">
   <a href="#nu" data-tab="nu" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>Nu</a>
-  <a href="#loon" data-tab="loon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>Loon</a>
+  <a href="#loon" data-tab="loon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>Bruto-netto</a>
   <a href="#inkomen" data-tab="inkomen"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Inkomen</a>
   <a href="#carriere" data-tab="carriere"><svg viewBox="0 0 24 24"><path d="M1.5 9.5L12 4.5l10.5 5L12 14.5z"/><path d="M6 12.4v4.4c1.7 1.5 3.7 2.2 6 2.2s4.3-.7 6-2.2v-4.4"/><path d="M21 10v5.5"/><circle cx="21" cy="17" r=".9" fill="currentColor"/></svg>Carrière</a>
   <a href="#vermogen" data-tab="vermogen"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Vermogen</a>
@@ -3252,7 +3250,7 @@ function renderOpbouw() {
   const A = yearAgg(), P = DATA.pens || {};
   const ys = Object.keys(A).map(Number).filter(y => A[y].ok && P[y]).sort((a, b) => a - b);
   if (!ys.length) { $('#opChart').innerHTML = '<div class="note">Geen gegevens uit het tabblad pensioen gevonden. Kies financieel_overzicht.xlsx opnieuw.</div>'; $('#opLegend').innerHTML = ''; return; }
-  const who = GUI.opWho, pct = GUI.opUnit === 'pct';
+  const who = UI.person || 'S', pct = GUI.opUnit === 'pct';
   const parts = { n: {}, p: {}, b: {} };
   for (const y of ys) {
     const br = who === 'S' ? A[y].sb : who === 'E' ? A[y].eb : A[y].tb;
@@ -3911,8 +3909,7 @@ $('#dataBtn').addEventListener('click', () => {
 function setPressed(sel, attr, val) { for (const b of $$(sel)) b.setAttribute('aria-pressed', String(b.getAttribute(attr) === String(val))); }
 $$('[data-inc-kind]').forEach(b => b.addEventListener('click', () => { UI.incKind = b.dataset.incKind; setPressed('[data-inc-kind]', 'data-inc-kind', UI.incKind); renderIncome(); }));
 $$('[data-inc-mode]').forEach(b => b.addEventListener('click', () => { UI.incMode = b.dataset.incMode; setPressed('[data-inc-mode]', 'data-inc-mode', UI.incMode); renderIncome(); }));
-$$('[data-person]').forEach(b => b.addEventListener('click', () => { UI.person = b.dataset.person; setPressed('[data-person]', 'data-person', UI.person); renderBNInputs(); renderBN(); }));
-$$('[data-opwho]').forEach(b => b.addEventListener('click', () => { GUI.opWho = b.dataset.opwho; setPressed('[data-opwho]', 'data-opwho', GUI.opWho); renderOpbouw(); }));
+$$('[data-person]').forEach(b => b.addEventListener('click', () => { UI.person = b.dataset.person; setPressed('[data-person]', 'data-person', UI.person); renderBNInputs(); renderBN(); renderOpbouw(); }));
 $$('[data-bnper]').forEach(b => b.addEventListener('click', () => { BN_PER = b.dataset.bnper; setPressed('[data-bnper]', 'data-bnper', BN_PER); renderBN(); }));
 let HDR_H = null;
 const setHdr = () => { const h = document.querySelector('header.top'); if (!h) return; const v = h.getBoundingClientRect().height; if (v === HDR_H) return; HDR_H = v; document.documentElement.style.setProperty('--hdr', v + 'px'); };
@@ -4006,7 +4003,8 @@ function renderCharts() {
   if (!DATA) return;
   const v = $('section[data-view].active')?.dataset.view;
   if (v === 'nu') { renderFlow(); }
-  if (v === 'inkomen') { renderIncome(); renderOpbouw(); renderCmp(); renderKoopkracht(); }
+  if (v === 'loon') renderOpbouw();
+  if (v === 'inkomen') { renderIncome(); renderCmp(); renderKoopkracht(); }
   if (v === 'carriere') { renderKoopkracht(); renderFte(); }
   if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); }
   if (v === 'vermogen' && SUBS.vermogen === 'wa') renderW();
@@ -4091,7 +4089,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 12:50';
+const APP_VERSION = '2026-11-29 13:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
