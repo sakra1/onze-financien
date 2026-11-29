@@ -426,7 +426,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="card-head"><h2>Alle inkomsten</h2><span class="num" id="inTotal"></span></div>
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
       <div id="mIncome"></div>
-      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand gemiddeld. Alle inkomsten rekent de app zelf uit ("berekend"): lonen, vakantiegeld, eindejaarsuitkering en DCA zoals in Inkomen → Loon en belasting, de belastingteruggaaf zoals bij Inkomstenbelasting, en de kinderbijslag uit de parameter kinderbijslag. Uit het tabblad in_uit komen alleen de namen van de posten; een post die de app niet herkent, neemt hij over uit in_uit.</div></details>
+      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand gemiddeld. Alle inkomsten rekent de app zelf uit ("berekend"), allemaal bij het salaris van nu: het netto salaris zoals in Inkomen → Loon en belasting, en vakantiegeld, eindejaarsuitkering en DCA alsof jullie een heel jaar dit salaris hebben (de werkelijke bedragen van dit jaar staan bij Sparen → Verwacht en bij Netto per jaar), de belastingteruggaaf zoals bij Inkomstenbelasting, en de kinderbijslag uit de parameter kinderbijslag. Uit het tabblad in_uit komen alleen de namen van de posten; een post die de app niet herkent, neemt hij over uit in_uit.</div></details>
     </div>
     <div class="card" id="mDetSp" hidden>
       <div class="card-head"><h2>Sparen: begroot en verwacht</h2><span class="tiny">per maand</span></div>
@@ -444,7 +444,7 @@ section.swiping .pinned-row { visibility: hidden; }
       </div>
       <div class="chart" id="flowChart" style="overflow:visible"></div>
       <div class="small" id="flowInfo" style="min-height:2.6em"></div>
-      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Van bruto (Sander, Ellen en overige inkomsten) via loonheffing en pensioenpremie naar netto, en van netto naar de uitgavengroepen en sparen. Lonen zoals in Inkomen → Loon en belasting, inclusief vakantiegeld, eindejaarsuitkering, toelage, DCA en vergoedingen; overige inkomsten (belastingteruggaaf en kinderbijslag) zoals in het maandbudget; uitgaven uit het tabblad in_uit, de hypotheek uit het aflossingsschema. Sparen is wat er overblijft, en kan daardoor iets afwijken van het maandbudget. Tik op een stroom of blok voor de bedragen.</div></details>
+      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Van bruto (Sander, Ellen en overige inkomsten) via loonheffing en pensioenpremie naar netto, en van netto naar de uitgavengroepen en sparen. Lonen bij het salaris van nu, over een heel jaar: inclusief vakantiegeld, eindejaarsuitkering, toelage, DCA en vergoedingen; overige inkomsten (belastingteruggaaf en kinderbijslag) zoals in het maandbudget; uitgaven uit het tabblad in_uit, de hypotheek uit het aflossingsschema. Sparen is wat er overblijft, en kan daardoor iets afwijken van het maandbudget. Tik op een stroom of blok voor de bedragen.</div></details>
     </div>
     <div class="tiles" id="kpis"></div>
   </section>
@@ -1339,6 +1339,13 @@ function uitkSums(w, Y, rows) {
   return { vuSum: sum((Y - 1) * 12 + 5, Y * 12 + 4, tV), ejuSum: sum(Y * 12, Y * 12 + 11, tE) };
 }
 // x met de werkelijke grondslagen; wijkt x af van de basis (Wat als), dan telt het verschil voor alle 12 maanden
+// 'nu' (Nu-tab: maandbudget en stroomdiagram): alles bij het salaris van nu, ook vakantiegeld en eindejaarsuitkering
+// (8% en 8,3% van 12 keer het huidige maandsalaris). De werkelijke bedragen van het jaar staan bij het jaar (Inkomen, Verwacht).
+function nowX(w) {
+  const x = DATA.bn && DATA.bn[w]; if (!x) return x;
+  const P = bnP(THIS_YEAR), base = (x.full || 0) * (x.f || 0), tV = P.toelVu ?? 1, tE = P.toelEju ?? 0;
+  return { ...x, vuSum: 12 * (base + tV * (x.toelage || 0)), ejuSum: 12 * (base + tE * (x.toelage || 0)) };
+}
 function withUitk(x, w, Y, base) {
   if (!x || !DATA || !DATA.hist) return x;
   const u = uitkSums(w, Y); if (u.vuSum == null && u.ejuSum == null) return x;
@@ -2448,11 +2455,11 @@ function appInUit(item, kind) {
       if (/kinderbijslag/.test(l)) { const v = kbYear(THIS_YEAR); return v == null ? null : { amount: v / 4, per: 'kwartaal', how: `parameter kinderbijslag ${THIS_YEAR}: ${eur(v)} per jaar` }; }
       if (/belasting\s*terug|teruggaa?f|teruggave/.test(l)) { const v = ibNet(THIS_YEAR); return v == null ? null : { amount: v, per: 'jaar', how: `aangifte ${THIS_YEAR} volgens Loon en belasting` }; }
       if (!who || !DATA.bn || !DATA.bn[who]) return null;
-      const r = calcNet(withUitk(DATA.bn[who], who, THIS_YEAR), bnP(THIS_YEAR));
+      const r = calcNet(nowX(who), bnP(THIS_YEAR));
       if (/netto\s*salaris/.test(l)) return { amount: r.netto, per: 'maand', how: 'netto per maand volgens Loon en belasting' };
-      if (/vakantie/.test(l)) return { amount: r.vuN, per: 'jaar', how: 'netto vakantiegeld volgens Loon en belasting' };
-      if (/eindejaar/.test(l)) return { amount: r.ejuN, per: 'jaar', how: 'netto eindejaarsuitkering volgens Loon en belasting' };
-      if (/dca/.test(l)) return { amount: r.dcaN, per: 'jaar', how: 'netto DCA volgens Loon en belasting' };
+      if (/vakantie/.test(l)) return { amount: r.vuN, per: 'jaar', how: 'netto vakantiegeld bij het salaris van nu, over een heel jaar' };
+      if (/eindejaar/.test(l)) return { amount: r.ejuN, per: 'jaar', how: 'netto eindejaarsuitkering bij het salaris van nu, over een heel jaar' };
+      if (/dca/.test(l)) return { amount: r.dcaN, per: 'jaar', how: 'netto DCA bij het salaris van nu' };
     } else if (/^hypotheek/.test(l)) {
       const raw = DATA.vermRaw || [], by = {}; raw.forEach(r => by[r.year] = r);
       const row = by[THIS_YEAR], prev = by[THIS_YEAR - 1], rente = DATA.hyp && DATA.hyp.rente, einde = DATA.hyp && DATA.hyp.einde;
@@ -2544,7 +2551,7 @@ function flowData() {
   const per = { S: null, E: null };
   for (const [k] of people) {
     const x = DATA.bn[k]; if (!x || !x.full) continue;
-    const r = calcNet(withUitk(x, k, THIS_YEAR), P);
+    const r = calcNet(nowX(k), P);
     const bruto = r.jaarBruto, netto = r.jaarNet, pens = r.premies * 12, tax = Math.max(0, bruto - netto - pens);
     per[k] = { bruto, netto, pens, tax }; netTot += netto;
   }
@@ -4172,7 +4179,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-28 20:15';
+const APP_VERSION = '2026-11-29 09:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
