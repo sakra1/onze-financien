@@ -449,48 +449,6 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="tiles" id="kpis"></div>
   </section>
 
-  <!-- ============ NEDERLAND ============ -->
-  <section data-view="nederland" aria-label="Ontwikkelingen in Nederland">
-    <div class="tiny" style="padding:0 2px">Alleen algemene cijfers (CBS, CPB en de cao Nederlandse Universiteiten), zonder gegevens van jullie zelf. Tik op een grafiek voor de waarden per jaar. Cao-verhogingen zijn inclusief de verhogingen van de eindejaarsuitkering, zoals in het notebook.</div>
-
-    <div class="card" id="nl-perjaar">
-      <div class="card-head"><h2>Inflatie, cao en huizenprijzen per jaar</h2></div>
-      <div class="controls" id="nl1Chips"></div>
-      <div class="controls">
-        <div class="seg" role="group" aria-label="Periode">
-          <button type="button" data-nrange="10" aria-pressed="true">10 jaar</button>
-          <button type="button" data-nrange="0" aria-pressed="false">Alles</button>
-        </div>
-      </div>
-      <div class="chart" id="nl1Chart"></div>
-      <details class="table"><summary>Toon alle cao-verhogingen (gemiddeld)</summary><div class="tablewrap" id="nl1Table"></div></details>
-      <div class="note">Tik op een jaar om ook de losse cao-verhogingen met hun datum te zien. Huizenprijzen: de CBS-prijsindex bestaande koopwoningen in Nederland, ook als jaargemiddelde tegenover het jaar ervoor; voor het lopende jaar de maanden tot nu tegenover dezelfde maanden een jaar eerder. Cao-verhoging per jaar volgens de cao Nederlandse Universiteiten, gemeten zoals CBS de inflatie meet: jaargemiddelde tegenover het jaargemiddelde ervoor. Vaste euro-bedragen zijn omgerekend met het modale maandsalaris van <span class="refY">2000</span> (opgehoogd met de cao) als referentie, zoals in het notebook.</div>
-    </div>
-
-    <div class="card" id="nl-cumulatief">
-      <div class="card-head"><h2>Sinds <span class="refY"></span>: cao, inflatie en modaal</h2><span class="tiny">index = 100</span></div>
-      <div class="controls" id="nl2Chips"></div>
-      <div class="chart" id="nl2Chart"></div>
-      <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="nl2Table"></div></details>
-      <div class="note">Elke stip is het gemiddelde van dat jaar: prijzen, modaal en cao-loon. 100 = het gemiddelde van <span class="refY">2000</span>. De stijging van de ene stip naar de volgende is de jaarinflatie zoals CBS die opgeeft. De inflatie van <span class="refY">2000</span> zelf is de stijging vanaf 1999 en ligt dus vóór het beginpunt.</div>
-    </div>
-
-    <div class="card" id="nl-reeel">
-      <div class="card-head"><h2>Na inflatie</h2><span class="tiny">index = 100</span></div>
-      <div class="controls" id="nl3Chips"></div>
-      <div class="chart" id="nl3Chart"></div>
-      <div class="note">Boven de 100: meer gestegen dan de prijzen. Per jaar: het jaargemiddelde gedeeld door het prijspeil van datzelfde jaar. Gestreept: de koopkracht volgens CBS (mediaan).</div>
-    </div>
-
-    <div class="card" id="nl-verdeling">
-      <div class="card-head"><h2>Inkomensverdeling in Nederland</h2><span class="tiny">bruto huishoudinkomen</span></div>
-      <div class="controls" id="nl4Chips"></div>
-      <div class="chart" id="nl4Chart"></div>
-      <div class="note">Grijze banden: p10–p90, p20–p80, p30–p70 en p40–p60 van het bruto huishoudinkomen (CBS).</div>
-    </div>
-    <div class="note src-note" style="padding:0 2px"></div>
-  </section>
-
   <!-- ============ INKOMEN ============ -->
   <section data-view="inkomen" aria-label="Inkomen">
     <div class="seg subseg" role="group" aria-label="Weergave">
@@ -623,13 +581,13 @@ section.swiping .pinned-row { visibility: hidden; }
 
 
     <div class="card cao-only" id="sec-cao">
-      <div class="card-head"><h2>Cao-lonen en inflatie</h2><span class="tiny">index, <span class="refY">2000</span> = 100</span></div>
+      <div class="card-head"><h2>Cao-lonen, inflatie en modaal</h2><span class="tiny">index, <span class="refY">2000</span> = 100</span></div>
       <div class="controls" id="k1Chips"></div>
       <div class="chart" id="k1Chart"></div>
       <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="k1Table"></div></details>
       <details class="table"><summary>Toon cao-verhogingen voor Sander en Ellen</summary><div class="tablewrap" id="k1Moments"></div></details>
       <div class="note" id="k1Diag"></div>
-      <div class="note">Cumulatieve loonstijging volgens de cao Nederlandse Universiteiten, inclusief de verhogingen van de eindejaarsuitkering (zoals het notebook), naast de cumulatieve inflatie (CPI, CBS). Vaste euro-bedragen wegen per persoon anders, daarom twee cao-lijnen. Elke stip is het gemiddelde cao-loon of prijspeil van dat jaar. 100 = het gemiddelde van <span class="refY">2000</span>.</div>
+      <div class="note">Cumulatieve loonstijging volgens de cao Nederlandse Universiteiten, inclusief de verhogingen van de eindejaarsuitkering (zoals het notebook), naast de cumulatieve inflatie (CPI, CBS). Vaste euro-bedragen wegen per persoon anders, daarom twee cao-lijnen. Elke stip is het gemiddelde cao-loon of prijspeil van dat jaar. 100 = het gemiddelde van <span class="refY">2000</span>. Modaal: het modale inkomen volgens het CPB, ter vergelijking met de rest van Nederland; jaren na dit jaar zijn ramingen.</div>
     </div>
 
 
@@ -706,7 +664,7 @@ section.swiping .pinned-row { visibility: hidden; }
   <section data-view="vermogen" aria-label="Vermogen">
     <div class="seg subseg" role="group" aria-label="Weergave">
       <button type="button" data-sub="ov-verm" aria-pressed="true">Over de jaren</button>
-      <button type="button" data-sub="wa" aria-pressed="false">Doorrekenen</button>
+      <button type="button" data-sub="wa" aria-pressed="false">Toekomst</button>
     </div>
     <div class="sub active" data-subview="ov-verm">
     <div class="controls jump" aria-label="Spring naar">
@@ -736,6 +694,9 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls" id="w3Chips"></div>
       <div class="chart" id="w3Chart"></div>
       <div class="note">Hypotheekrente + aflossing als deel van het bruto inkomen samen; premies voor de spaarpolis los. <span id="halfNote"></span></div>
+      <h3>Huizenprijzen per jaar</h3>
+      <div class="chart" id="w4Chart"></div>
+      <div class="note">Stijging van de CBS-prijsindex bestaande koopwoningen in Nederland: het jaargemiddelde tegenover het jaar ervoor; voor het lopende jaar de maanden tot nu tegenover dezelfde maanden een jaar eerder. Met deze index schat de app de WOZ-waarde zolang er geen nieuwe beschikking is.</div>
     </div>
 
 
@@ -787,7 +748,6 @@ section.swiping .pinned-row { visibility: hidden; }
 
 <nav class="tabs" aria-label="Onderdelen">
   <a href="#nu" data-tab="nu" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>Nu</a>
-  <a href="#nederland" data-tab="nederland" aria-label="Nederland"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>NL</a>
   <a href="#inkomen" data-tab="inkomen"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Inkomen</a>
   <a href="#carriere" data-tab="carriere"><svg viewBox="0 0 24 24"><path d="M1.5 9.5L12 4.5l10.5 5L12 14.5z"/><path d="M6 12.4v4.4c1.7 1.5 3.7 2.2 6 2.2s4.3-.7 6-2.2v-4.4"/><path d="M21 10v5.5"/><circle cx="21" cy="17" r=".9" fill="currentColor"/></svg>Carrière</a>
   <a href="#vermogen" data-tab="vermogen"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Vermogen</a>
@@ -3167,88 +3127,6 @@ function wmlYear(y) {
   }
   return s / 12;
 }
-const NUI = { range: 10, n1: { I: true, C: true, H: true }, n2: { C: true, I: true, M: true, W: true }, n3: { C: true, M: true, K: true, W: true }, n4: { P: true, M: true, W: true } };
-function renderNederland() {
-  $$('.refY').forEach(n => n.textContent = REF_Y);
-  const fmtIdx = v => NUM2.format(Math.round(v * 10) / 10);
-  const path = caoNorm(caoPathRef(true)); // NL: altijd inclusief EJU-verhogingen
-  const yearTicks = (a, b) => { const o = []; for (let y = new Date(a).getUTCFullYear() + 1; y <= new Date(b).getUTCFullYear(); y++) o.push(Date.UTC(y, 0, 1)); return o; };
-  const dateTitle = v => { const d = new Date(v); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-  // 1. per jaar
-  const lastY = Math.max(CPI_LAST || 0, path ? new Date(path[path.length - 1].x).getUTCFullYear() : 0);
-  if (lastY) {
-    const firstY = NUI.range ? lastY - NUI.range + 1 : REF_Y;
-    const cats = []; for (let y = firstY; y <= lastY; y++) cats.push(y);
-    const iv = {}, cv = {};
-    for (const y of cats) {
-      if (CPI[y] != null) iv[y] = CPI[y];
-      if (path && y > REF_Y) cv[y] = Math.round((caoAvg(path, y) / caoAvg(path, y - 1) - 1) * 1000) / 10; // jaargemiddelde, net als de CBS-inflatie
-    }
-    // huizenprijzen: jaargemiddelde van de CBS-prijsindex bestaande koopwoningen (Nederland), net als de inflatie;
-    // voor het lopende jaar de maanden tot nu tegen dezelfde maanden een jaar eerder
-    const hv = {}, hNote = {}, HN = typeof LIVE !== 'undefined' && LIVE && LIVE.huis && LIVE.huis.nl;
-    if (HN) for (const y of cats) {
-      const ms = []; for (let m = 1; m <= 12; m++) { const k = `${y}-${String(m).padStart(2, '0')}`, k0 = `${y - 1}-${String(m).padStart(2, '0')}`; if (HN[k] && HN[k0]) ms.push([HN[k], HN[k0]]); }
-      if (!ms.length) continue;
-      hv[y] = Math.round((ms.reduce((a, x) => a + x[0], 0) / ms.reduce((a, x) => a + x[1], 0) - 1) * 1000) / 10;
-      if (ms.length < 12) hNote[y] = `huizenprijzen: ${MONTHS[0]}–${MONTHS[ms.length - 1]} t.o.v. dezelfde maanden ${y - 1}`;
-    }
-    const defs = [{ k: 'I', name: 'Inflatie', color: '--s4', values: iv }];
-    if (path) defs.push({ k: 'C', name: 'Cao NU', color: '--s1', values: cv });
-    if (Object.keys(hv).length) defs.push({ k: 'H', name: 'Huizenprijzen', color: '--s3', values: hv });
-    const mom = caoMoments(path);
-    barChart($('#nl1Chart'), cats, defs.map(d => ({ ...d, on: NUI.n1[d.k] })), { label: 'inflatie en cao per jaar',
-      tipExtra: y => mom.filter(m => new Date(m.d).getUTCFullYear() === y).map(m => `<div class="r"><span>cao ${fmtDate(m.d)}</span><span>+${PCT1.format(m.pct)}</span></div>`).join('') + (hNote[y] ? `<div class="tiny muted" style="white-space:normal;max-width:170px;margin-top:4px">${hNote[y]}</div>` : '') });
-    $('#nl1Table').innerHTML = mom.length ? `<table><thead><tr><th>Datum</th><th>Afspraak</th><th>Stijging</th></tr></thead><tbody>${mom.slice().reverse().map(m => `<tr><td>${fmtDate(m.d)}${m.prog ? ' *' : ''}</td><td>${caoDeal(m.ev)}</td><td>${PCT1.format(m.pct)}</td></tr>`).join('')}</tbody></table>${mom.some(m => m.prog) ? '<div class="note">* nog niet ingegaan</div>' : ''}` : '<div class="note">Geen cao-afspraken gevonden.</div>';
-    chips($('#nl1Chips'), defs.map(d => [d.k, d.name, d.color]), NUI.n1, renderNederland);
-  }
-  // 2. cumulatief
-  const infl = []; if (CPI_LAST) for (let y = REF_Y; y <= CPI_LAST; y++) infl.push({ x: y, y: priceIdx(y) });
-  const mod = MODAAL[REF_Y] ? Object.keys(MODAAL).map(Number).filter(y => y >= REF_Y).sort((a, b) => a - b).map(y => ({ x: y, y: MODAAL[y] / MODAAL[REF_Y] * 100, prog: y > THIS_YEAR })) : [];
-  const w0 = wmlYear(REF_Y), wmlIdx = [];
-  if (w0) for (let y = REF_Y; y <= THIS_YEAR; y++) { const v = wmlYear(y); if (v) wmlIdx.push({ x: y, y: v / w0 * 100 }); }
-  lineChart($('#nl2Chart'), [
-    { name: 'Cao NU', color: '--s1', points: NUI.n2.C ? caoYearly(path) : [] },
-    { name: 'Inflatie', color: '--s4', points: NUI.n2.I ? infl : [] },
-    { name: 'Modaal', color: '--s3', points: NUI.n2.M ? mod : [] },
-    { name: 'Minimumloon', color: '--s2', points: NUI.n2.W ? wmlIdx : [] }
-  ], { label: 'cao, inflatie en modaal sinds referentiejaar', yZero: false, refLine: 100, yFmt: fmtIdx, tipFmt: fmtIdx, xFmt: String, tipTitle: avgTitle });
-  chips($('#nl2Chips'), [['C', 'Cao NU', '--s1'], ['I', 'Inflatie', '--s4'], ['M', 'Modaal', '--s3']].concat(wmlIdx.length ? [['W', 'Minimumloon', '--s2']] : []), NUI.n2, renderNederland);
-  const rows = [];
-  if (CPI_LAST) for (let y = REF_Y; y <= CPI_LAST; y++) rows.push(`<tr><td>${y}</td><td>${path ? fmtIdx(caoAvg(path, y)) : '–'}</td><td>${fmtIdx(priceIdx(y))}</td><td>${MODAAL[y] && MODAAL[REF_Y] ? fmtIdx(MODAAL[y] / MODAAL[REF_Y] * 100) : '–'}</td></tr>`);
-  $('#nl2Table').innerHTML = `<table><thead><tr><th>Jaar</th><th>Cao NU</th><th>Prijzen</th><th>Modaal</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table>`;
-  // 3. reëel
-  let realC = [], realM = [];
-  if (CPI_LAST) {
-    // jaargemiddelde gedeeld door het prijspeil van hetzelfde jaar
-    const c = [], m = [];
-    for (let y = REF_Y; y <= CPI_LAST; y++) {
-      if (path) c.push({ x: y, y: caoAvg(path, y) / priceIdx(y) * 100 });
-      if (MODAAL[y] && MODAAL[REF_Y]) m.push({ x: y, y: (MODAAL[y] / MODAAL[REF_Y] * 100) / priceIdx(y) * 100 });
-    }
-    realC = c; realM = m;
-  }
-  lineChart($('#nl3Chart'), [
-    { name: 'Cao NU', color: '--s1', points: NUI.n3.C ? realC : [] },
-    { name: 'Modaal', color: '--s3', points: NUI.n3.M ? realM : [] },
-    { name: 'Minimumloon', color: '--s2', points: NUI.n3.W ? wmlIdx.filter(p => priceIdx(p.x)).map(p => ({ x: p.x, y: p.y / priceIdx(p.x) * 100 })) : [] },
-    { name: 'Koopkracht (CBS)', color: '--s4', dashedAll: true, points: NUI.n3.K ? kkSeries(REF_Y) : [] }
-  ], { label: 'reële ontwikkeling', yZero: false, refLine: 100, yFmt: fmtIdx, tipFmt: fmtIdx, xFmt: String, tipTitle: avgTitle });
-  chips($('#nl3Chips'), [['C', 'Cao NU', '--s1'], ['M', 'Modaal', '--s3']].concat(wmlIdx.length ? [['W', 'Minimumloon', '--s2']] : []).concat(Object.keys(KK).length ? [['K', 'Koopkracht (CBS)', '--s4', true]] : []), NUI.n3, renderNederland);
-  // 4. verdeling
-  const ys = Object.keys(PCT).map(Number).sort((a, b) => a - b);
-  if (!ys.length) { $('#nl4Chart').innerHTML = '<div class="note">De percentielen zijn nog niet opgehaald bij CBS.</div>'; $('#nl4Chips').innerHTML = ''; }
-  else {
-    const bands = [[10, 90], [20, 80], [30, 70], [40, 60]].map(([lo, hi]) => ({ lo: new Map(ys.map(y => [y, PCT[y]['p' + lo]])), hi: new Map(ys.map(y => [y, PCT[y]['p' + hi]])), opacity: 0.12 }));
-    lineChart($('#nl4Chart'), [
-      { name: 'Mediaan (p50)', color: '--s1', points: NUI.n4.P ? ys.map(y => ({ x: y, y: PCT[y].p50 })) : [] },
-      { name: 'Modaal', color: '--s3', points: NUI.n4.M ? ys.filter(y => MODAAL[y]).map(y => ({ x: y, y: MODAAL[y] })) : [] },
-      { name: 'Minimumloon', color: '--s2', points: NUI.n4.W ? ys.map(y => ({ x: y, y: wmlYear(y) })).filter(p => p.y).map(p => ({ x: p.x, y: p.y * 12 * 1.08 })) : [] }
-    ], { label: 'inkomensverdeling', bands, xFmt: String, tipTitle: String });
-    chips($('#nl4Chips'), [['P', 'Mediaan (p50)', '--s1'], ['M', 'Modaal', '--s3']].concat(wmlYear(ys[ys.length - 1]) ? [['W', 'Minimumloon', '--s2']] : []), NUI.n4, renderNederland);
-  }
-}
-$$('[data-nrange]').forEach(b => b.addEventListener('click', () => { NUI.range = +b.dataset.nrange; setPressed('[data-nrange]', 'data-nrange', NUI.range); renderNederland(); }));
 function renderKoopkracht() {
   const hasCao = !!caoEvents();
   $('#caoBanner').style.display = hasCao ? 'none' : '';
@@ -3266,13 +3144,18 @@ function renderKoopkracht() {
   const yearTicks = (a, b) => { const o = []; for (let y = new Date(a).getUTCFullYear() + 1; y <= new Date(b).getUTCFullYear(); y++) o.push(Date.UTC(y, 0, 1)); return o; };
 
   // 1. cumulative cao vs inflation
+  $$('.refY').forEach(n => n.textContent = REF_Y);
   const infl = []; if (CPI_LAST) for (let y = REF_Y; y <= CPI_LAST; y++) infl.push({ x: y, y: priceIdx(y) });
+  // modaal inkomen (CPB), op dezelfde manier geïndexeerd; jaren na dit jaar zijn ramingen
+  const modI = y => MODAAL[y] && MODAAL[REF_Y] ? MODAAL[y] / MODAAL[REF_Y] * 100 : null;
+  const mod = Object.keys(MODAAL).map(Number).filter(y => y >= REF_Y && modI(y) != null).sort((a, b) => a - b).map(y => ({ x: y, y: modI(y), prog: y > THIS_YEAR }));
   if (hasCao) {
     lineChart($('#k1Chart'), [
       { name: 'Cao Sander', color: '--s1', points: KUI.k1.S ? caoYearly(pS) : [] },
       { name: 'Cao Ellen', color: '--s2', points: KUI.k1.E ? caoYearly(pE) : [] },
-      { name: 'Inflatie', color: '--s4', points: KUI.k1.I ? infl : [] }
-    ], { label: 'cumulatieve cao-loonstijging en inflatie', yZero: false, refLine: 100, yFmt: fmtIdx, tipFmt: fmtIdx, xFmt: String, tipTitle: avgTitle });
+      { name: 'Inflatie', color: '--s4', points: KUI.k1.I ? infl : [] },
+      { name: 'Modaal', color: '--s3', points: KUI.k1.M ? mod : [] }
+    ], { label: 'cumulatieve cao-loonstijging, inflatie en modaal', yZero: false, refLine: 100, yFmt: fmtIdx, tipFmt: fmtIdx, xFmt: String, tipTitle: avgTitle });
     const dS = CAO_DIAG.S || [], dE = CAO_DIAG.E || [];
     $('#k1Diag').innerHTML = !dS.length ? 'Het cao-bestand bevat geen vaste euro-bedragen; daarom zijn de lijnen van Sander en Ellen gelijk.' :
       'Vaste bedragen in de cao: ' + dS.map((x, i) => {
@@ -3280,12 +3163,12 @@ function renderKoopkracht() {
         const part = (b, n) => b ? `${n} ${PCT1.format(x.amount / b)} (op ${eur(b)} per fte)` : `${n}: geen loon per fte gevonden`;
         return `${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()} ${eur(x.amount)}: ${part(x.base, 'Sander')}, ${part(y.base, 'Ellen')}`;
       }).join('; ') + '.';
-    chips($('#k1Chips'), [['S', 'Cao Sander', '--s1'], ['E', 'Cao Ellen', '--s2'], ['I', 'Inflatie', '--s4']], KUI.k1, renderKoopkracht);
+    chips($('#k1Chips'), [['S', 'Cao Sander', '--s1'], ['E', 'Cao Ellen', '--s2'], ['I', 'Inflatie', '--s4']].concat(mod.length ? [['M', 'Modaal', '--s3']] : []), KUI.k1, renderKoopkracht);
     const rows = [];
-    for (let y = REF_Y; y <= CPI_LAST; y++) rows.push(`<tr><td>${y}</td><td>${fmtIdx(caoAvg(pS, y))}</td><td>${fmtIdx(caoAvg(pE, y))}</td><td>${fmtIdx(priceIdx(y))}</td></tr>`);
+    for (let y = REF_Y; y <= CPI_LAST; y++) rows.push(`<tr><td>${y}</td><td>${fmtIdx(caoAvg(pS, y))}</td><td>${fmtIdx(caoAvg(pE, y))}</td><td>${fmtIdx(priceIdx(y))}</td><td>${modI(y) != null ? fmtIdx(modI(y)) : '–'}</td></tr>`);
     const mS = caoMoments(pS), mE = new Map(caoMoments(pE).map((m, i) => [i, m]));
     $('#k1Moments').innerHTML = `<table><thead><tr><th>Datum</th><th>Afspraak</th><th>Sander</th><th>Ellen</th></tr></thead><tbody>${mS.map((m, i) => `<tr><td>${fmtDate(m.d)}${m.prog ? ' *' : ''}</td><td>${caoDeal(m.ev)}</td><td>${PCT1.format(m.pct)}</td><td>${mE.get(i) ? PCT1.format(mE.get(i).pct) : '–'}</td></tr>`).reverse().join('')}</tbody></table>`;
-    $('#k1Table').innerHTML = `<table><thead><tr><th>Jaar</th><th>Cao Sander</th><th>Cao Ellen</th><th>Prijzen</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table>`;
+    $('#k1Table').innerHTML = `<table><thead><tr><th>Jaar</th><th>Cao Sander</th><th>Cao Ellen</th><th>Prijzen</th><th>Modaal</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table>`;
   }
 
   // 3. real cao
@@ -3428,6 +3311,23 @@ function renderWonen() {
     { name: 'Premie spaarpolis', color: '--s2', on: GUI.w3On.p, values: pr }
   ], { stack: true, label: 'woonquote', progCat: y => A[y].prog, fmt: v => PCT1.format(v / 100) });
   chips($('#w3Chips'), [['q', 'Rente + aflossing', '--s4'], ['p', 'Premie spaarpolis', '--s2']], GUI.w3On, renderWonen);
+
+  // huizenprijzen per jaar (CBS, Nederland): jaargemiddelde tegenover het jaar ervoor, net als de inflatie
+  const HN = typeof LIVE !== 'undefined' && LIVE && LIVE.huis && LIVE.huis.nl;
+  const hv = {}, hNote = {};
+  if (HN) {
+    const ys = [...new Set(Object.keys(HN).map(k => +k.slice(0, 4)))].sort((a, b) => a - b);
+    for (const y of ys) {
+      const ms = []; for (let m = 1; m <= 12; m++) { const k = `${y}-${String(m).padStart(2, '0')}`, k0 = `${y - 1}-${String(m).padStart(2, '0')}`; if (HN[k] && HN[k0]) ms.push([HN[k], HN[k0]]); }
+      if (!ms.length) continue;
+      hv[y] = Math.round((ms.reduce((a, x) => a + x[0], 0) / ms.reduce((a, x) => a + x[1], 0) - 1) * 1000) / 10;
+      if (ms.length < 12) hNote[y] = `${MONTHS[0]}–${MONTHS[ms.length - 1]} tegenover dezelfde maanden ${y - 1}`;
+    }
+  }
+  const hc = Object.keys(hv).map(Number);
+  if (!hc.length) $('#w4Chart').innerHTML = '<div class="note">De huizenprijsindex is nog niet opgehaald bij CBS.</div>';
+  else barChart($('#w4Chart'), hc, [{ k: 'H', name: 'Huizenprijzen', color: '--s3', values: hv, on: true }], { label: 'huizenprijzen per jaar',
+    tipExtra: y => hNote[y] ? `<div class="tiny muted" style="white-space:normal;max-width:170px;margin-top:4px">${hNote[y]}</div>` : '' });
 }
 
 function savingsRows() {
@@ -4007,9 +3907,9 @@ setHdr(); window.addEventListener('resize', setHdr);
 try { new ResizeObserver(setHdr).observe(document.querySelector('header.top')); } catch (e) { }
 window.addEventListener('load', setHdr); window.addEventListener('pageshow', setHdr);
 
-const VIEWS = ['nu', 'nederland', 'inkomen', 'carriere', 'vermogen'];
+const VIEWS = ['nu', 'inkomen', 'carriere', 'vermogen'];
 // oude bladwijzers blijven werken
-const ALIAS = { grafieken: ['inkomen', 'ov-ink'], rekenen: ['inkomen', 'bn'], 'bruto-netto': ['inkomen', 'bn'], maand: ['nu'], koopkracht: ['carriere'], 'wat-als': ['vermogen', 'wa'] };
+const ALIAS = { grafieken: ['inkomen', 'ov-ink'], rekenen: ['inkomen', 'bn'], 'bruto-netto': ['inkomen', 'bn'], maand: ['nu'], koopkracht: ['carriere'], 'wat-als': ['vermogen', 'wa'], toekomst: ['vermogen', 'wa'], nederland: ['nu'] };
 const SUBS = { inkomen: 'bn', vermogen: 'ov-verm' };
 function setSub(v) {
   const d = $(`[data-subview="${v}"]`); if (!d) return;
@@ -4095,7 +3995,6 @@ function renderCharts() {
   if (v === 'nu') { renderFlow(); }
   if (v === 'inkomen' && SUBS.inkomen === 'ov-ink') { renderIncome(); renderOpbouw(); renderCmp(); renderKoopkracht(); }
   if (v === 'carriere') { renderKoopkracht(); renderFte(); }
-  if (v === 'nederland') { renderKoopkracht(); renderNederland(); }
   if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); }
   if (v === 'vermogen' && SUBS.vermogen === 'wa') renderW();
 }
@@ -4179,7 +4078,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-29 10:05';
+const APP_VERSION = '2026-11-29 11:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
