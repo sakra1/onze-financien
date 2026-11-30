@@ -418,6 +418,14 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="dp-row"><input type="password" id="ghTok" placeholder="GitHub-toegangssleutel" autocomplete="off" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="ghTokSave">Bewaar</button></div>
       <div class="dp-row"><div class="small muted">Link voor de samenvatting</div><button class="btn sm" type="button" id="shareLinkBtn">Link delen</button></div>
     </div></details>
+    <details class="dp-more"><summary>Hoe deze app werkt (afhankelijkheden)</summary><div class="small" style="line-height:1.45">
+      <p style="margin:6px 0"><b>Jullie gegevens</b> staan alleen op dit toestel (met "Onthoud op dit toestel"), nooit online. De Excel zelf staat in Dropbox; de app leest een kopie die je hier kiest.</p>
+      <p style="margin:6px 0"><b>De app</b> is één pagina op GitHub Pages (repository <i>sakra1/onze-financien</i>), zonder gegevens erin. Nieuwe versies komen via Zoek update.</p>
+      <p style="margin:6px 0"><b>Excel lezen</b> gebeurt met de bibliotheek SheetJS, geladen van cdnjs (Cloudflare) met een controlecode: is het bestand daar ooit veranderd, dan weigert de browser het. Zonder verbinding met cdnjs kun je geen nieuwe Excel inlezen; bewaarde gegevens werken wel.</p>
+      <p style="margin:6px 0"><b>Live cijfers</b> (Ververs): CBS (inflatie, cao-lonen, huizenprijzen, koopkracht, inkomensverdeling) en Wikipedia (modaal inkomen en minimumloon). Lukt ophalen niet, dan gebruikt de app de laatst opgehaalde cijfers of externe_data.xlsx.</p>
+      <p style="margin:6px 0"><b>Samenvatting</b> voor Ellen: versleuteld in de repository <i>sakra1/onze-financien-data</i>, geplaatst met de GitHub-toegangssleutel op dit toestel (alleen schrijfrecht op die repository). De sleutel om te lezen zit alleen in haar link en op dit toestel; wis je de app-gegevens, dan heeft ze een nieuwe link nodig. Haar pagina: samenvatting.html.</p>
+      <p style="margin:6px 0"><b>Geen</b> accounts, cookies, statistieken of andere diensten (zoals Firebase).</p>
+    </div></details>
     <div class="dp-row"><div class="small">App-versie <span id="appVer"></span> <span class="muted" id="updMsg"></span></div><button class="btn sm" type="button" id="updBtn">Zoek update</button></div>
     <div class="small" id="loadMsg" role="status"></div>
     <div class="small" id="stWarn"></div>
@@ -4309,7 +4317,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-30 08:20';
+const APP_VERSION = '2026-11-30 08:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
