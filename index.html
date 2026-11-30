@@ -82,6 +82,8 @@ main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(120px + env(saf
 html, body { overflow-x: clip; }
 /* geen terugveren boven- en onderaan de pagina: daarbij schuift de kop mee en schokken de vastgezette keuzeregels */
 html, body { overscroll-behavior-y: none; }
+/* iPhone zoomt in op invoervelden met tekst kleiner dan 16px; daarom op iOS minstens 16px (inzoomen met twee vingers blijft mogelijk) */
+@supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { font-size: 16px !important; } }
 section[data-view] { will-change: auto; }
 section[data-view].swiping, section[data-view].peek { will-change: transform; backface-visibility: hidden; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; min-width: 0; }
@@ -4317,7 +4319,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-30 08:35';
+const APP_VERSION = '2026-11-30 08:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
