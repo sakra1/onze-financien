@@ -60,7 +60,7 @@ button { font: inherit; font-size: 15px; padding: 9px 16px; border-radius: 10px;
 'use strict';
 // Deze pagina bevat zelf geen gegevens. Ze haalt een versleutelde samenvatting op en ontsleutelt die met de sleutel uit de link
 // (het deel na #, dat nooit naar een server gaat). De sleutel wordt op dit toestel onthouden.
-const SRC = 'https://api.github.com/repos/sakra1/onze-financien/contents/samenvatting.enc?ref=main';
+const SRC = 'https://api.github.com/repos/sakra1/onze-financien-data/contents/samenvatting.enc';
 const $ = s => document.querySelector(s);
 const EUR = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const eur = v => EUR.format(Math.round(v));
