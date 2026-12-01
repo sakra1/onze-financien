@@ -3367,9 +3367,11 @@ function renderAge() {
   if (AUI.m === 'promo') {
     // stappen boven de cao (promotie of periodiek), per leeftijdsjaar opgeteld
     const V = { S: {}, E: {} }, Y = { S: {}, E: {} }, ages = new Set();
-    // zonder toelage: een toelage is geen trede of promotie
-    for (const w of ['S', 'E']) { const cs = careerSeries(w, true); if (!cs) continue;
-      for (const st of cs.steps) { const a = Math.floor((st.d - B[w]) / yr); V[w][a] = (1 + (V[w][a] || 0)) * (1 + st.pct) - 1; (Y[w][a] = Y[w][a] || []).push(`${MONTHS[new Date(st.d).getUTCMonth()]} ${new Date(st.d).getUTCFullYear()} +${PCT1.format(st.pct)}`); ages.add(a); } }
+    // met toelage (een toelage voor extra taken is ook een stap omhoog); in de tooltip staat erbij als het een toelage was
+    const tOf = (w, d) => { const r = DATA.hist.find(x => x.d === d), i = DATA.hist.indexOf(r), p = DATA.hist[i - 1], k = w === 'S' ? 'ts' : 'te', kb = w === 'S' ? 'bs' : 'be';
+      return r && p && (r[k] || 0) !== (p[k] || 0) && r[kb] === p[kb] ? ' (toelage)' : r && p && (r[k] || 0) !== (p[k] || 0) ? ' (deels toelage)' : ''; };
+    for (const w of ['S', 'E']) { const cs = careerSeries(w); if (!cs) continue;
+      for (const st of cs.steps) { const a = Math.floor((st.d - B[w]) / yr); V[w][a] = (1 + (V[w][a] || 0)) * (1 + st.pct) - 1; (Y[w][a] = Y[w][a] || []).push(`${MONTHS[new Date(st.d).getUTCMonth()]} ${new Date(st.d).getUTCFullYear()} +${PCT1.format(st.pct)}${tOf(w, st.d)}`); ages.add(a); } }
     const all = [...ages]; const lo = Math.min(...all), hi = Math.max(...all), cats = []; for (let a = lo; a <= hi; a++) cats.push(a);
     barChart($('#ageChart'), cats, [
       { k: 'S', name: 'Sander', color: '--s1', on: AUI.on.S, values: V.S },
@@ -3378,7 +3380,7 @@ function renderAge() {
       tipTitle: a => `${a} jaar`, tipExtra: a => ['S', 'E'].filter(w => Y[w][a]).map(w => `<div class="tiny muted">${w === 'S' ? 'Sander' : 'Ellen'}: ${Y[w][a].join(', ')}</div>`).join('') });
     chips($('#ageChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], AUI.on, renderAge);
     $('#ageSub').textContent = 'salarisstappen bovenop de cao, per leeftijd';
-    $('#ageNote').textContent = 'Elke staaf: hoeveel het salaris per fte in dat leeftijdsjaar steeg bovenop de cao-verhogingen, dus door promotie of een periodiek (een trede hoger in de schaal). Een toelage telt hier niet mee. Bij een tik zie je wanneer en hoeveel.';
+    $('#ageNote').textContent = 'Elke staaf: hoeveel het salaris per fte in dat leeftijdsjaar steeg bovenop de cao-verhogingen, dus door promotie, een periodiek (een trede hoger in de schaal) of een toelage. Bij een tik zie je wanneer en hoeveel.';
     return;
   }
   const val = (o) => AUI.m === 'fte' ? (o.nb ? o.fte / o.nb : null) : AUI.m === 'omv' ? o.f / o.n : (o.n >= 12 ? o.br : null);
@@ -4420,7 +4422,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 21:35';
+const APP_VERSION = '2026-12-01 21:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
