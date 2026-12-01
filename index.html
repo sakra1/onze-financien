@@ -1224,7 +1224,7 @@ function lineChart(host, series, opts) {
   if (opts.refLine != null && opts.refLine >= y0 && opts.refLine <= y1) el('line', { x1: m.l, x2: W - m.r, y1: Y(opts.refLine), y2: Y(opts.refLine), stroke: cssVar('--ink-2'), 'stroke-width': 1 }, svg);
   // prognosezone: licht vlak vanaf het eerste prognosepunt, met label
   const progXs = vis.flatMap(s => s.dashedAll ? [] : s.points.filter(p => p.prog).map(p => p.x)).concat(opts.progX != null && xs.includes(opts.progX) ? [opts.progX] : []);
-  if (progXs.length && !opts.divider) {
+  if (progXs.length && !opts.divider && !opts.noProgZone) {
     const firstX = Math.min(...progXs);
     const prev = xs.filter(x => x < firstX).pop();
     const x0p = prev != null ? (X(prev) + X(firstX)) / 2 : X(firstX);
@@ -3343,14 +3343,19 @@ function renderAge() {
   for (const b of $$('[data-agem]')) b.setAttribute('aria-pressed', String(b.dataset.agem === AUI.m));
   const now = TODAY.getTime(), yr = 365.2425 * 864e5;
   // per persoon per leeftijdsjaar: gemiddeld loon per fte, totaal bruto en gemiddelde omvang; bedragen in prijzen van nu
-  const pNow = priceIdxE(cpiEnd() || THIS_YEAR) || 1;
+  // prijsniveau vanaf het eerste jaar met CBS-inflatie (los van het referentiejaar van de andere grafieken), het geschatte jaar meegerekend
+  const cys = Object.keys(CPI).map(Number).filter(y => CPI[y] != null), c0 = cys.length ? Math.min(...cys) : null, cE = cpiEnd();
+  const lvl = {}; if (c0 != null) { let v = 1; lvl[c0] = 1; for (let y = c0 + 1; y <= cE; y++) { const g = CPI[y] ?? (CPI_EST[y] && CPI_EST[y].v); if (g == null) break; v *= 1 + g / 100; lvl[y] = v; } }
+  const lv = Object.keys(lvl).map(Number), lMax = lv.length ? Math.max(...lv) : null;
+  const level = y => lMax == null ? null : lvl[Math.min(y, lMax)] ?? null;
+  const pNow = level(THIS_YEAR) || 1;
   const series = {};
   for (const w of ['S', 'E']) {
     const by = {};
     for (const r of DATA.hist) {
       const f = w === 'S' ? r.fs : r.fe; if (f == null || f <= 0) continue;
       const age = Math.floor((r.d - B[w]) / yr), y = new Date(r.d).getUTCFullYear();
-      const pi = priceIdxE(Math.min(y, cpiEnd() || y)), k = pNow && pi ? pNow / pi : 1;
+      const pi = level(y), k = pi ? pNow / pi : 1;
       const o = by[age] = by[age] || { n: 0, nb: 0, fte: 0, br: 0, f: 0, prog: false, y0: y, y1: y };
       const base = basePerFte(r, w), br = w === 'S' ? r.sb : r.eb;
       if (base != null && isFinite(base)) { o.fte += base * k; o.nb++; }
@@ -3364,7 +3369,7 @@ function renderAge() {
   lineChart($('#ageChart'), [
     { name: 'Sander', color: '--s1', points: AUI.on.S ? pts('S') : [] },
     { name: 'Ellen', color: '--s2', points: AUI.on.E ? pts('E') : [] }
-  ], { label: 'Sander en Ellen op dezelfde leeftijd', xFmt: v => `${v}`, tipTitle: v => `${v} jaar`, yZero: isOmv, yMaxFix: isOmv ? 1 : undefined,
+  ], { label: 'Sander en Ellen op dezelfde leeftijd', noProgZone: true, xFmt: v => `${v}`, tipTitle: v => `${v} jaar`, yZero: isOmv, yMaxFix: isOmv ? 1 : undefined,
     yFmt: isOmv ? f2 : compactEur, tipFmt: isOmv ? v => f2(v) + ' fte' : eur,
     tipExtra: a => `<div class="tiny muted">${['S', 'E'].filter(w => series[w][a]).map(w => `${w === 'S' ? 'Sander' : 'Ellen'}: ${series[w][a].y0 === series[w][a].y1 ? series[w][a].y0 : series[w][a].y0 + '–' + series[w][a].y1}`).join(' · ')}</div>` });
   chips($('#ageChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], AUI.on, renderAge);
@@ -4397,7 +4402,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 21:00';
+const APP_VERSION = '2026-12-01 21:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
