@@ -1792,8 +1792,9 @@ function renderBron() {
     const raw = R[y] || {}, extra = raw.extra || 0, inv = raw.invest || 0, gift = raw.giften || 0;
     const dNet = (n.woz - n.hyp + n.spaar) - (r.woz - r.hyp + r.spaar), dHyp = n.hyp - r.hyp;
     cats.push(y); tot[y] = dNet; if (y >= THIS_YEAR || [r, n].some(q => q.wozEst || q.hypEst || q.spaarEst)) prog[y] = true;
-    if (dHyp > 10000) { val.verh[y] = dNet; continue; }
     const sv = (n.spaar - r.spaar) + extra + inv - gift;
+    // verhuisjaar: sparen, aflossing en giften gewoon tonen; de rest (huis, nieuwe hypotheek, kosten) als één blok
+    if (dHyp > 10000) { const a = raw.aflossing || 0; val.eig[y] = sv; val.afl[y] = a || null; val.gift[y] = gift || null; val.verh[y] = dNet - sv - a - gift; continue; }
     const afl = Math.max(0, -dHyp - extra);
     // gespaard = het spaarvermogen (zelfde getal als de lijn bij Waar naartoe); de gewone aflossing apart
     val.eig[y] = sv; val.afl[y] = afl || null; val.gift[y] = gift || null; val.huis[y] = dNet - (sv + afl) - gift;
@@ -1808,8 +1809,8 @@ function renderBron() {
   const done = cats.filter(y => !prog[y]), sum = k => done.reduce((a, y) => a + (val[k][y] || 0), 0);
   const e = sum('eig'), a = sum('afl'), g = sum('gift'), h = sum('huis'), v = sum('verh'), T = e + a + g + h + v;
   const pc = x => T ? ` (${Math.round(x / T * 100)}%)` : '';
-  $('#bronNote').innerHTML = done.length ? `<b>${done[0]}–${done[done.length - 1]}:</b> het netto vermogen groeide met ${eur(T)}: ${eur(e)} gespaard${pc(e)}, ${eur(a)} gewone aflossing${pc(a)}, ${eur(h)} door de waarde van het huis${pc(h)}${g ? `, ${eur(g)} aan giften${pc(g)}` : ''}${v ? `, ${v >= 0 ? '' : '−'}${eur(Math.abs(v))} in het jaar van de verhuizing` : ''}.
-    <br>Gespaard: wat jullie van het inkomen opzij zetten, ook als het naar een extra aflossing of verbouwing ging (het spaarvermogen, de lijn bij Waar naartoe). Gewone aflossing: de maandelijkse aflossing op de hypotheek. Waarde huis: de stijging van de WOZ-waarde min wat jullie erin investeerden. Een verhuisjaar (hypotheek flink omhoog) is zo niet te splitsen. De lijn is de totale groei. Lichter: (deels) geschat.` : '';
+  $('#bronNote').innerHTML = done.length ? `<b>${done[0]}–${done[done.length - 1]}:</b> het netto vermogen groeide met ${eur(T)}: ${eur(e)} gespaard${pc(e)}, ${eur(a)} gewone aflossing${pc(a)}, ${eur(h)} door de waarde van het huis${pc(h)}${g ? `, ${eur(g)} aan giften${pc(g)}` : ''}${v ? `, ${v >= 0 ? '' : '−'}${eur(Math.abs(v))} door de verhuizing (huis, nieuwe hypotheek en kosten samen)` : ''}.
+    <br>Gespaard: wat jullie van het inkomen opzij zetten, ook als het naar een extra aflossing of verbouwing ging (het spaarvermogen, de lijn bij Waar naartoe). Gewone aflossing: de maandelijkse aflossing op de hypotheek. Waarde huis: de stijging van de WOZ-waarde min wat jullie erin investeerden. In een verhuisjaar (hypotheek flink omhoog) staan huis, nieuwe hypotheek en kosten samen als Verhuizing. De lijn is de totale groei. Lichter: (deels) geschat.` : '';
 }
 function renderVerm() {
   const V = DATA.verm;
@@ -4482,7 +4483,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 22:50';
+const APP_VERSION = '2026-12-01 23:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
