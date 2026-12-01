@@ -2625,7 +2625,7 @@ function renderMaandSummary() {
       ['Sparen', eur(t.spaar), eur(m(svR.svEst))]
     ];
     $('#spDet').innerHTML = `<table class="sp-t">${rows.map((r, i) => `<tr class="${i === 0 ? 'h' : i === rows.length - 1 ? 'tot' : ''}">${r.map((c, j) => `<${i === 0 ? 'th' : 'td'}${j ? ' class="num"' : ''}>${c}</${i === 0 ? 'th' : 'td'}>`).join('')}</tr>`).join('')}</table>
-      <div class="tiny muted" style="margin-top:8px"><b>Begroting:</b> de posten uit in_uit, met de hypotheek van nu. <b>Verwacht ${svR.year}:</b> gemiddeld per maand over het hele jaar. ${svR.svOwn ? `Het sparen volgt uit het ingevulde spaargeld op 1-1-${svR.year + 1}; de overige uitgaven zijn wat daaruit overblijft (de app zelf zou op ${eur(m(svR.svModel))} sparen per maand uitkomen).` : `Overige uitgaven zijn daar wat jullie in ${anc} werkelijk uitgaven, plus inflatie; dat is meestal meer dan begroot (vakanties, reparaties en andere losse uitgaven).`} De hypotheek is het jaargemiddelde${svR.extra ? ', met vóór de extra aflossing nog de oude maandlast' : ''}.</div>`;
+      <div class="tiny muted" style="margin-top:8px"><b>Begroting:</b> de posten uit in_uit, met de hypotheek van nu. <b>Verwacht ${svR.year}:</b> gemiddeld per maand over het hele jaar. ${svR.svOwn ? `Het sparen volgt uit het ingevulde spaargeld op 1-1-${svR.year + 1}; de overige uitgaven zijn wat daaruit overblijft.` : `Overige uitgaven zijn daar wat jullie in ${anc} werkelijk uitgaven, plus inflatie; dat is meestal meer dan begroot (vakanties, reparaties en andere losse uitgaven).`} De hypotheek is het jaargemiddelde${svR.extra ? ', met vóór de extra aflossing nog de oude maandlast' : ''}.</div>`;
   }
   applyDet();
   // één overzicht: per groep een balk; tik op een groep om de losse posten te zien
@@ -4337,7 +4337,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 19:30';
+const APP_VERSION = '2026-12-01 19:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
