@@ -722,6 +722,13 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="note">Netto vermogen = WOZ-waarde + spaargeld − hypotheek, alles per 1 januari (zoals in het notebook).</div>
     </div>
 
+    <div class="card" id="sec-bron">
+      <div class="card-head"><h2>Waar kwam de groei vandaan?</h2><span class="tiny">verandering van het netto vermogen per jaar</span></div>
+      <div class="controls" id="bronChips"></div>
+      <div class="chart" id="bronChart"></div>
+      <div class="note" id="bronNote"></div>
+    </div>
+
     <div class="card" id="sec-wonen">
       <div class="card-head"><h2>Wonen: WOZ en hypotheek</h2><span class="tiny">per 1 januari</span></div>
       <div class="controls" id="w1Chips"></div>
@@ -1752,6 +1759,40 @@ function renderSchattingen() {
       ${Object.keys(PE).length ? '<b>Pensioenpremie</b>: ABP-regels uit het tabblad parameters, over het salaris per fte van januari en de fte per maand. ' : ''}<b>WOZ</b>: ${(ys.map(y => vb[y]).find(v => v && v.wozHow) || {}).wozHow || '–'}.</div>`;
   }
   $('#schatHuis').innerHTML = '';
+}
+// groei van het netto vermogen per jaar, uitgesplitst:
+//   gespaard en afgelost = wat jullie uit het inkomen opzij zetten (ook wat naar extra aflossing of verbouwing ging) + de gewone aflossing
+//   giften = ontvangen giften (kolom giften in vermogen IB)
+//   waarde huis = de rest: stijging van de WOZ-waarde min wat jullie erin investeerden
+// Een jaar waarin de hypotheek flink omhoog ging (verhuizing) is zo niet te splitsen en staat als één blok.
+const BUI = { on: { eig: true, gift: true, huis: true, verh: true } };
+function renderBron() {
+  if (!DATA || !DATA.verm) return;
+  const V = {}; DATA.verm.forEach(r => V[r.year] = r); const R = {}; (DATA.vermRaw || []).forEach(r => R[r.year] = r);
+  const cats = [], val = { eig: {}, gift: {}, huis: {}, verh: {} }, tot = {}, prog = {};
+  for (const r of DATA.verm) {
+    const y = r.year, n = V[y + 1];
+    if (!n || y > THIS_YEAR || [r.woz, r.hyp, r.spaar, n.woz, n.hyp, n.spaar].some(v => v == null || !isFinite(v))) continue;
+    const raw = R[y] || {}, extra = raw.extra || 0, inv = raw.invest || 0, gift = raw.giften || 0;
+    const dNet = (n.woz - n.hyp + n.spaar) - (r.woz - r.hyp + r.spaar), dHyp = n.hyp - r.hyp;
+    cats.push(y); tot[y] = dNet; if (y >= THIS_YEAR || [r, n].some(q => q.wozEst || q.hypEst || q.spaarEst)) prog[y] = true;
+    if (dHyp > 10000) { val.verh[y] = dNet; continue; }
+    const sv = (n.spaar - r.spaar) + extra + inv - gift;
+    const afl = Math.max(0, -dHyp - extra);
+    val.eig[y] = sv + afl; val.gift[y] = gift || null; val.huis[y] = dNet - (sv + afl) - gift;
+  }
+  if (!cats.length) { $('#bronChart').innerHTML = '<div class="note">Nog te weinig jaren in vermogen IB.</div>'; return; }
+  const S = [['eig', 'Gespaard en afgelost', '--s3'], ['gift', 'Giften', '--s5'], ['huis', 'Waarde huis', '--s2'], ['verh', 'Verhuizing', '--ink-3']]
+    .filter(([k]) => Object.values(val[k]).some(v => v));
+  barChart($('#bronChart'), cats, S.map(([k, name, color]) => ({ k, name, color, on: BUI.on[k], values: val[k] })),
+    { stack: true, label: 'groei netto vermogen per jaar', fmt: v => (v >= 0 ? '+' : '−') + eur(Math.abs(v)), yFmt: compactEur, progCat: y => !!prog[y], totals: { values: tot, color: '--ink' } });
+  chips($('#bronChips'), S.map(([k, n, c]) => [k, n, c]), BUI.on, renderBron);
+  // samenvatting over de afgeronde jaren
+  const done = cats.filter(y => !prog[y]), sum = k => done.reduce((a, y) => a + (val[k][y] || 0), 0);
+  const e = sum('eig'), g = sum('gift'), h = sum('huis'), v = sum('verh'), T = e + g + h + v;
+  const pc = x => T ? ` (${Math.round(x / T * 100)}%)` : '';
+  $('#bronNote').innerHTML = done.length ? `<b>${done[0]}–${done[done.length - 1]}:</b> het netto vermogen groeide met ${eur(T)}: ${eur(e)} gespaard en afgelost${pc(e)}, ${eur(h)} door de waarde van het huis${pc(h)}${g ? `, ${eur(g)} aan giften${pc(g)}` : ''}${v ? `, ${v >= 0 ? '' : '−'}${eur(Math.abs(v))} in het jaar van de verhuizing` : ''}.
+    <br>Gespaard en afgelost: wat jullie van het inkomen opzij zetten, ook als het naar een extra aflossing of verbouwing ging, plus de gewone aflossing. Waarde huis: de stijging van de WOZ-waarde min wat jullie erin investeerden. Een verhuisjaar (hypotheek flink omhoog) is zo niet te splitsen. De lijn is de totale groei. Lichter: (deels) geschat.` : '';
 }
 function renderVerm() {
   const V = DATA.verm;
@@ -4257,7 +4298,7 @@ function route() {
 }
 $$('[data-sub]').forEach(b => b.addEventListener('click', () => setSub(b.dataset.sub)));
 // grafiek vergroten en periode kiezen
-const RANGE_CARDS = ['sec-fte', 'sec-carriere', 'sec-inkomen', 'sec-opbouw', 'sec-modaal', 'sec-koopkracht', 'sec-vermogen', 'sec-wonen', 'sec-sparen'];
+const RANGE_CARDS = ['sec-bron', 'sec-fte', 'sec-carriere', 'sec-inkomen', 'sec-opbouw', 'sec-modaal', 'sec-koopkracht', 'sec-vermogen', 'sec-wonen', 'sec-sparen'];
 let FS = null;
 function fsOpen(card) {
   const ov = $('#fsOverlay'), ph = document.createComment('fs'); card.before(ph); FS = { card, ph };
@@ -4339,7 +4380,7 @@ function renderCharts() {
   if (v === 'loon') renderOpbouw();
   if (v === 'inkomen') { renderIncome(); renderCmp(); renderKoopkracht(); }
   if (v === 'carriere') { renderKoopkracht(); renderFte(); renderAge(); }
-  if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); }
+  if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); renderBron(); }
   if (v === 'vermogen' && SUBS.vermogen === 'wa') renderToekomst();
 }
 function renderAll() {
@@ -4422,7 +4463,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 21:40';
+const APP_VERSION = '2026-12-01 22:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
