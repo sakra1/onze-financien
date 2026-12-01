@@ -634,9 +634,10 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="card" id="sec-leeftijd">
       <div class="card-head"><h2>Op dezelfde leeftijd</h2><span class="tiny" id="ageSub">Sander en Ellen naast elkaar</span></div>
       <div class="controls"><div class="seg" role="group" aria-label="Wat vergelijken">
-        <button type="button" data-agem="fte" aria-pressed="true">Loon per fte</button>
-        <button type="button" data-agem="bruto" aria-pressed="false">Bruto per jaar</button>
+        <button type="button" data-agem="fte" aria-pressed="true">Per fte</button>
+        <button type="button" data-agem="bruto" aria-pressed="false">Bruto</button>
         <button type="button" data-agem="omv" aria-pressed="false">Omvang</button>
+        <button type="button" data-agem="promo" aria-pressed="false">Promoties</button>
       </div></div>
       <div class="controls" id="ageChips"></div>
       <div class="chart" id="ageChart"></div>
@@ -3200,7 +3201,7 @@ function careerSeries(who) {
     // C per jaar zo dat S = S0 × P × C ook voor de jaargemiddelden precies klopt
     return { year: y, P: o.P / o.n, C: o.nb ? (o.b / o.nb) / (S0 * o.P / o.n) : o.C / o.n, E: o.E / o.n, base: o.nb ? o.b / o.nb : null, PE: o.nb ? o.pe / o.nb : null, EJ: o.nb ? o.ej / o.nb : null, CO: o.nb ? o.co / o.nb : null, prog: o.prog, I: I[y] != null && i0 ? I[y] / i0 : null };
   });
-  return { S0, y0, rows, hasCao: raise.length > 0 };
+  return { S0, y0, rows, hasCao: raise.length > 0, steps: P.map((p, i) => i > first && p && P[i - 1] && p / P[i - 1] - 1 > 0.002 ? { d: dates[i], pct: p / P[i - 1] - 1, eur: PE[i] - PE[i - 1] } : null).filter(Boolean) };
 }
 function renderSalTable() {
   const el = $('#k4Table'); if (!el) return;
@@ -3362,6 +3363,22 @@ function renderAge() {
       o.br += (br || 0) * k; o.f += f; o.n++; if (r.d > now) o.prog = true; o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y);
     }
     series[w] = by;
+  }
+  if (AUI.m === 'promo') {
+    // stappen boven de cao (promotie of periodiek), per leeftijdsjaar opgeteld
+    const V = { S: {}, E: {} }, Y = { S: {}, E: {} }, ages = new Set();
+    for (const w of ['S', 'E']) { const cs = careerSeries(w); if (!cs) continue;
+      for (const st of cs.steps) { const a = Math.floor((st.d - B[w]) / yr); V[w][a] = (1 + (V[w][a] || 0)) * (1 + st.pct) - 1; (Y[w][a] = Y[w][a] || []).push(`${MONTHS[new Date(st.d).getUTCMonth()]} ${new Date(st.d).getUTCFullYear()} +${PCT1.format(st.pct)}`); ages.add(a); } }
+    const all = [...ages]; const lo = Math.min(...all), hi = Math.max(...all), cats = []; for (let a = lo; a <= hi; a++) cats.push(a);
+    barChart($('#ageChart'), cats, [
+      { k: 'S', name: 'Sander', color: '--s1', on: AUI.on.S, values: V.S },
+      { k: 'E', name: 'Ellen', color: '--s2', on: AUI.on.E, values: V.E }
+    ], { label: 'stappen boven de cao per leeftijd', fmt: v => '+' + PCT1.format(v), yFmt: v => PCT1.format(v), catFmt: a => String(a),
+      tipTitle: a => `${a} jaar`, tipExtra: a => ['S', 'E'].filter(w => Y[w][a]).map(w => `<div class="tiny muted">${w === 'S' ? 'Sander' : 'Ellen'}: ${Y[w][a].join(', ')}</div>`).join('') });
+    chips($('#ageChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], AUI.on, renderAge);
+    $('#ageSub').textContent = 'salarisstappen bovenop de cao, per leeftijd';
+    $('#ageNote').textContent = 'Elke staaf: hoeveel het salaris per fte in dat leeftijdsjaar steeg bovenop de cao-verhogingen, dus door promotie of een periodiek (een trede hoger in de schaal). Bij een tik zie je wanneer en hoeveel.';
+    return;
   }
   const val = (o) => AUI.m === 'fte' ? (o.nb ? o.fte / o.nb : null) : AUI.m === 'omv' ? o.f / o.n : (o.n >= 12 ? o.br : null);
   const pts = w => Object.keys(series[w]).map(Number).sort((a, b) => a - b).map(a => ({ x: a, y: val(series[w][a]), prog: series[w][a].prog })).filter(p => p.y != null);
@@ -4402,7 +4419,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 21:10';
+const APP_VERSION = '2026-12-01 21:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
