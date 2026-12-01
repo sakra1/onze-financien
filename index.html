@@ -631,6 +631,18 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="note">Elke knik is een wijziging van de aanstelling. Een losse maand met een tussenwaarde (bijvoorbeeld een wijziging halverwege de maand) telt als het begin van de nieuwe omvang.</div>
     </div>
 
+    <div class="card" id="sec-leeftijd">
+      <div class="card-head"><h2>Op dezelfde leeftijd</h2><span class="tiny" id="ageSub">Sander en Ellen naast elkaar</span></div>
+      <div class="controls"><div class="seg" role="group" aria-label="Wat vergelijken">
+        <button type="button" data-agem="fte" aria-pressed="true">Loon per fte</button>
+        <button type="button" data-agem="bruto" aria-pressed="false">Bruto per jaar</button>
+        <button type="button" data-agem="omv" aria-pressed="false">Omvang</button>
+      </div></div>
+      <div class="controls" id="ageChips"></div>
+      <div class="chart" id="ageChart"></div>
+      <div class="note" id="ageNote"></div>
+    </div>
+
     <div class="card cao-only" id="sec-carriere">
       <div class="card-head">
         <h2>Loon per fte: carrière en cao</h2>
@@ -3312,6 +3324,54 @@ function wmlYear(y) {
   }
   return s / 12;
 }
+// geboortedatum (of geboortejaar) uit de parameters, als tijdstip
+function birthOf(w) {
+  const P = paramsFor(THIS_YEAR), nm = w === 'S' ? 'Sander' : 'Ellen';
+  const v = P[`geboortedatum_${nm}`] ?? P[`geboortejaar_${nm}`] ?? P[`geboortedatum_${nm.toLowerCase()}`] ?? P[`geboortejaar_${nm.toLowerCase()}`];
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return v > 20000 ? serialToDate(v).getTime() : v >= 1900 && v <= 2100 ? Date.UTC(Math.round(v), 6, 1) : null;
+  const t = String(v).trim(); let m;
+  if ((m = t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/))) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
+  if ((m = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  if ((m = t.match(/^(\d{4})$/))) return Date.UTC(+m[1], 6, 1);
+  return null;
+}
+const AUI = { m: 'fte', on: { S: true, E: true } };
+function renderAge() {
+  const B = { S: birthOf('S'), E: birthOf('E') };
+  if (!B.S || !B.E) { $('#ageChart').innerHTML = '<div class="note">Vul in het tabblad parameters <b>geboortedatum_Sander</b> en <b>geboortedatum_Ellen</b> in (een datum of alleen het jaar).</div>'; $('#ageChips').innerHTML = ''; $('#ageNote').textContent = ''; return; }
+  for (const b of $$('[data-agem]')) b.setAttribute('aria-pressed', String(b.dataset.agem === AUI.m));
+  const now = TODAY.getTime(), yr = 365.2425 * 864e5;
+  // per persoon per leeftijdsjaar: gemiddeld loon per fte, totaal bruto en gemiddelde omvang; bedragen in prijzen van nu
+  const pNow = priceIdxE(cpiEnd() || THIS_YEAR) || 1;
+  const series = {};
+  for (const w of ['S', 'E']) {
+    const by = {};
+    for (const r of DATA.hist) {
+      const f = w === 'S' ? r.fs : r.fe; if (f == null || f <= 0) continue;
+      const age = Math.floor((r.d - B[w]) / yr), y = new Date(r.d).getUTCFullYear();
+      const pi = priceIdxE(Math.min(y, cpiEnd() || y)), k = pNow && pi ? pNow / pi : 1;
+      const o = by[age] = by[age] || { n: 0, nb: 0, fte: 0, br: 0, f: 0, prog: false, y0: y, y1: y };
+      const base = basePerFte(r, w), br = w === 'S' ? r.sb : r.eb;
+      if (base != null && isFinite(base)) { o.fte += base * k; o.nb++; }
+      o.br += (br || 0) * k; o.f += f; o.n++; if (r.d > now) o.prog = true; o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y);
+    }
+    series[w] = by;
+  }
+  const val = (o) => AUI.m === 'fte' ? (o.nb ? o.fte / o.nb : null) : AUI.m === 'omv' ? o.f / o.n : (o.n >= 12 ? o.br : null);
+  const pts = w => Object.keys(series[w]).map(Number).sort((a, b) => a - b).map(a => ({ x: a, y: val(series[w][a]), prog: series[w][a].prog })).filter(p => p.y != null);
+  const f2 = v => NUM2.format(Math.round(v * 100) / 100), isOmv = AUI.m === 'omv';
+  lineChart($('#ageChart'), [
+    { name: 'Sander', color: '--s1', points: AUI.on.S ? pts('S') : [] },
+    { name: 'Ellen', color: '--s2', points: AUI.on.E ? pts('E') : [] }
+  ], { label: 'Sander en Ellen op dezelfde leeftijd', xFmt: v => `${v}`, tipTitle: v => `${v} jaar`, yZero: isOmv, yMaxFix: isOmv ? 1 : undefined,
+    yFmt: isOmv ? f2 : compactEur, tipFmt: isOmv ? v => f2(v) + ' fte' : eur,
+    tipExtra: a => `<div class="tiny muted">${['S', 'E'].filter(w => series[w][a]).map(w => `${w === 'S' ? 'Sander' : 'Ellen'}: ${series[w][a].y0 === series[w][a].y1 ? series[w][a].y0 : series[w][a].y0 + '–' + series[w][a].y1}`).join(' · ')}</div>` });
+  chips($('#ageChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], AUI.on, renderAge);
+  $('#ageSub').textContent = AUI.m === 'fte' ? 'bruto maandsalaris per fte, in prijzen van nu' : AUI.m === 'bruto' ? 'bruto per jaar, in prijzen van nu' : 'gemiddelde omvang aanstelling';
+  $('#ageNote').textContent = `Horizontaal de leeftijd; bij een tik zie je in welke kalenderjaren dat was. ${AUI.m === 'omv' ? '' : `Bedragen omgerekend naar prijzen van ${THIS_YEAR} met de CBS-inflatie, zodat jaren van verschillende tijden te vergelijken zijn. `}${AUI.m === 'fte' ? 'Per fte: wat een voltijdbaan had opgeleverd, los van deeltijd.' : AUI.m === 'bruto' ? 'Werkelijk bruto, dus inclusief het effect van deeltijd; alleen volledige leeftijdsjaren.' : 'Gemiddelde omvang per leeftijdsjaar.'} Lichter: met maanden die nog moeten komen.`;
+}
+$$('[data-agem]').forEach(b => b.addEventListener('click', () => { AUI.m = b.dataset.agem; renderAge(); }));
 function renderKoopkracht() {
   const hasCao = !!caoEvents();
   $('#caoBanner').style.display = hasCao ? 'none' : '';
@@ -4253,7 +4313,7 @@ function renderCharts() {
   if (v === 'nu') { renderFlow(); }
   if (v === 'loon') renderOpbouw();
   if (v === 'inkomen') { renderIncome(); renderCmp(); renderKoopkracht(); }
-  if (v === 'carriere') { renderKoopkracht(); renderFte(); }
+  if (v === 'carriere') { renderKoopkracht(); renderFte(); renderAge(); }
   if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); }
   if (v === 'vermogen' && SUBS.vermogen === 'wa') renderToekomst();
 }
@@ -4337,7 +4397,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 19:50';
+const APP_VERSION = '2026-12-01 21:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
