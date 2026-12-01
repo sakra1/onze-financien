@@ -1056,6 +1056,9 @@ function parseHyp(aoa) {
     const a = lc(r[1]);
     if (a.startsWith('hypotheekrente') && out.rente == null) out.rente = num(r[2]);
     else if (a.startsWith('einddatum') && out.einde == null) { const v = num(r[2]); if (v) out.einde = serialToDate(v).getTime(); }
+    // stand volgens de geldverstrekker (kolom C): datum en bedrag na de laatste wijziging
+    else if (a.startsWith('datum laatste wijziging') && out.standDatum == null) { const v = num(r[2]); if (v) out.standDatum = serialToDate(v).getTime(); }
+    else if (a.startsWith('hypotheekbedrag na laatste wijziging') && out.stand == null) out.stand = num(r[2]);
   }
   return out;
 }
@@ -1515,6 +1518,13 @@ function renderWerkelijk() {
 // ===== Doorrekenen van wat nog niet in de Excel staat =====
 // Lege cellen in "vermogen IB" (hypotheek 31-12, rente, aflossing, spaargeld 1-1) rekent de app uit;
 // wat je invult is werkelijk. Extra aflossing, investeringen en giften zijn plannen en komen uit de Excel.
+// stand van de hypotheek op een datum (tab hypotheek): het saldo aan het begin van die maand, vóór de termijn van die maand.
+// Een extra aflossing in een eerdere maand zit er al in; in dezelfde maand alleen als de datum na de 1e ligt.
+function hypAnchor() {
+  const h = DATA && DATA.hyp; if (!h || h.stand == null || !h.standDatum) return null;
+  const d = new Date(h.standDatum); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, day: d.getUTCDate(), H: h.stand, t: h.standDatum };
+}
+const extraInAnchor = (anc, y, em) => anc && y === anc.y && (em < anc.m || (em === anc.m && anc.day > 1));
 function fillProjections() {
   // ontbrekende toekomstige jaren (t/m volgend jaar + 1) aanvullen als lege rijen, zodat de app ze kan doorrekenen
   if (DATA.vermRaw && DATA.vermRaw.length) {
@@ -1547,10 +1557,15 @@ function fillProjections() {
       const extra = row.extra || 0;
       // maand: kolom "maand extra aflossing" in vermogen IB, anders de parameter, anders december
       const emY = row.extraMaand >= 1 && row.extraMaand <= 12 ? Math.round(row.extraMaand) : em;
-      for (let m = 1; m <= 12 && H > 0; m++) {
-        if (m === emY && extra > 0) { H = Math.max(0, H - extra); if (!keep) A = ann(H, n); }
+      const anc = hypAnchor(), useA = anc && anc.y === row.year;
+      for (let m = 1; m <= 12 && (H > 0 || (useA && m <= anc.m)); m++) {
+        if (useA && m === anc.m) { H = anc.H; A = ann(H, n); }
+        if (m === emY && extra > 0 && !extraInAnchor(anc, row.year, emY)) { H = Math.max(0, H - extra); if (!keep) A = ann(H, n); }
+        if (H <= 0) { n = Math.max(1, n - 1); continue; }
         const i = H * r, a = Math.min(H, A - i); H -= a; R += i; Af += a; n = Math.max(1, n - 1);
       }
+      // met een stand van de geldverstrekker: aflossing van het jaar = het verschil (zodat de optelsom klopt)
+      if (useA) Af = Math.max(0, prev.hyp - H - extra);
       if (ownH != null) {
         // ingevuld: aflossing volgt uit het verschil (minus de extra aflossing), rente uit het schema
         row.hyp = ownH; row.hypOwn = true;
@@ -1996,12 +2011,15 @@ function vermNu(at) {
     let n = Math.max(1, (new Date(einde).getUTCFullYear() - Y) * 12 + new Date(einde).getUTCMonth()), H = prev.hyp;
     const ann = H0 => H0 <= 0 ? 0 : (r === 0 ? H0 / n : H0 * r / (1 - Math.pow(1 + r, -n)));
     let A = ann(H);
+    const anc = hypAnchor(), useA = anc && anc.y === Y && anc.m <= mNow;
     for (let m = 1; m <= mNow; m++) {
-      if (m === em && (raw.extra || 0) > 0) { H = Math.max(0, H - raw.extra); if (!keep) A = ann(H); }
+      if (useA && m === anc.m) { H = anc.H; A = ann(H); }
+      if (m === em && (raw.extra || 0) > 0 && !extraInAnchor(anc, Y, em)) { H = Math.max(0, H - raw.extra); if (!keep) A = ann(H); }
       if (m < mNow) { const a = Math.min(H, A - H * r); H -= a; n = Math.max(1, n - 1); }
     }
     pdHyp = H > 0 ? Math.max(0, A - H * r) * 12 / 365.25 : 0;
-    hyp = H; hypHow = `aflossingsschema, ${mNow - 1} termijnen betaald${extraDone ? `, extra aflossing ${eur(raw.extra)} gedaan` : ''}`;
+    hyp = H; hypHow = useA ? `stand ${eur(anc.H)} per ${anc.day} ${MONTHS[anc.m - 1]} ${anc.y} (tab hypotheek)${mNow > anc.m ? `, daarna ${mNow - anc.m} termijnen volgens schema` : ''}`
+      : `aflossingsschema, ${mNow - 1} termijnen betaald${extraDone ? `, extra aflossing ${eur(raw.extra)} gedaan` : ''}`;
   }
   // spaargeld: vanaf 1 januari (of een actuele stand uit parameters) plus het verwachte spaarvermogen naar rato
   const sv = raw.svEst ?? raw.sv ?? null;
@@ -4319,7 +4337,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-11-30 08:45';
+const APP_VERSION = '2026-12-01 19:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
