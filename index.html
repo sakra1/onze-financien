@@ -592,56 +592,16 @@ section.swiping .pinned-row { visibility: hidden; }
   <section data-view="carriere" aria-label="Carrière, cao en inflatie">
     <div class="tiny" style="padding:0 2px">Alle lonen op dit tabblad zijn bruto: vóór belasting en premies. Wat jullie netto overhouden staat onder Inkomen.</div>
     <div class="controls jump" aria-label="Spring naar">
-      <button type="button" class="chip" data-jump="sec-cao">Cao en inflatie</button>
-      <button type="button" class="chip" data-jump="sec-reeel">Reëel</button>
+      <button type="button" class="chip" data-jump="sec-carriere">Loopbaan</button>
+      <button type="button" class="chip" data-jump="sec-leeftijd">Op leeftijd</button>
       <button type="button" class="chip" data-jump="sec-fte">Aanstelling</button>
-      <button type="button" class="chip" data-jump="sec-carriere">Carrière</button>
+      <button type="button" class="chip" data-jump="sec-cao">Cao en inflatie</button>
     </div>
     <div class="tiny" style="padding:0 2px">Tik op een grafiek of schuif er met je vinger over om per jaar de bedragen te zien. Tik ernaast om ze weer te verbergen.</div>
     <div class="banner" id="caoBanner" style="display:none">
       <strong>Cao-gegevens ontbreken</strong>
       <div class="small muted">Er is geen tabblad <b>cao_NU</b> met cao-afspraken gevonden. Zet het in financieel_overzicht.xlsx. Zonder cao-afspraken zijn alleen de inflatiegrafieken te zien.</div>
       <div><label class="btn primary" for="fileMain">Financieel overzicht kiezen</label></div>
-    </div>
-
-
-    <div class="card cao-only" id="sec-cao">
-      <div class="card-head"><h2>Cao-lonen, inflatie en modaal</h2><span class="tiny">index, <span class="refY">2000</span> = 100</span></div>
-      <div class="controls" id="k1Chips"></div>
-      <div class="chart" id="k1Chart"></div>
-      <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="k1Table"></div></details>
-      <details class="table"><summary>Toon cao-verhogingen voor Sander en Ellen</summary><div class="tablewrap" id="k1Moments"></div></details>
-      <div class="note" id="k1Diag"></div>
-      <div class="note">Cumulatieve loonstijging volgens de cao Nederlandse Universiteiten, inclusief de verhogingen van de eindejaarsuitkering (zoals het notebook), naast de cumulatieve inflatie (CPI, CBS). Vaste euro-bedragen wegen per persoon anders, daarom twee cao-lijnen. Elke stip is het gemiddelde cao-loon of prijspeil van dat jaar. 100 = het gemiddelde van <span class="refY">2000</span>. Modaal: het modale inkomen volgens het CPB, ter vergelijking met de rest van Nederland; jaren na dit jaar zijn ramingen.<span class="inflEst"></span></div>
-    </div>
-
-
-    <div class="card cao-only" id="sec-reeel">
-      <div class="card-head"><h2>Reële cao-loonontwikkeling</h2><span class="tiny">index, <span class="refY">2000</span> = 100</span></div>
-      <div class="controls" id="k3Chips"></div>
-      <div class="chart" id="k3Chart"></div>
-      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo. Gestreept: de koopkracht van de mediane Nederlander volgens CBS, ook met <span class="refY">2000</span> = 100.<span class="inflEst"></span></div>
-    </div>
-
-    <div class="card" id="sec-fte">
-      <div class="card-head"><h2>Omvang aanstellingen</h2><span class="tiny">fte</span></div>
-      <div class="lane-h" style="--c:var(--s1)">Sander</div><div class="chart" id="fteChartS"></div>
-      <div class="lane-h" style="--c:var(--s2)">Ellen</div><div class="chart" id="fteChartE"></div>
-      <div class="lane-h" style="--c:var(--s3)">Samen</div><div class="chart" id="fteChartT"></div>
-      <div class="note">Elke knik is een wijziging van de aanstelling. Een losse maand met een tussenwaarde (bijvoorbeeld een wijziging halverwege de maand) telt als het begin van de nieuwe omvang.</div>
-    </div>
-
-    <div class="card" id="sec-leeftijd">
-      <div class="card-head"><h2>Op dezelfde leeftijd</h2><span class="tiny" id="ageSub">Sander en Ellen naast elkaar</span></div>
-      <div class="controls"><div class="seg" role="group" aria-label="Wat vergelijken">
-        <button type="button" data-agem="fte" aria-pressed="true">Per fte</button>
-        <button type="button" data-agem="bruto" aria-pressed="false">Bruto</button>
-        <button type="button" data-agem="omv" aria-pressed="false">Omvang</button>
-        <button type="button" data-agem="promo" aria-pressed="false">Promoties</button>
-      </div></div>
-      <div class="controls" id="ageChips"></div>
-      <div class="chart" id="ageChart"></div>
-      <div class="note" id="ageNote"></div>
     </div>
 
     <div class="card cao-only" id="sec-carriere">
@@ -695,6 +655,49 @@ section.swiping .pinned-row { visibility: hidden; }
           <div class="math">promotie + cao = (S<sub>t</sub> − S<sub>t−1</sub>) / S<sub>t−1</sub></div>
           <p>Promotie + cao telt precies op tot de totale stijging. Eju en vakantiegeld blijven hier buiten beschouwing.</p>
         </details></div>
+    </div>
+
+
+    <div class="card" id="sec-leeftijd">
+      <div class="card-head"><h2>Op dezelfde leeftijd</h2><span class="tiny" id="ageSub">Sander en Ellen naast elkaar</span></div>
+      <div class="controls"><div class="seg" role="group" aria-label="Wat vergelijken">
+        <button type="button" data-agem="fte" aria-pressed="true">Per fte</button>
+        <button type="button" data-agem="bruto" aria-pressed="false">Bruto</button>
+        <button type="button" data-agem="omv" aria-pressed="false">Omvang</button>
+        <button type="button" data-agem="promo" aria-pressed="false">Promoties</button>
+      </div></div>
+      <div class="controls" id="ageChips"></div>
+      <div class="chart" id="ageChart"></div>
+      <div class="note" id="ageNote"></div>
+    </div>
+
+    <div class="card" id="sec-fte">
+      <div class="card-head"><h2>Omvang aanstellingen</h2><span class="tiny">fte</span></div>
+      <div class="lane-h" style="--c:var(--s1)">Sander</div><div class="chart" id="fteChartS"></div>
+      <div class="lane-h" style="--c:var(--s2)">Ellen</div><div class="chart" id="fteChartE"></div>
+      <div class="lane-h" style="--c:var(--s3)">Samen</div><div class="chart" id="fteChartT"></div>
+      <div class="note">Elke knik is een wijziging van de aanstelling. Een losse maand met een tussenwaarde (bijvoorbeeld een wijziging halverwege de maand) telt als het begin van de nieuwe omvang.</div>
+    </div>
+
+    <div class="card cao-only" id="sec-cao">
+      <div class="card-head"><h2>Cao en inflatie</h2><span class="tiny">index, <span class="refY">2000</span> = 100</span></div>
+      <div class="controls"><div class="seg" role="group" aria-label="Nominaal of reëel">
+        <button type="button" data-k13="nom" aria-pressed="true">Nominaal</button>
+        <button type="button" data-k13="real" aria-pressed="false">Reëel</button>
+      </div></div>
+      <div id="k1Wrap">
+      <div class="controls" id="k1Chips"></div>
+      <div class="chart" id="k1Chart"></div>
+      <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="k1Table"></div></details>
+      <details class="table"><summary>Toon cao-verhogingen voor Sander en Ellen</summary><div class="tablewrap" id="k1Moments"></div></details>
+      <div class="note" id="k1Diag"></div>
+      <div class="note">Cumulatieve loonstijging volgens de cao Nederlandse Universiteiten, inclusief de verhogingen van de eindejaarsuitkering (zoals het notebook), naast de cumulatieve inflatie (CPI, CBS). Vaste euro-bedragen wegen per persoon anders, daarom twee cao-lijnen. Elke stip is het gemiddelde cao-loon of prijspeil van dat jaar. 100 = het gemiddelde van <span class="refY">2000</span>. Modaal: het modale inkomen volgens het CPB, ter vergelijking met de rest van Nederland; jaren na dit jaar zijn ramingen.<span class="inflEst"></span></div>
+      </div>
+      <div id="k3Wrap" hidden>
+      <div class="controls" id="k3Chips"></div>
+      <div class="chart" id="k3Chart"></div>
+      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo. Gestreept: de koopkracht van de mediane Nederlander volgens CBS, ook met <span class="refY">2000</span> = 100.<span class="inflEst"></span></div>
+      </div>
     </div>
 
     <div class="note src-note" style="padding:0 2px"></div>
@@ -3438,6 +3441,8 @@ function renderAge() {
   $('#ageNote').textContent = `Horizontaal de leeftijd; bij een tik zie je in welke kalenderjaren dat was. ${AUI.m === 'omv' ? '' : `Bedragen omgerekend naar prijzen van ${THIS_YEAR} met de CBS-inflatie, zodat jaren van verschillende tijden te vergelijken zijn. `}${AUI.m === 'fte' ? 'Per fte: wat een voltijdbaan had opgeleverd, los van deeltijd.' : AUI.m === 'bruto' ? 'Werkelijk bruto, dus inclusief het effect van deeltijd; alleen volledige leeftijdsjaren.' : 'Gemiddelde omvang per leeftijdsjaar.'} Lichter: met maanden die nog moeten komen.`;
 }
 $$('[data-agem]').forEach(b => b.addEventListener('click', () => { AUI.m = b.dataset.agem; renderAge(); }));
+let K13 = 'nom';
+$$('[data-k13]').forEach(b => b.addEventListener('click', () => { K13 = b.dataset.k13; for (const x of $$('[data-k13]')) x.setAttribute('aria-pressed', String(x.dataset.k13 === K13)); $('#k1Wrap').hidden = K13 !== 'nom'; $('#k3Wrap').hidden = K13 !== 'real'; renderKoopkracht(); }));
 function renderKoopkracht() {
   const hasCao = !!caoEvents();
   $('#caoBanner').style.display = hasCao ? 'none' : '';
@@ -4463,7 +4468,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 22:00';
+const APP_VERSION = '2026-12-01 22:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
