@@ -3023,8 +3023,8 @@ function caoEvents(inclEju) {
   const ev = CAO_FILE ? CAO_FILE.events : null;
   return ev ? ev.filter(e => inclEju || e.type !== 'eju_percent') : null;
 }
-function basePerFte(r, who) {
-  const b = who === 'S' ? r.bs : r.be, f = who === 'S' ? r.fs : r.fe, t = (who === 'S' ? r.ts : r.te) || 0;
+function basePerFte(r, who, noToel) {
+  const b = who === 'S' ? r.bs : r.be, f = who === 'S' ? r.fs : r.fe, t = noToel ? 0 : (who === 'S' ? r.ts : r.te) || 0;
   return b != null && f ? b / f + t : null;
 }
 // personal cumulative cao index (1 Jan 2000 = 100), fixed amounts weighed with the salary per fte just before the event
@@ -3144,11 +3144,11 @@ function barChart(host, cats, series, opts) {
 
 const KUI = { k4: { st: true, pr: true, ca: true, ej: true, vu: true, inf: true }, k1: { S: true, E: true, I: true, M: true }, k2: { I: true, S: true, E: false }, k3: { S: true, E: true, M: true, K: true }, k5: { S: true, E: true, T: true, K: true }, k6: { c: true, p: true }, k7: { p: true, n: true, r: true, c: true }, range: 10, person: 'S', eju: true };
 /* ===== carrière-analyse, zoals in het notebook (cel "COMPUTE PROMOTION FACTOR") ===== */
-function careerSeries(who) {
+function careerSeries(who, noToel) {
   const H = DATA.hist;
   const all = CAO_FILE ? CAO_FILE.events : [];
   const raise = all.filter(e => e.type !== 'eju_percent'), eju = all.filter(e => e.type === 'eju_percent');
-  const dates = H.map(r => r.d), base = H.map(r => basePerFte(r, who));
+  const dates = H.map(r => r.d), base = H.map(r => basePerFte(r, who, noToel));
   const first = base.findIndex(b => b != null && isFinite(b));
   if (first < 0) return null;
   const applyEv = (v, d0, d1, ev) => { for (const e of ev) if (e.d > d0 && e.d <= d1) v = v * (1 + e.perc) + e.amount; return v; };
@@ -3367,7 +3367,8 @@ function renderAge() {
   if (AUI.m === 'promo') {
     // stappen boven de cao (promotie of periodiek), per leeftijdsjaar opgeteld
     const V = { S: {}, E: {} }, Y = { S: {}, E: {} }, ages = new Set();
-    for (const w of ['S', 'E']) { const cs = careerSeries(w); if (!cs) continue;
+    // zonder toelage: een toelage is geen trede of promotie
+    for (const w of ['S', 'E']) { const cs = careerSeries(w, true); if (!cs) continue;
       for (const st of cs.steps) { const a = Math.floor((st.d - B[w]) / yr); V[w][a] = (1 + (V[w][a] || 0)) * (1 + st.pct) - 1; (Y[w][a] = Y[w][a] || []).push(`${MONTHS[new Date(st.d).getUTCMonth()]} ${new Date(st.d).getUTCFullYear()} +${PCT1.format(st.pct)}`); ages.add(a); } }
     const all = [...ages]; const lo = Math.min(...all), hi = Math.max(...all), cats = []; for (let a = lo; a <= hi; a++) cats.push(a);
     barChart($('#ageChart'), cats, [
@@ -3377,7 +3378,7 @@ function renderAge() {
       tipTitle: a => `${a} jaar`, tipExtra: a => ['S', 'E'].filter(w => Y[w][a]).map(w => `<div class="tiny muted">${w === 'S' ? 'Sander' : 'Ellen'}: ${Y[w][a].join(', ')}</div>`).join('') });
     chips($('#ageChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], AUI.on, renderAge);
     $('#ageSub').textContent = 'salarisstappen bovenop de cao, per leeftijd';
-    $('#ageNote').textContent = 'Elke staaf: hoeveel het salaris per fte in dat leeftijdsjaar steeg bovenop de cao-verhogingen, dus door promotie of een periodiek (een trede hoger in de schaal). Bij een tik zie je wanneer en hoeveel.';
+    $('#ageNote').textContent = 'Elke staaf: hoeveel het salaris per fte in dat leeftijdsjaar steeg bovenop de cao-verhogingen, dus door promotie of een periodiek (een trede hoger in de schaal). Een toelage telt hier niet mee. Bij een tik zie je wanneer en hoeveel.';
     return;
   }
   const val = (o) => AUI.m === 'fte' ? (o.nb ? o.fte / o.nb : null) : AUI.m === 'omv' ? o.f / o.n : (o.n >= 12 ? o.br : null);
@@ -4419,7 +4420,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 21:25';
+const APP_VERSION = '2026-12-01 21:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
