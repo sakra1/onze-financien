@@ -612,7 +612,7 @@ section.swiping .pinned-row { visibility: hidden; }
           <button type="button" data-kperson="E" aria-pressed="false">Ellen</button>
         </div>
       </div>
-      <div class="tiles" id="k4Tiles"></div>
+      <div class="tiles" id="k4Tiles" style="display:none"></div>
       <h3>Opbouw bruto maandsalaris per fte</h3>
       <div class="controls sq" id="k4Legend"></div>
       <div class="chart" id="k4Chart"></div>
@@ -712,8 +712,9 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="sub active" data-subview="ov-verm">
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-vermogen">Vermogen</button>
-      <button type="button" class="chip" data-jump="sec-wonen">Wonen</button>
+      <button type="button" class="chip" data-jump="sec-groei">Groei</button>
       <button type="button" class="chip" data-jump="sec-sparen">Sparen</button>
+      <button type="button" class="chip" data-jump="sec-wonen">Wonen</button>
     </div>
     <div class="tiny" style="padding:0 2px">Tik op een grafiek of schuif er met je vinger over om per jaar de bedragen te zien. Tik ernaast om ze weer te verbergen.</div>
     <div class="card" id="sec-vermogen">
@@ -725,34 +726,28 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="note">Netto vermogen = WOZ-waarde + spaargeld − hypotheek, alles per 1 januari (zoals in het notebook).</div>
     </div>
 
-    <div class="card" id="sec-bron">
-      <div class="card-head"><h2>Waar kwam de groei vandaan?</h2><span class="tiny">verandering van het netto vermogen per jaar</span></div>
+
+    <div class="card" id="sec-groei">
+      <div class="card-head"><h2>Vermogensgroei per jaar</h2><span class="tiny" id="groeiSub">waar kwam de groei vandaan</span></div>
+      <div class="controls"><div class="seg" role="group" aria-label="Bron of bestemming">
+        <button type="button" data-groei="bron" aria-pressed="true">Waar vandaan</button>
+        <button type="button" data-groei="naar" aria-pressed="false">Waar naartoe</button>
+      </div></div>
+      <div id="gBron">
       <div class="controls" id="bronChips"></div>
       <div class="chart" id="bronChart"></div>
       <div class="note" id="bronNote"></div>
-    </div>
-
-    <div class="card" id="sec-wonen">
-      <div class="card-head"><h2>Wonen: WOZ en hypotheek</h2><span class="tiny">per 1 januari</span></div>
-      <div class="controls" id="w1Chips"></div>
-      <div class="chart" id="w1Chart"></div>
-      <h3>Verhoudingen</h3>
-      <div class="controls" id="w2Chips"></div>
-      <div class="chart" id="w2Chart"></div>
-      <div class="note">LTV = hypotheek ÷ WOZ. LTI = hypotheek ÷ bruto inkomen samen. PTI = WOZ ÷ bruto inkomen samen. Inkomen = gemiddelde van dit en vorig jaar, omdat hypotheek en WOZ per 1 januari gelden.</div>
-      <h3>Woonquote</h3>
-      <div class="controls" id="w3Chips"></div>
-      <div class="chart" id="w3Chart"></div>
-      <div class="note">Hypotheekrente + aflossing als deel van het bruto inkomen samen; premies voor de spaarpolis los. <span id="halfNote"></span></div>
-    </div>
-
-
-    <div class="card" id="sec-sparen">
-      <div class="card-head"><h2>Sparen per jaar</h2></div>
-      <div class="tiles" id="spTiles"></div>
+      </div>
+      <div id="gNaar" hidden>
       <div class="legend" id="spLegend"></div>
       <div class="chart" id="spChart"></div>
       <div class="note">Spaarvermogen = verandering van het spaarsaldo + extra aflossing + investeringen in het huis − incidentele meevallers (giften, erfenis).</div>
+      </div>
+    </div>
+
+    <div class="card" id="sec-sparen">
+      <div class="card-head"><h2>Sparen en uitgaven</h2></div>
+      <div class="tiles" id="spTiles"></div>
       <h3 id="spTotHead">Totaal</h3>
       <div class="bars" id="spTotals"></div>
       <div class="note" id="spTotNote"></div>
@@ -770,6 +765,21 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="chart" id="baseChart"></div>
       <div class="note" id="baseNote"></div>
     </div>
+
+    <div class="card" id="sec-wonen">
+      <div class="card-head"><h2>Wonen: WOZ en hypotheek</h2><span class="tiny">per 1 januari</span></div>
+      <div class="controls" id="w1Chips"></div>
+      <div class="chart" id="w1Chart"></div>
+      <h3>Verhoudingen</h3>
+      <div class="controls" id="w2Chips"></div>
+      <div class="chart" id="w2Chart"></div>
+      <div class="note">LTV = hypotheek ÷ WOZ. LTI = hypotheek ÷ bruto inkomen samen. PTI = WOZ ÷ bruto inkomen samen. Inkomen = gemiddelde van dit en vorig jaar, omdat hypotheek en WOZ per 1 januari gelden.</div>
+      <h3>Woonquote</h3>
+      <div class="controls" id="w3Chips"></div>
+      <div class="chart" id="w3Chart"></div>
+      <div class="note">Hypotheekrente + aflossing als deel van het bruto inkomen samen; premies voor de spaarpolis los. <span id="halfNote"></span></div>
+    </div>
+
 
     <details class="card bn-wa" id="sec-schat" hidden>
       <summary><h3>Wat de app heeft geschat</h3><span class="tiny muted">ter controle</span></summary>
@@ -1769,6 +1779,9 @@ function renderSchattingen() {
 //   waarde huis = de rest: stijging van de WOZ-waarde min wat jullie erin investeerden
 // Een jaar waarin de hypotheek flink omhoog ging (verhuizing) is zo niet te splitsen en staat als één blok.
 const BUI = { on: { eig: true, gift: true, huis: true, verh: true } };
+let GROEI = 'bron';
+$$('[data-groei]').forEach(b => b.addEventListener('click', () => { GROEI = b.dataset.groei; for (const x of $$('[data-groei]')) x.setAttribute('aria-pressed', String(x.dataset.groei === GROEI));
+  $('#gBron').hidden = GROEI !== 'bron'; $('#gNaar').hidden = GROEI !== 'naar'; $('#groeiSub').textContent = GROEI === 'bron' ? 'waar kwam de groei vandaan' : 'waar ging het gespaarde geld naartoe'; renderBron(); renderSparen(); }));
 function renderBron() {
   if (!DATA || !DATA.verm) return;
   const V = {}; DATA.verm.forEach(r => V[r.year] = r); const R = {}; (DATA.vermRaw || []).forEach(r => R[r.year] = r);
@@ -4303,7 +4316,7 @@ function route() {
 }
 $$('[data-sub]').forEach(b => b.addEventListener('click', () => setSub(b.dataset.sub)));
 // grafiek vergroten en periode kiezen
-const RANGE_CARDS = ['sec-bron', 'sec-fte', 'sec-carriere', 'sec-inkomen', 'sec-opbouw', 'sec-modaal', 'sec-koopkracht', 'sec-vermogen', 'sec-wonen', 'sec-sparen'];
+const RANGE_CARDS = ['sec-groei', 'sec-fte', 'sec-carriere', 'sec-inkomen', 'sec-opbouw', 'sec-modaal', 'sec-koopkracht', 'sec-vermogen', 'sec-wonen', 'sec-sparen'];
 let FS = null;
 function fsOpen(card) {
   const ov = $('#fsOverlay'), ph = document.createComment('fs'); card.before(ph); FS = { card, ph };
@@ -4468,7 +4481,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 22:20';
+const APP_VERSION = '2026-12-01 22:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
