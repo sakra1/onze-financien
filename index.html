@@ -728,7 +728,7 @@ section.swiping .pinned-row { visibility: hidden; }
 
 
     <div class="card" id="sec-groei">
-      <div class="card-head"><h2>Vermogensgroei per jaar</h2><span class="tiny" id="groeiSub">waar kwam de groei vandaan</span></div>
+      <div class="card-head"><h2>Vermogensgroei per jaar</h2></div>
       <div class="controls"><div class="seg" role="group" aria-label="Bron of bestemming">
         <button type="button" data-groei="bron" aria-pressed="true">Waar vandaan</button>
         <button type="button" data-groei="naar" aria-pressed="false">Waar naartoe</button>
@@ -1778,14 +1778,14 @@ function renderSchattingen() {
 //   giften = ontvangen giften (kolom giften in vermogen IB)
 //   waarde huis = de rest: stijging van de WOZ-waarde min wat jullie erin investeerden
 // Een jaar waarin de hypotheek flink omhoog ging (verhuizing) is zo niet te splitsen en staat als één blok.
-const BUI = { on: { eig: true, afl: true, gift: true, huis: true, verh: true } };
+const BUI = { on: { eig: true, afl: true, gift: true, huis: true, inv: true, verh: true } };
 let GROEI = 'bron';
 $$('[data-groei]').forEach(b => b.addEventListener('click', () => { GROEI = b.dataset.groei; for (const x of $$('[data-groei]')) x.setAttribute('aria-pressed', String(x.dataset.groei === GROEI));
-  $('#gBron').hidden = GROEI !== 'bron'; $('#gNaar').hidden = GROEI !== 'naar'; $('#groeiSub').textContent = GROEI === 'bron' ? 'waar kwam de groei vandaan' : 'waar ging het gespaarde geld naartoe'; renderBron(); renderSparen(); }));
+  $('#gBron').hidden = GROEI !== 'bron'; $('#gNaar').hidden = GROEI !== 'naar'; renderBron(); renderSparen(); }));
 function renderBron() {
   if (!DATA || !DATA.verm) return;
   const V = {}; DATA.verm.forEach(r => V[r.year] = r); const R = {}; (DATA.vermRaw || []).forEach(r => R[r.year] = r);
-  const cats = [], val = { eig: {}, afl: {}, gift: {}, huis: {}, verh: {} }, tot = {}, prog = {};
+  const cats = [], val = { eig: {}, afl: {}, gift: {}, huis: {}, inv: {}, verh: {} }, tot = {}, prog = {};
   for (const r of DATA.verm) {
     const y = r.year, n = V[y + 1];
     if (!n || y > THIS_YEAR || [r.woz, r.hyp, r.spaar, n.woz, n.hyp, n.spaar].some(v => v == null || !isFinite(v))) continue;
@@ -1794,23 +1794,26 @@ function renderBron() {
     cats.push(y); tot[y] = dNet; if (y >= THIS_YEAR || [r, n].some(q => q.wozEst || q.hypEst || q.spaarEst)) prog[y] = true;
     const sv = (n.spaar - r.spaar) + extra + inv - gift;
     // verhuisjaar: sparen, aflossing en giften gewoon tonen; de rest (huis, nieuwe hypotheek, kosten) als één blok
-    if (dHyp > 10000) { const a = raw.aflossing || 0; val.eig[y] = sv; val.afl[y] = a || null; val.gift[y] = gift || null; val.verh[y] = dNet - sv - a - gift; continue; }
+    if (dHyp > 10000) { const a = raw.aflossing || 0; val.eig[y] = sv; val.afl[y] = a || null; val.gift[y] = gift || null; val.inv[y] = inv ? -inv : null; val.verh[y] = dNet - sv - a - gift + inv; continue; }
     const afl = Math.max(0, -dHyp - extra);
     // gespaard = het spaarvermogen (zelfde getal als de lijn bij Waar naartoe); de gewone aflossing apart
-    val.eig[y] = sv; val.afl[y] = afl || null; val.gift[y] = gift || null; val.huis[y] = dNet - (sv + afl) - gift;
+    val.eig[y] = sv; val.afl[y] = afl || null; val.gift[y] = gift || null;
+    // de WOZ-stijging zoals de gemeente hem schat, en apart wat jullie in het huis staken: dat geld zit in het spaarvermogen,
+    // maar komt niet vanzelf terug in de WOZ, dus het gaat er hier weer af (onder de as)
+    val.inv[y] = inv ? -inv : null; val.huis[y] = dNet - (sv + afl) - gift + inv;
   }
   if (!cats.length) { $('#bronChart').innerHTML = '<div class="note">Nog te weinig jaren in vermogen IB.</div>'; return; }
-  const S = [['eig', 'Spaarvermogen', '--s3'], ['afl', 'Gewone aflossing', '--s1'], ['gift', 'Giften', '--s5'], ['huis', 'Waarde huis', '--s2'], ['verh', 'Verhuizing', '--ink-3']]
+  const S = [['eig', 'Spaarvermogen', '--s3'], ['afl', 'Gewone aflossing', '--s1'], ['gift', 'Giften', '--s5'], ['huis', 'WOZ-stijging', '--s2'], ['inv', 'Investeringen in huis', '--s4'], ['verh', 'Verhuizing', '--ink-3']]
     .filter(([k]) => Object.values(val[k]).some(v => v));
   barChart($('#bronChart'), cats, S.map(([k, name, color]) => ({ k, name, color, on: BUI.on[k], values: val[k] })),
     { stack: true, label: 'groei netto vermogen per jaar', fmt: v => (v >= 0 ? '+' : '−') + eur(Math.abs(v)), yFmt: compactEur, progCat: y => !!prog[y], totals: { values: tot, color: '--ink' } });
   chips($('#bronChips'), S.map(([k, n, c]) => [k, n, c]), BUI.on, renderBron);
   // samenvatting over de afgeronde jaren
   const done = cats.filter(y => !prog[y]), sum = k => done.reduce((a, y) => a + (val[k][y] || 0), 0);
-  const e = sum('eig'), a = sum('afl'), g = sum('gift'), h = sum('huis'), v = sum('verh'), T = e + a + g + h + v;
-  const pc = x => T ? ` (${Math.round(x / T * 100)}%)` : '';
-  $('#bronNote').innerHTML = done.length ? `<b>${done[0]}–${done[done.length - 1]}:</b> het netto vermogen groeide met ${eur(T)}: ${eur(e)} spaarvermogen${pc(e)}, ${eur(a)} gewone aflossing${pc(a)}, ${eur(h)} door de waarde van het huis${pc(h)}${g ? `, ${eur(g)} aan giften${pc(g)}` : ''}${v ? `, ${v >= 0 ? '' : '−'}${eur(Math.abs(v))} door de verhuizing (huis, nieuwe hypotheek en kosten samen)` : ''}.
-    <br>Spaarvermogen: wat jullie van het inkomen opzij zetten, ook als het naar een extra aflossing of verbouwing ging (dezelfde getallen als de lijn bij Waar naartoe). Gewone aflossing: de maandelijkse aflossing op de hypotheek. Waarde huis: de stijging van de WOZ-waarde min wat jullie erin investeerden. In een verhuisjaar (hypotheek flink omhoog) staan huis, nieuwe hypotheek en kosten samen als Verhuizing. De lijn is de totale groei. Lichter: (deels) geschat.` : '';
+  const e = sum('eig'), a = sum('afl'), g = sum('gift'), h = sum('huis'), iv = sum('inv'), v = sum('verh'), T = e + a + g + h + iv + v;
+  const pc = () => ''; // geen percentages: met een post onder de as tellen ze niet netjes op tot 100
+  $('#bronNote').innerHTML = done.length ? `<b>${done[0]}–${done[done.length - 1]}:</b> het netto vermogen groeide met ${eur(T)}: ${eur(e)} spaarvermogen${pc(e)}, ${eur(a)} gewone aflossing${pc(a)}, ${eur(h)} WOZ-stijging${pc(h)}, −${eur(Math.abs(iv))} geïnvesteerd in het huis${g ? `, ${eur(g)} aan giften${pc(g)}` : ''}${v ? `, ${v >= 0 ? '' : '−'}${eur(Math.abs(v))} door de verhuizing (huis, nieuwe hypotheek en kosten samen)` : ''}.
+    <br>Spaarvermogen: wat jullie van het inkomen opzij zetten, ook als het naar een extra aflossing of verbouwing ging (dezelfde getallen als de lijn bij Waar naartoe). Gewone aflossing: de maandelijkse aflossing op de hypotheek. WOZ-stijging: zoals de gemeente de waarde schat, los van wat jullie aan het huis deden. Investeringen in huis staan onder de as: dat geld zit in het spaarvermogen, maar komt niet één op één terug in de WOZ. In een verhuisjaar (hypotheek flink omhoog) staan huis, nieuwe hypotheek en kosten samen als Verhuizing. De lijn is de totale groei. Lichter: (deels) geschat.` : '';
 }
 function renderVerm() {
   const V = DATA.verm;
@@ -4483,7 +4486,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-01 23:05';
+const APP_VERSION = '2026-12-02 16:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
