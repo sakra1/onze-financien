@@ -778,6 +778,11 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls" id="w3Chips"></div>
       <div class="chart" id="w3Chart"></div>
       <div class="note">Hypotheekrente + aflossing als deel van het bruto inkomen samen; premies voor de spaarpolis los. <span id="halfNote"></span></div>
+      <h3>Woonlasten vergeleken met Nederland</h3>
+      <div class="rows" id="wnRows"></div>
+      <div class="legend"><span style="--c:var(--ink-3)">Nederland, eigenaren (mediaan)</span><span style="--c:var(--s4)">Jullie nu</span></div>
+      <div class="chart" id="wnChart"></div>
+      <div class="note" id="wnNote"></div>
     </div>
 
 
@@ -3625,6 +3630,42 @@ function renderFte() {
   lineChart($('#fteChartT'), [{ name: 'Samen', color: '--s3', points: steps(fs.map((v, i) => v + fe[i]), 0) }], { ...base, label: 'aanstellingen samen', yMaxFix: 2 });
 }
 
+// CBS-woonlasten van eigenaren (mediaan, Nederland), als het ophalen niet lukt; 2024 voorlopig
+const WOON_NL_FALLBACK = { 2015: { wl: 783, wq: 22.1 }, 2016: { wl: 777, wq: 21.4 }, 2017: { wl: 755, wq: 20.6 }, 2018: { wl: 758, wq: 20.4 }, 2019: { wl: 771, wq: 19.9 },
+  2020: { wl: 752, wq: 18.7 }, 2021: { wl: 763, wq: 18.3 }, 2022: { wl: 750, wq: 17.1 }, 2023: { wl: 822, wq: 17.4 }, 2024: { wl: 820, wq: 16.3, voorl: true } };
+// jullie woonlasten nu volgens de CBS-definitie: groep Wonen (hypotheek met aflossing, onderhoud, heffingen, energie, water)
+// plus de opstalverzekering, zonder lidmaatschappen, min het belastingvoordeel van de eigen woning; gedeeld door het netto inkomen
+function woonCBS() {
+  if (!DATA || !DATA.inuit) return null;
+  const now = nowMonth(), act = DATA.inuit.uit.filter(p => postOn(p, now)), pm = p => p.amount * PER[p.per];
+  const won = act.filter(p => /^wonen$/i.test(p.group || '')); if (!won.length) return null;
+  const isLid = p => /vereniging eigen huis|lidmaatschap|contributie/i.test(p.label);
+  const opst = act.filter(p => !/^wonen$/i.test(p.group || '') && /opstal/i.test(p.label));
+  let wl = won.filter(p => !isLid(p)).reduce((a, p) => a + pm(p), 0) + opst.reduce((a, p) => a + pm(p), 0);
+  let voordeel = 0;
+  try { const r = (DATA.vermRaw || []).find(x => x.year === THIS_YEAR), V = (DATA.verm || []).find(x => x.year === THIS_YEAR);
+    if (TAX && DATA.bn && DATA.bn.P && r && V) voordeel = Math.max(0, -ewTax(r.rente || 0, (V.woz || 0) * TAX.ewf, THIS_YEAR)) / 12; } catch (e) { }
+  wl -= voordeel;
+  const T = inuitTotals();
+  // netto inkomen zonder de belastingteruggaaf (CBS rekent geen teruggaaf voor de eigen woning mee)
+  const terug = (UI.inuitEdits && UI.inuitEdits.inn || []).filter(i => /belasting/i.test(i.label)).reduce((a, i) => a + (i.amount || 0) * (PER[i.per] || 0), 0);
+  const ink = T.in - terug;
+  return { wl, wq: ink > 0 ? wl / ink * 100 : null, ink, voordeel, opst: opst.length > 0 };
+}
+function renderWoonNL() {
+  const NL = (LIVE && LIVE.woonNL) || WOON_NL_FALLBACK, ys = Object.keys(NL).map(Number).sort((a, b) => a - b), last = ys[ys.length - 1];
+  const W = woonCBS();
+  if (!W) { $('#wnRows').innerHTML = ''; $('#wnChart').innerHTML = ''; $('#wnNote').textContent = 'Voor deze vergelijking moet in in_uit een groep WONEN staan.'; return; }
+  const n = NL[last];
+  $('#wnRows').innerHTML = `<div class="r"><span></span><span class="muted tiny">jullie nu · NL ${last}</span></div>
+    <div class="r"><span>Woonlasten per maand</span><b>${eur(W.wl)} · ${eur(n.wl)}</b></div>
+    <div class="r"><span>Woonquote (van netto inkomen)</span><b>${W.wq != null ? PCT1.format(W.wq / 100) : '–'} · ${PCT1.format(n.wq / 100)}</b></div>`;
+  lineChart($('#wnChart'), [
+    { name: 'Nederland, eigenaren (mediaan)', color: '--ink-3', points: ys.map(y => ({ x: y, y: NL[y].wq, prog: !!NL[y].voorl })) },
+    { name: 'Jullie', color: '--s4', points: W.wq != null ? [{ x: THIS_YEAR, y: W.wq }] : [] }
+  ], { label: 'woonquote vergeleken met Nederland', xFmt: String, yZero: true, yFmt: v => PCT1.format(v / 100), tipFmt: v => PCT1.format(v / 100), height: 150, xDomain: [ys[0], THIS_YEAR] });
+  $('#wnNote').textContent = `Volgens de CBS-definitie: hypotheek (rente en aflossing), onderhoud, gemeentelijke en waterschapsheffingen, energie en water${W.opst ? ', opstalverzekering' : ''}, min het belastingvoordeel van de eigen woning${W.voordeel > 0.5 ? ` (${eur(W.voordeel)} per maand)` : ' (bij jullie nihil)'}; gedeeld door het netto inkomen (${eur(W.ink)} per maand, zonder belastingteruggaaf). Jullie: de groep Wonen uit in_uit, zonder lidmaatschappen. Nederland: de mediaan van alle eigenaren (CBS, ${last}${n.voorl ? ', voorlopig' : ''}); jullie onderhoud is een reservering, het CBS meet wat mensen echt uitgeven. Jullie woonquote is alleen voor nu uit te rekenen: van eerdere jaren staan de woonkosten niet in de Excel.`;
+}
 function renderWonen() {
   const V = DATA.verm, A = yearAgg();
   const prog = y => y > THIS_YEAR;
@@ -3652,6 +3693,7 @@ function renderWonen() {
     { name: 'Premie spaarpolis', color: '--s2', on: GUI.w3On.p, values: pr }
   ], { stack: true, label: 'woonquote', progCat: y => A[y].prog, fmt: v => PCT1.format(v / 100) });
   chips($('#w3Chips'), [['q', 'Rente + aflossing', '--s4'], ['p', 'Premie spaarpolis', '--s2']], GUI.w3On, renderWonen);
+  renderWoonNL();
 }
 
 function savingsRows() {
@@ -3921,6 +3963,27 @@ const LIVE_SOURCES = {
     return { pct };
   },
   // prijsindex bestaande koopwoningen (CBS/Kadaster): Nederland per maand, provincies per kwartaal
+  // woonlasten en woonquote van eigenaren (CBS Woonbase, tabel 85949NED): mediaan, heel Nederland, alle huishoudens.
+  // Codes van de dimensies en onderwerpen worden opgezocht op naam, zodat de app niet afhangt van interne sleutels.
+  async woon() {
+    const T = '85949NED', get = async path => { const r = await fetch(`${CBS_API}${T}/${path}?$format=json`, { cache: 'no-store' }); if (!r.ok) throw new Error(`${T}: HTTP ${r.status}`); return (await r.json()).value || []; };
+    const props = await get('DataProperties');
+    const grp = props.find(p => p.Type === 'TopicGroup' && /^Mediane/i.test(p.Title));
+    const topic = re => props.find(p => p.Type === 'Topic' && (!grp || p.ParentID === grp.ID) && re.test(p.Title));
+    const tWl = topic(/^Totale woonlasten/i), tWq = topic(/^Woonquote/i);
+    if (!tWl || !tWq) throw new Error('woonlasten: onderwerpen niet gevonden');
+    const filt = [];
+    for (const d of props.filter(p => p.Type === 'Dimension')) {
+      const vals = await get(d.Key), want = /eigenaar|huurder/i.test(d.Title) ? /^Eigenaar$/i : /regio/i.test(d.Title) ? /^Nederland$/i : /^Totaal$/i;
+      const v = vals.find(x => want.test(String(x.Title).trim())); if (!v) throw new Error(`woonlasten: ${d.Title} niet gevonden`);
+      filt.push(`${d.Key} eq '${v.Key}'`);
+    }
+    const rows = await cbsRows(T, `Perioden,${tWl.Key},${tWq.Key}`, filt.join(' and '));
+    const woonNL = {};
+    for (const r of rows) { const y = parseInt(String(r.Perioden), 10), wl = numNL(r[tWl.Key]), wq = numNL(r[tWq.Key]); if (y && wl != null && wq != null) woonNL[y] = { wl, wq, voorl: /\*/.test(String(r.Perioden)) }; }
+    if (!Object.keys(woonNL).length) throw new Error('woonlasten: geen cijfers');
+    return { woonNL };
+  },
   async huis() {
     const rows = async (t, f) => { try { return await cbsRows(t, null, f); } catch (e) { return await cbsRows(t, null, null); } };
     const val = r => numNL(r[Object.keys(r).find(k => /^PrijsindexVerkoopprijzen/.test(k))]);
@@ -3970,7 +4033,7 @@ const LIVE_SOURCES = {
     return { modaal };
   }
 };
-const LIVE_NAMES = { cpi: 'inflatie (CBS)', kk: 'koopkracht (CBS)', pct: 'percentielen (CBS)', modaal: 'modaal (Wikipedia)', wml: 'minimumloon (Wikipedia)', huis: 'huizenprijzen (CBS)' };
+const LIVE_NAMES = { woon: 'woonlasten (CBS)', cpi: 'inflatie (CBS)', kk: 'koopkracht (CBS)', pct: 'percentielen (CBS)', modaal: 'modaal (Wikipedia)', wml: 'minimumloon (Wikipedia)', huis: 'huizenprijzen (CBS)' };
 let LIVE_BUSY = false, LIVE_FAIL = false;
 async function fetchLive() {
   if (LIVE_BUSY) return; LIVE_BUSY = true;
@@ -4486,7 +4549,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-02 16:30';
+const APP_VERSION = '2026-12-03 21:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
