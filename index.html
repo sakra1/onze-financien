@@ -774,13 +774,15 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls" id="w2Chips"></div>
       <div class="chart" id="w2Chart"></div>
       <div class="note">LTV = hypotheek ÷ WOZ. LTI = hypotheek ÷ bruto inkomen samen. PTI = WOZ ÷ bruto inkomen samen. Inkomen = gemiddelde van dit en vorig jaar, omdat hypotheek en WOZ per 1 januari gelden.</div>
-      <h3>Woonquote</h3>
+      <h3>Hypotheeklastquote</h3>
+      <div class="tiny muted" style="margin:-4px 0 6px">rente en aflossing ÷ bruto inkomen, zoals banken en het Nibud rekenen</div>
       <div class="controls" id="w3Chips"></div>
       <div class="chart" id="w3Chart"></div>
       <div class="note">Hypotheekrente + aflossing als deel van het bruto inkomen samen; premies voor de spaarpolis los. <span id="halfNote"></span></div>
-      <h3>Woonlasten vergeleken met Nederland</h3>
-      <div class="rows" id="wnRows"></div>
-      <div class="legend"><span style="--c:var(--ink-3)">Nederland, eigenaren (mediaan)</span><span style="--c:var(--s4)">Jullie nu</span></div>
+      <h3>CBS-woonquote, vergeleken met Nederland</h3>
+      <div class="tiny muted" style="margin:-4px 0 6px">alle woonlasten ÷ netto inkomen, zoals het CBS rekent</div>
+      <div class="tablewrap" id="wnRows"></div>
+      <div class="legend"><span style="--c:var(--ink-3)">CBS-woonquote Nederland, eigenaren (mediaan)</span><span style="--c:var(--s4)">Jullie nu</span></div>
       <div class="chart" id="wnChart"></div>
       <div class="note" id="wnNote"></div>
     </div>
@@ -3657,13 +3659,13 @@ function renderWoonNL() {
   const W = woonCBS();
   if (!W) { $('#wnRows').innerHTML = ''; $('#wnChart').innerHTML = ''; $('#wnNote').textContent = 'Voor deze vergelijking moet in in_uit een groep WONEN staan.'; return; }
   const n = NL[last];
-  $('#wnRows').innerHTML = `<div class="r"><span></span><span class="muted tiny">jullie nu · NL ${last}</span></div>
-    <div class="r"><span>Woonlasten per maand</span><b>${eur(W.wl)} · ${eur(n.wl)}</b></div>
-    <div class="r"><span>Woonquote (van netto inkomen)</span><b>${W.wq != null ? PCT1.format(W.wq / 100) : '–'} · ${PCT1.format(n.wq / 100)}</b></div>`;
+  $('#wnRows').innerHTML = `<table style="width:100%"><thead><tr><th></th><th style="white-space:normal">Jullie<br><span class="tiny muted">${THIS_YEAR}</span></th><th style="white-space:normal">Nederland<br><span class="tiny muted">eigenaren ${last}</span></th></tr></thead><tbody>
+    <tr><td>Woonlasten per maand</td><td>${eur(W.wl)}</td><td>${eur(n.wl)}</td></tr>
+    <tr><td>CBS-woonquote</td><td>${W.wq != null ? PCT1.format(W.wq / 100) : '–'}</td><td>${PCT1.format(n.wq / 100)}</td></tr></tbody></table>`;
   lineChart($('#wnChart'), [
     { name: 'Nederland, eigenaren (mediaan)', color: '--ink-3', points: ys.map(y => ({ x: y, y: NL[y].wq, prog: !!NL[y].voorl })) },
     { name: 'Jullie', color: '--s4', points: W.wq != null ? [{ x: THIS_YEAR, y: W.wq }] : [] }
-  ], { label: 'woonquote vergeleken met Nederland', xFmt: String, yZero: true, yFmt: v => PCT1.format(v / 100), tipFmt: v => PCT1.format(v / 100), height: 150, xDomain: [ys[0], THIS_YEAR] });
+  ], { label: 'CBS-woonquote vergeleken met Nederland', xFmt: String, yZero: true, yFmt: v => PCT1.format(v / 100), tipFmt: v => PCT1.format(v / 100), height: 150, xDomain: [ys[0], THIS_YEAR] });
   $('#wnNote').textContent = `Volgens de CBS-definitie: hypotheek (rente en aflossing), onderhoud, gemeentelijke en waterschapsheffingen, energie en water${W.opst ? ', opstalverzekering' : ''}, min het belastingvoordeel van de eigen woning${W.voordeel > 0.5 ? ` (${eur(W.voordeel)} per maand)` : ' (bij jullie nihil)'}; gedeeld door het netto inkomen (${eur(W.ink)} per maand, zonder belastingteruggaaf). Jullie: de groep Wonen uit in_uit, zonder lidmaatschappen. Nederland: de mediaan van alle eigenaren (CBS, ${last}${n.voorl ? ', voorlopig' : ''}); jullie onderhoud is een reservering, het CBS meet wat mensen echt uitgeven. Jullie woonquote is alleen voor nu uit te rekenen: van eerdere jaren staan de woonkosten niet in de Excel.`;
 }
 function renderWonen() {
@@ -3691,7 +3693,7 @@ function renderWonen() {
   barChart($('#w3Chart'), cats, [
     { name: 'Rente + aflossing', color: '--s4', on: GUI.w3On.q, values: q },
     { name: 'Premie spaarpolis', color: '--s2', on: GUI.w3On.p, values: pr }
-  ], { stack: true, label: 'woonquote', progCat: y => A[y].prog, fmt: v => PCT1.format(v / 100) });
+  ], { stack: true, label: 'hypotheeklastquote', progCat: y => A[y].prog, fmt: v => PCT1.format(v / 100) });
   chips($('#w3Chips'), [['q', 'Rente + aflossing', '--s4'], ['p', 'Premie spaarpolis', '--s2']], GUI.w3On, renderWonen);
   renderWoonNL();
 }
@@ -4549,7 +4551,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-03 21:30';
+const APP_VERSION = '2026-12-03 21:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
