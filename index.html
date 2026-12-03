@@ -774,6 +774,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls" id="w2Chips"></div>
       <div class="chart" id="w2Chart"></div>
       <div class="note">LTV = hypotheek ÷ WOZ. LTI = hypotheek ÷ bruto inkomen samen. PTI = WOZ ÷ bruto inkomen samen. Inkomen = gemiddelde van dit en vorig jaar, omdat hypotheek en WOZ per 1 januari gelden.</div>
+      <div class="note" id="w2NL"></div>
       <h3>Hypotheeklastquote</h3>
       <div class="controls" id="w3Chips"></div>
       <div class="chart" id="w3Chart"></div>
@@ -3568,7 +3569,7 @@ function yearAgg() {
   return by;
 }
 const GUI = { mod: 'keer', modOn: { S: true, E: true, T: true, M: true }, opWho: 'S', opUnit: 'eur', fteOn: { S: true, E: true, T: true },
-  w1On: { woz: true, hyp: true, ow: true }, w2On: { ltv: true, lti: true, pti: true }, w3On: { q: true, p: true }, baseOn: { n: true, b: true, t: true }, baseReal: false, infl: { r: 0.015 } };
+  w1On: { woz: true, hyp: true, ow: true }, w2On: { ltv: true, lti: true, pti: true, ptinl: true }, w3On: { q: true, p: true }, baseOn: { n: true, b: true, t: true }, baseReal: false, infl: { r: 0.015 } };
 
 function renderModaal() {
   const A = yearAgg();
@@ -3633,6 +3634,16 @@ function renderFte() {
 // CBS-woonlasten van eigenaren (mediaan, Nederland), als het ophalen niet lukt; 2024 voorlopig
 const WOON_NL_FALLBACK = { 2015: { wl: 783, wq: 22.1 }, 2016: { wl: 777, wq: 21.4 }, 2017: { wl: 755, wq: 20.6 }, 2018: { wl: 758, wq: 20.4 }, 2019: { wl: 771, wq: 19.9 },
   2020: { wl: 752, wq: 18.7 }, 2021: { wl: 763, wq: 18.3 }, 2022: { wl: 750, wq: 17.1 }, 2023: { wl: 822, wq: 17.4 }, 2024: { wl: 820, wq: 16.3, voorl: true } };
+// PTI Nederland: gemiddelde verkoopprijs bestaande koopwoningen (CBS 83625NED) ÷ mediaan bruto inkomen van particuliere
+// huishoudens (CBS 84493NED); als het ophalen niet lukt. Inkomen 2024 en prijs 2025 voorlopig.
+const PTI_NL_FALLBACK = { prijs: { 2011: 240059, 2012: 226661, 2013: 213353, 2014: 222218, 2015: 230194, 2016: 243837, 2017: 263295, 2018: 287267, 2019: 307978, 2020: 334488, 2021: 386714, 2022: 428591, 2023: 416153, 2024: 450985, 2025: 479527 },
+  ink: { 2011: 48400, 2012: 48400, 2013: 48600, 2014: 49300, 2015: 49200, 2016: 50300, 2017: 51800, 2018: 53400, 2019: 55600, 2020: 57300, 2021: 59100, 2022: 62700, 2023: 66900, 2024: 70900 } };
+// per 1 januari van jaar y: prijzen en inkomen van het jaar ervoor (zo sluit het aan op de WOZ, die ook een jaar terugkijkt)
+function ptiNL() {
+  const L = (LIVE && LIVE.ptiNL) || PTI_NL_FALLBACK, out = {};
+  for (const y of Object.keys(L.prijs).map(Number)) if (L.ink[y]) out[y + 1] = { v: L.prijs[y] / L.ink[y], y };
+  return out;
+}
 // jullie woonlasten nu volgens de CBS-definitie: groep Wonen (hypotheek met aflossing, onderhoud, heffingen, energie, water)
 // plus de opstalverzekering, zonder lidmaatschappen, min het belastingvoordeel van de eigen woning; gedeeld door het netto inkomen
 function woonCBS() {
@@ -3677,9 +3688,14 @@ function renderWonen() {
   const gAvg = y => (A[y] && A[y].ok && A[y - 1] && A[y - 1].ok) ? (A[y].tb + A[y - 1].tb) / 2 : null;
   const rows = V.filter(r => gAvg(r.year));
   const d2 = [['ltv', 'LTV', '--s1', r => r.hyp / r.woz], ['lti', 'LTI', '--s3', r => r.hyp / gAvg(r.year)], ['pti', 'PTI', '--s2', r => r.woz / gAvg(r.year)]];
-  lineChart($('#w2Chart'), d2.map(([k, name, color, f]) => ({ name, color, points: GUI.w2On[k] ? rows.map(r => ({ x: r.year, y: f(r), prog: prog(r.year) || A[r.year].prog })) : [] })),
+  const PN = ptiNL(), y0 = rows.length ? rows[0].year : 0, y1 = rows.length ? rows[rows.length - 1].year : 0;
+  const nlPts = Object.keys(PN).map(Number).filter(y => y >= y0 && y <= y1).sort((a, b) => a - b).map(y => ({ x: y, y: PN[y].v }));
+  lineChart($('#w2Chart'), d2.map(([k, name, color, f]) => ({ name, color, points: GUI.w2On[k] ? rows.map(r => ({ x: r.year, y: f(r), prog: prog(r.year) || A[r.year].prog })) : [] }))
+    .concat([{ name: 'PTI Nederland', color: '--ink-3', dashedAll: true, points: GUI.w2On.ptinl ? nlPts : [] }]),
     { label: 'woonratio’s', xFmt: String, tipTitle: v => `1 jan ${v}`, yFmt: v => NUM2.format(v), tipFmt: v => NUM2.format(Math.round(v * 100) / 100) });
-  chips($('#w2Chips'), d2.map(([k, n, c]) => [k, n, c]), GUI.w2On, renderWonen);
+  chips($('#w2Chips'), d2.map(([k, n, c]) => [k, n, c]).concat([['ptinl', 'PTI Nederland', '--ink-3', true]]), GUI.w2On, renderWonen);
+  const nlLast = Object.keys(PN).map(Number).sort((a, b) => b - a)[0];
+  $('#w2NL').textContent = nlLast ? `PTI Nederland (stippellijn) = gemiddelde verkoopprijs van bestaande koopwoningen ÷ mediaan bruto inkomen van alle huishoudens, steeds van het jaar ervoor (CBS; laatste: ${PN[nlLast].y}, ${NUM2.format(Math.round(PN[nlLast].v * 100) / 100)}). Dat inkomen is van alle huishoudens, ook alleenstaanden en gepensioneerden, en dus lager dan van tweeverdieners: vergelijk vooral het verloop, niet de hoogte.` : '';
 
   const R = (DATA.vermRaw || []).filter(r => A[r.year] && A[r.year].ok && (r.rente != null || r.aflossing != null));
   const q = {}, pr = {};
@@ -3984,6 +4000,27 @@ const LIVE_SOURCES = {
     if (!Object.keys(woonNL).length) throw new Error('woonlasten: geen cijfers');
     return { woonNL };
   },
+  // PTI Nederland: gemiddelde verkoopprijs (83625NED, Nederland) en mediaan bruto huishoudinkomen (84493NED); codes op naam
+  async ptiNL() {
+    const meta = async (t, p) => { const r = await fetch(`${CBS_API}${t}/${p}?$format=json`, { cache: 'no-store' }); if (!r.ok) throw new Error(`${t}: HTTP ${r.status}`); return (await r.json()).value || []; };
+    const yr = r => { const m = String(r.Perioden).match(/^(\d{4})JJ/); return m ? +m[1] : null; };
+    const regio = (await meta('83625NED', 'RegioS')).find(x => /^Nederland$/i.test(String(x.Title).trim()));
+    if (!regio) throw new Error('verkoopprijzen: Nederland niet gevonden');
+    const pTopic = (await meta('83625NED', 'DataProperties')).find(p => p.Type === 'Topic' && /^Gemiddelde verkoopprijs/i.test(p.Title));
+    const iProps = await meta('84493NED', 'DataProperties'), iTopic = iProps.find(p => p.Type === 'Topic' && /^Mediaan inkomen/i.test(p.Title));
+    const bron = (await meta('84493NED', 'Inkomensbestanddelen')).find(x => /BRUTO-INKOMEN/i.test(x.Title));
+    const hh = (await meta('84493NED', 'KenmerkenVanHuishoudens')).find(x => /^Particuliere huishoudens$/i.test(String(x.Title).trim()));
+    if (!pTopic || !iTopic || !bron || !hh) throw new Error('PTI Nederland: onderwerpen niet gevonden');
+    const [pr, ink] = await Promise.all([
+      cbsRows('83625NED', `Perioden,${pTopic.Key}`, `RegioS eq '${regio.Key}'`),
+      cbsRows('84493NED', `Perioden,${iTopic.Key}`, `Inkomensbestanddelen eq '${bron.Key}' and KenmerkenVanHuishoudens eq '${hh.Key}'`)
+    ]);
+    const out = { prijs: {}, ink: {} };
+    for (const r of pr) { const y = yr(r), v = numNL(r[pTopic.Key]); if (y && v) out.prijs[y] = v; }
+    for (const r of ink) { const y = yr(r), v = numNL(r[iTopic.Key]); if (y && v) out.ink[y] = v * 1000; }
+    if (!Object.keys(out.prijs).length || !Object.keys(out.ink).length) throw new Error('PTI Nederland: geen cijfers');
+    return { ptiNL: out };
+  },
   async huis() {
     const rows = async (t, f) => { try { return await cbsRows(t, null, f); } catch (e) { return await cbsRows(t, null, null); } };
     const val = r => numNL(r[Object.keys(r).find(k => /^PrijsindexVerkoopprijzen/.test(k))]);
@@ -4033,7 +4070,7 @@ const LIVE_SOURCES = {
     return { modaal };
   }
 };
-const LIVE_NAMES = { woon: 'woonlasten (CBS)', cpi: 'inflatie (CBS)', kk: 'koopkracht (CBS)', pct: 'percentielen (CBS)', modaal: 'modaal (Wikipedia)', wml: 'minimumloon (Wikipedia)', huis: 'huizenprijzen (CBS)' };
+const LIVE_NAMES = { woon: 'woonlasten (CBS)', ptiNL: 'PTI Nederland (CBS)', cpi: 'inflatie (CBS)', kk: 'koopkracht (CBS)', pct: 'percentielen (CBS)', modaal: 'modaal (Wikipedia)', wml: 'minimumloon (Wikipedia)', huis: 'huizenprijzen (CBS)' };
 let LIVE_BUSY = false, LIVE_FAIL = false;
 async function fetchLive() {
   if (LIVE_BUSY) return; LIVE_BUSY = true;
@@ -4549,7 +4586,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-03 21:50';
+const APP_VERSION = '2026-12-03 22:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
