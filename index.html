@@ -4549,7 +4549,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-03 22:30';
+const APP_VERSION = '2026-12-03 22:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4623,7 +4623,7 @@ lockStatus();
 async function checkUpdate(manual) {
   try {
     const t = await (await fetch('./?check=' + Date.now(), { cache: 'no-store' })).text();
-    const m = t.match(/const APP_VERSION = '2026-12-03 22:30']+)'/);
+    const m = t.match(/const APP_VERSION = '([^']+)'/);
     if (!m) { if (manual) $('#updMsg').textContent = 'Kon de versie op GitHub niet lezen.'; return; }
     if (m[1] !== APP_VERSION) {
       // voorkom een herlaadlus als GitHub nog even de oude versie uitlevert
