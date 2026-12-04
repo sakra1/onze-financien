@@ -556,7 +556,7 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="sub active" data-subview="ov-ink">
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-inkomen">Inkomen</button>
-      <button type="button" class="chip" data-jump="sec-modaal">Modaal</button>
+      <button type="button" class="chip" data-jump="sec-modaal">Nederland</button>
       <button type="button" class="chip" data-jump="sec-koopkracht">Koopkracht</button>
     </div>
     <div class="card" id="sec-inkomen">
@@ -4648,7 +4648,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 17:00';
+const APP_VERSION = '2026-12-04 17:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
