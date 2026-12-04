@@ -4662,7 +4662,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 20:35';
+const APP_VERSION = '2026-12-04 20:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4750,6 +4750,13 @@ async function checkUpdate(manual) {
 }
 $('#updBtn').addEventListener('click', () => { $('#updMsg').textContent = 'Bezig met zoeken…'; checkUpdate(true); });
 if (location.protocol === 'https:') checkUpdate(false);
+// ook bij terugkomen in de app (iOS houdt de app vaak in het geheugen, dan start hij niet opnieuw): hooguit eens per 2 minuten.
+// Gebeurt op het moment van terugkomen, dus voordat je iets aan het doen bent.
+let UPD_LAST = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || location.protocol !== 'https:' || Date.now() - UPD_LAST < 120e3) return;
+  UPD_LAST = Date.now(); checkUpdate(false);
+});
 
 /* ================= Dropbox: de Excel zelf ophalen ================= */
 // Inloggen met PKCE zonder terugkeeradres: Dropbox toont een code die je hier plakt (werkt ook in de app op het beginscherm,
