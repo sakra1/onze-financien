@@ -429,26 +429,35 @@ section.swiping .pinned-row { visibility: hidden; }
 <main>
   <div class="banner panel" id="dataPanel">
     <div class="dp-head"><strong>Gegevens</strong><span class="tiny muted">alleen op dit toestel gelezen</span></div>
-    <div class="dp-row"><div><b>Financieel overzicht</b> <span class="small" id="stMain"></span></div><label class="btn primary sm" for="fileMain">Kiezen</label></div>
-    <div class="dp-row"><div><b>Dropbox</b> <span class="small" id="stDbx"></span></div><button class="btn sm" type="button" id="dbxSyncBtn">Ophalen</button></div>
-    <details class="dp-more" id="dpDbx"><summary>Dropbox koppelen</summary><div class="small">
-      <p style="margin:6px 0">Dan haalt de app de Excel zelf bij Dropbox op, steeds als je hem opent: kiezen is niet meer nodig. De app krijgt alleen <b>leesrecht</b> op één eigen map (Dropbox/Apps/…), niet op de rest van je Dropbox. De sleutel staat alleen op dit toestel.</p>
-      <p style="margin:6px 0">Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten <b>files.metadata.read</b> en <b>files.content.read</b>, en plak hier de App key. Tik op Inloggen, sta toegang toe, en plak de code die Dropbox dan laat zien.</p>
-      <div class="dp-row"><input type="text" id="dbxKey" placeholder="App key" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="dbxLogin">Inloggen</button></div>
-      <div class="dp-row"><input type="text" id="dbxCode" placeholder="Code van Dropbox" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn primary sm" type="button" id="dbxLink">Koppel</button></div>
-      <div class="dp-row"><div class="small muted" id="dbxMsg"></div><button class="btn sm" type="button" id="dbxUnlink">Ontkoppel</button></div>
-    </div></details>
+    <div class="dp-row" id="rowDbx"><div><b>Financieel overzicht</b> <span class="small" id="stDbx"></span></div><button class="btn sm" type="button" id="dbxSyncBtn">Ophalen</button></div>
+    <div class="dp-row" id="rowMain"><div><b>Financieel overzicht</b> <span class="small" id="stMain"></span></div><label class="btn primary sm" for="fileMain">Kiezen</label></div>
     <div class="dp-row"><div><b>CBS en Wikipedia</b> <span class="small" id="stLive"></span></div><button class="btn sm" type="button" id="liveBtn">Ververs</button></div>
-    <label class="small dp-chk"><input type="checkbox" id="rememberChk"> Onthoud op dit toestel</label>
-    <div class="dp-row"><div><b>Face ID</b> <span class="small" id="stLock"></span></div><button class="btn sm" type="button" id="lockBtn">Aanzetten</button></div>
-    <div class="dp-row"><div><b>Samenvatting delen</b> <span class="small" id="stShare"></span></div><button class="btn sm" type="button" id="shareBtn">Bijwerken</button></div>
-    <details class="dp-more" id="dpShare"><summary>Samenvatting instellen</summary><div class="small">
-      <p style="margin:6px 0">Een eenvoudige pagina met de belangrijkste cijfers, voor wie de hele app te uitgebreid vindt. De app zet de samenvatting <b>versleuteld</b> bij de app op GitHub, elke keer dat je een nieuwe Excel inleest (of met Bijwerken). Alleen wie de link heeft, kan hem lezen: de sleutel zit in de link en staat nergens online.</p>
-      <p style="margin:6px 0">Eenmalig: maak op github.com een toegangssleutel (fine-grained token) die alleen <b>Contents: read and write</b> mag op de repository onze-financien-data, en plak hem hier. Hij wordt alleen op dit toestel bewaard.</p>
-      <div class="dp-row"><input type="password" id="ghTok" placeholder="GitHub-toegangssleutel" autocomplete="off" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="ghTokSave">Bewaar</button></div>
-      <div class="dp-row"><div class="small muted">Link voor de samenvatting</div><button class="btn sm" type="button" id="shareLinkBtn">Link delen</button></div>
-    </div></details>
-    <details class="dp-more"><summary>Hoe deze app werkt (afhankelijkheden)</summary><div class="small" style="line-height:1.45">
+    <div class="dp-row"><div><b>Samenvatting Ellen</b> <span class="small" id="stShare"></span></div><button class="btn sm" type="button" id="shareBtn">Bijwerken</button></div>
+    <div class="small" id="loadMsg" role="status"></div>
+    <div class="small" id="stWarn"></div>
+    <div class="dp-row"><div class="small">App-versie <span id="appVer"></span> <span class="muted" id="updMsg"></span></div><button class="btn sm" type="button" id="updBtn">Zoek update</button></div>
+    <details class="dp-more" id="dpEst"><summary>Werkelijk en geschat</summary><div class="small" id="stEst"></div></details>
+    <details class="dp-more" id="dpSet"><summary>Instellingen</summary>
+      <div class="dp-row" id="rowPick"><div class="small muted">Excel zelf kiezen (reserve als Dropbox niet werkt)</div><label class="btn sm" for="fileMain">Kiezen</label></div>
+      <details class="dp-more" id="dpDbx"><summary>Dropbox koppelen</summary><div class="small">
+        <p style="margin:6px 0">Dan haalt de app de Excel zelf bij Dropbox op, steeds als je hem opent: kiezen is niet meer nodig. De app krijgt alleen <b>leesrecht</b> op één eigen map (Dropbox/Apps/…), niet op de rest van je Dropbox. De sleutel staat alleen op dit toestel.</p>
+        <p style="margin:6px 0">Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten <b>files.metadata.read</b> en <b>files.content.read</b>, en plak hier de App key. Tik op Inloggen, sta toegang toe, en plak de code die Dropbox dan laat zien.</p>
+        <div class="dp-row"><input type="text" id="dbxKey" placeholder="App key" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="dbxLogin">Inloggen</button></div>
+        <div class="dp-row"><input type="text" id="dbxCode" placeholder="Code van Dropbox" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn primary sm" type="button" id="dbxLink">Koppel</button></div>
+        <div class="dp-row"><div class="small muted" id="dbxMsg"></div><button class="btn sm" type="button" id="dbxUnlink">Ontkoppel</button></div>
+      </div></details>
+      <details class="dp-more" id="dpShare"><summary>Samenvatting instellen</summary><div class="small">
+        <p style="margin:6px 0">Een eenvoudige pagina met de belangrijkste cijfers, voor wie de hele app te uitgebreid vindt. De app zet de samenvatting <b>versleuteld</b> bij de app op GitHub, elke keer dat je een nieuwe Excel inleest (of met Bijwerken). Alleen wie de link heeft, kan hem lezen: de sleutel zit in de link en staat nergens online.</p>
+        <p style="margin:6px 0">Eenmalig: maak op github.com een toegangssleutel (fine-grained token) die alleen <b>Contents: read and write</b> mag op de repository onze-financien-data, en plak hem hier. Hij wordt alleen op dit toestel bewaard.</p>
+        <div class="dp-row"><input type="password" id="ghTok" placeholder="GitHub-toegangssleutel" autocomplete="off" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="ghTokSave">Bewaar</button></div>
+        <div class="dp-row"><div class="small muted">Link voor de samenvatting</div><button class="btn sm" type="button" id="shareLinkBtn">Link delen</button></div>
+      </div></details>
+      <div class="dp-row"><div><b>Face ID</b> <span class="small" id="stLock"></span></div><button class="btn sm" type="button" id="lockBtn">Aanzetten</button></div>
+      <label class="small dp-chk"><input type="checkbox" id="rememberChk"> Onthoud op dit toestel</label>
+        <div class="dp-row"><div><b>Externe data</b> <span class="tiny muted">niet nodig; alleen reserve als CBS of Wikipedia niet bereikbaar is</span><div class="small" id="stExt"></div></div><label class="btn sm" for="fileExt">Kiezen</label></div>
+        <div class="dp-row"><div class="small muted">Wis de gegevens van dit toestel</div><button class="btn sm" type="button" id="forgetBtn">Vergeet</button></div>
+    </details>
+    <details class="dp-more"><summary>Hoe deze app werkt</summary><div class="small" style="line-height:1.45">
       <p style="margin:6px 0"><b>Jullie gegevens</b> staan alleen op dit toestel (met "Onthoud op dit toestel"), nooit online. De Excel zelf staat in Dropbox. Met de Dropbox-koppeling haalt de app hem daar zelf op (alleen lezen, alleen de map Apps/…, met een sleutel op dit toestel); zonder koppeling leest de app een kopie die je hier kiest.</p>
       <p style="margin:6px 0"><b>De app</b> is één pagina op GitHub Pages (repository <i>sakra1/onze-financien</i>), zonder gegevens erin. Nieuwe versies komen via Zoek update.</p>
       <p style="margin:6px 0"><b>Excel lezen</b> gebeurt met de bibliotheek SheetJS, geladen van cdnjs (Cloudflare) met een controlecode: is het bestand daar ooit veranderd, dan weigert de browser het. Zonder verbinding met cdnjs kun je geen nieuwe Excel inlezen; bewaarde gegevens werken wel.</p>
@@ -456,14 +465,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <p style="margin:6px 0"><b>Samenvatting</b> voor Ellen: versleuteld in de repository <i>sakra1/onze-financien-data</i>, geplaatst met de GitHub-toegangssleutel op dit toestel (alleen schrijfrecht op die repository). De sleutel om te lezen zit alleen in haar link en op dit toestel; wis je de app-gegevens, dan heeft ze een nieuwe link nodig. Haar pagina: samenvatting.html.</p>
       <p style="margin:6px 0"><b>Geen</b> accounts, cookies, statistieken of andere diensten (zoals Firebase).</p>
     </div></details>
-    <div class="dp-row"><div class="small">App-versie <span id="appVer"></span> <span class="muted" id="updMsg"></span></div><button class="btn sm" type="button" id="updBtn">Zoek update</button></div>
-    <div class="small" id="loadMsg" role="status"></div>
-    <div class="small" id="stWarn"></div>
-    <details class="dp-more" id="dpEst"><summary>Werkelijk en geschat</summary><div class="small" id="stEst"></div></details>
-    <details class="dp-more"><summary>Meer</summary>
-      <div class="dp-row"><div><b>Externe data</b> <span class="tiny muted">niet nodig; alleen reserve als CBS of Wikipedia niet bereikbaar is</span><div class="small" id="stExt"></div></div><label class="btn sm" for="fileExt">Kiezen</label></div>
-      <div class="dp-row"><div class="small muted">Wis de gegevens van dit toestel</div><button class="btn sm" type="button" id="forgetBtn">Vergeet</button></div>
-    </details>
     <input type="file" id="fileMain" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
     <input type="file" id="fileExt" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
   </div>
@@ -4365,7 +4366,7 @@ function shareStatus(msg) {
 async function shareNow(auto) {
   if (auto && !lsGet('of-gh-token')) return;
   shareStatus('bezig…');
-  try { await uploadShare(); shareStatus(); } catch (e) { shareStatus('niet gelukt: ' + (e && e.message || e)); if (!auto) $('#dpShare').open = true; }
+  try { await uploadShare(); shareStatus(); } catch (e) { shareStatus('niet gelukt: ' + (e && e.message || e)); if (!auto) { $('#dpSet').open = true; $('#dpShare').open = true; } }
 }
 $('#shareBtn').addEventListener('click', () => shareNow(false));
 $('#ghTokSave').addEventListener('click', () => { const v = $('#ghTok').value.trim(); if (v) lsSet('of-gh-token', v); else try { localStorage.removeItem('of-gh-token'); } catch (e) { } $('#ghTok').value = ''; shareStatus(); if (v) shareNow(false); });
@@ -4661,7 +4662,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 20:20';
+const APP_VERSION = '2026-12-04 20:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4761,7 +4762,8 @@ function dbxStatus(txt) {
   const linked = !!lsGet(DBX_K.ref);
   let info = null; try { info = JSON.parse(lsGet(DBX_K.info) || 'null'); } catch (e) { }
   $('#stDbx').innerHTML = !linked ? '<span class="muted">niet gekoppeld</span>' : esc(txt || (info ? `<✓> gecontroleerd ${tHM(info.at)}${info.file ? ` · ${info.file} van ${tHM(info.mod)}` : ''}` : 'gekoppeld')).replace('&lt;✓&gt;', '<span class="pos">✓</span>');
-  $('#dbxSyncBtn').hidden = !linked; $('#dbxUnlink').hidden = !linked;
+  const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+  show('#rowDbx', linked); show('#rowMain', !linked); show('#rowPick', linked); show('#dbxUnlink', linked);
   if (lsGet(DBX_K.key) && !$('#dbxKey').value) $('#dbxKey').value = lsGet(DBX_K.key);
 }
 async function dbxToken(force) {
