@@ -547,7 +547,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <button type="button" class="chip" data-jump="sec-modaal">Modaal</button>
       <button type="button" class="chip" data-jump="sec-koopkracht">Koopkracht</button>
     </div>
-    <div class="tiny" style="padding:0 2px">Tik op een grafiek of schuif er met je vinger over om per jaar de bedragen te zien. Tik ernaast om ze weer te verbergen.</div>
     <div class="card" id="sec-inkomen">
       <div class="card-head"><h2>Inkomen per jaar</h2><span class="tiny">licht = (deels) prognose</span></div>
       <div class="controls">
@@ -605,7 +604,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <button type="button" class="chip" data-jump="sec-cao">Cao en inflatie</button>
     </div>
     <div class="tiny" style="padding:0 2px">Alle lonen op dit tabblad zijn bruto: vóór belasting en premies. Wat jullie netto overhouden staat onder Inkomen.</div>
-    <div class="tiny" style="padding:0 2px">Tik op een grafiek of schuif er met je vinger over om per jaar de bedragen te zien. Tik ernaast om ze weer te verbergen.</div>
     <div class="banner" id="caoBanner" style="display:none">
       <strong>Cao-gegevens ontbreken</strong>
       <div class="small muted">Er is geen tabblad <b>cao_NU</b> met cao-afspraken gevonden. Zet het in financieel_overzicht.xlsx. Zonder cao-afspraken zijn alleen de inflatiegrafieken te zien.</div>
@@ -721,7 +719,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <button type="button" class="chip" data-jump="wa">Toekomst</button>
     </div>
     <div class="sub active" data-subview="ov-verm">
-    <div class="tiny" style="padding:0 2px">Tik op een grafiek of schuif er met je vinger over om per jaar de bedragen te zien. Tik ernaast om ze weer te verbergen.</div>
     <div class="card" id="sec-vermogen">
       <div class="card-head"><h2>Netto vermogen</h2><span class="tiny">per 1 januari · licht = prognose</span></div>
       <div class="bars" id="vermNow"></div>
@@ -4590,7 +4587,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 15:00';
+const APP_VERSION = '2026-12-04 15:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
