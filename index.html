@@ -50,6 +50,10 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
+/* iOS (app op het beginscherm): is de pagina korter dan het scherm, dan zet iOS de vaste tabbalk onderin te hoog.
+   Daarom is de pagina altijd minstens schermhoog (1 punt extra): de tabbalk staat overal even laag, en een korte pagina
+   scrolt hooguit 1 punt, wat je niet merkt (overscroll staat uit). */
+body { min-height: calc(100vh + 1px); min-height: calc(100lvh + 1px); }
 /* de iPhone kleurt de rand achter de statusbalk naar de achtergrond van de pagina: die wordt de kleur van de titelbalk */
 html { background: var(--accent); }
 body {
@@ -4641,7 +4645,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 16:30';
+const APP_VERSION = '2026-12-04 16:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
