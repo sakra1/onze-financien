@@ -256,6 +256,10 @@ details.gbar .items { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2
 .chip[aria-pressed="false"] { color: var(--ink-3); }
 .controls.jump { flex-wrap: nowrap; gap: 6px; }
 .controls.jump .chip { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 5px 8px; }
+.controls.jump .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); font-weight: 600; }
+.controls.jump .chip[aria-pressed="false"] { color: var(--ink-2); }
+.controls.jump.pinned-row { left: 0 !important; right: 0; width: auto !important; max-width: 720px; margin: 0 auto !important; padding: 8px 16px; background: var(--bg); }
+.sec-off { display: none !important; }
 .chip[aria-pressed="false"] i { background: var(--line); }
 
 .chart { position: relative; width: 100%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -3470,6 +3474,7 @@ function renderKoopkracht() {
   const hasCao = !!caoEvents();
   $('#caoBanner').style.display = hasCao ? 'none' : '';
   $$('.cao-only').forEach(c => c.style.display = hasCao ? '' : 'none');
+  $$('.controls.jump').forEach(r => applySecs(r, false));
   const pS = hasCao ? caoNorm(caoPath('S', true)) : null, pE = hasCao ? caoNorm(caoPath('E', true)) : null; // altijd incl. EJU-verhogingen
   if (hasCao) {
     const nE = (CAO_FILE ? CAO_FILE.events : []).filter(e => e.type === 'eju_percent').length;
@@ -3827,7 +3832,34 @@ $$('[data-cmp]').forEach(b => b.addEventListener('click', () => { GUI.cmp = b.da
 function renderGrafiekenExtra() { renderModaal(); renderOpbouw(); renderFte(); renderWonen(); renderSparen(); }
 $$('[data-mod]').forEach(b => b.addEventListener('click', () => { GUI.mod = b.dataset.mod; setPressed('[data-mod]', 'data-mod', GUI.mod); renderModaal(); }));
 $$('[data-op-unit]').forEach(b => b.addEventListener('click', () => { GUI.opUnit = b.dataset.opUnit; setPressed('[data-op-unit]', 'data-op-unit', GUI.opUnit); renderOpbouw(); }));
-$$('[data-jump]').forEach(b => b.addEventListener('click', () => { const t = document.getElementById(b.dataset.jump); if (t) { const h = (document.querySelector('header.top') || {}).offsetHeight || 64; window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - h - 10, behavior: 'smooth' }); } }));
+// secties als tabbladen: per keer één sectie in beeld; de keuzeregel blijft bovenaan staan (pinRow)
+const SEC_KEY = 'of-secties', SEC_EXTRA = { 'sec-vermogen': ['sec-schat'] };
+let SECS = {}; try { SECS = JSON.parse(localStorage.getItem(SEC_KEY) || '{}') || {}; } catch (e) { }
+function applySecs(row, scroll) {
+  const btns = [...row.querySelectorAll('[data-jump]')], gid = btns[0].dataset.jump;
+  const card = id => document.getElementById(id);
+  // kaarten die de app zelf verbergt (bijvoorbeeld de cao-kaarten zonder cao-gegevens) krijgen ook geen knop
+  for (const b of btns) { const c = card(b.dataset.jump); b.hidden = !c || c.style.display === 'none'; }
+  let cur = SECS[gid]; if (!btns.some(b => b.dataset.jump === cur && !b.hidden)) cur = (btns.find(b => !b.hidden) || btns[0]).dataset.jump;
+  for (const b of btns) {
+    const on = b.dataset.jump === cur; b.setAttribute('aria-pressed', String(on));
+    for (const id of [b.dataset.jump, ...(SEC_EXTRA[b.dataset.jump] || [])]) { const c = card(id); if (c) c.classList.toggle('sec-off', !on); }
+  }
+  if (scroll) {
+    // stond de keuzeregel al vast bovenaan, dan naar het begin van de nieuwe sectie
+    const ref = row.classList.contains('pinned-row') ? row.nextElementSibling : row, hb = document.querySelector('header.top');
+    const top = ref.getBoundingClientRect().top + window.scrollY - (hb ? hb.getBoundingClientRect().bottom : 64);
+    if (window.scrollY > top) window.scrollTo(0, top);
+  }
+}
+for (const row of $$('.controls.jump')) {
+  row.setAttribute('role', 'group');
+  row.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (!b) return;
+    SECS[row.querySelector('[data-jump]').dataset.jump] = b.dataset.jump; try { localStorage.setItem(SEC_KEY, JSON.stringify(SECS)); } catch (e) { }
+    applySecs(row, true); renderCharts(); });
+  applySecs(row, false);
+  pinRow(row.parentElement, row);
+}
 
 /* ================= loading & storage ================= */
 function aoaOf(wb, name) {
@@ -4404,7 +4436,8 @@ function pinRow(card, row, always) {
   const upd = () => {
     tick = 0;
     // onderkant van de kop live meten: op de iPhone wordt de veilige zone bovenin soms pas na het starten toegepast
-    const hb = document.querySelector('header.top'), hdr = hb ? hb.getBoundingClientRect().bottom : 64, cr = card.getBoundingClientRect(), active = !FS && card.offsetParent && card.closest('section.active') && !card.closest('#fsOverlay');
+    const hb = document.querySelector('header.top'), jb = row.classList.contains('jump') ? null : [...$$('section.active .controls.jump.pinned-row')].find(x => x.getBoundingClientRect().height > 0);
+    const hdr = jb ? jb.getBoundingClientRect().bottom : hb ? hb.getBoundingClientRect().bottom : 64, cr = card.getBoundingClientRect(), active = !FS && card.offsetParent && card.closest('section.active') && !card.closest('#fsOverlay');
     const ref = on ? sp : row, h = on ? sp.getBoundingClientRect().height : row.getBoundingClientRect().height, top = ref.getBoundingClientRect().top;
     // afstand tussen kop en regel als de pagina bovenaan staat
     const g = top + window.scrollY - (hdr - 1);
@@ -4549,7 +4582,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-03 22:35';
+const APP_VERSION = '2026-12-04 14:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
