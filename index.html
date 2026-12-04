@@ -78,7 +78,7 @@ header.top .src { font-size: 12px; opacity: .85; white-space: nowrap; overflow: 
 header.top .btn { background: transparent; color: var(--accent-ink); border-color: currentColor; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(120px + env(safe-area-inset-bottom)); display: grid; gap: 14px; overflow-x: clip; touch-action: pan-y pinch-zoom; }
+main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(var(--navh, 80px) + 16px); display: grid; gap: 14px; overflow-x: clip; touch-action: pan-y pinch-zoom; }
 html, body { overflow-x: clip; }
 /* geen terugveren boven- en onderaan de pagina: daarbij schuift de kop mee en schokken de vastgezette keuzeregels */
 html, body { overscroll-behavior-y: none; }
@@ -1900,7 +1900,7 @@ function vermAssump() {
   return A;
 }
 // ================= Toekomst: één rekenmodel voor de komende jaren (ook voor "op weg naar het miljoen") =================
-// Het jaar dat Vermogen → Over de jaren als laatste doorrekent (Y1) is het vertrekpunt; daarna per jaar:
+// Het jaar dat de tab Vermogen als laatste doorrekent (Y1) is het vertrekpunt; daarna per jaar:
 // sparen = netto salarissen − uitgaven (basisjaar plus inflatie) − rente − aflossing + verandering kinderbijslag
 //          − posten die beginnen of stoppen + extra spaarrente − extra box 3 − verandering belasting eigen woning
 // (de laatste drie tegenover Y1, omdat de uitgaven van het basisjaar die van toen al bevatten).
@@ -2945,7 +2945,7 @@ function futFacts(o, F) {
 function renderToekomst() {
   initW();
   const o = futOpts(1), F = futureRows(o);
-  if (!F) { for (const id of ['tTiles', 'tChart', 'tTable', 'tYears', 'tEvents', 'tChips']) $('#' + id).innerHTML = ''; $('#tNote').textContent = 'Voor de toekomst is een basisjaar nodig: zie Vermogen → Over de jaren → Wat de app heeft geschat.'; renderTInputs(o, THIS_YEAR + 1); return; }
+  if (!F) { for (const id of ['tTiles', 'tChart', 'tTable', 'tYears', 'tEvents', 'tChips']) $('#' + id).innerHTML = ''; $('#tNote').textContent = 'Voor de toekomst is een basisjaar nodig: zie de tab Vermogen → Wat de app heeft geschat.'; renderTInputs(o, THIS_YEAR + 1); return; }
   const lo = futureRows(futOpts(0)), hi = futureRows(futOpts(2));
   const V = {}; DATA.verm.forEach(r => V[r.year] = r);
   const Y1 = F.Y1, rows = F.rows, end = rows[rows.length - 1];
@@ -2971,7 +2971,7 @@ function renderToekomst() {
   ], { label: 'vermogen de komende jaren', bands: C.net ? [band] : [], xFmt: String, tipTitle: v => `1 jan ${v}`, yFmt: compactEur, tipFmt: eur });
   chips($('#tChips'), [['net', 'Netto vermogen', '--s1'], ['sp', 'Spaargeld', '--s3'], ['ow', 'Overwaarde', '--s2']], C, renderToekomst);
   $('#tTable').innerHTML = `<table><thead><tr><th>1 jan</th><th>Spaargeld</th><th>Hypotheek</th><th>WOZ</th><th>Netto vermogen</th></tr></thead><tbody>${pts.map(p => {
-    return `<tr><td>${p.x}${p.est ? ' *' : ''}</td><td>${eur(p.sp)}</td><td>${eur(p.h)}</td><td>${eur(p.w)}</td><td>${eur(p.net)}</td></tr>`; }).join('')}</tbody></table><div class="note">* uit Vermogen → Over de jaren</div>`;
+    return `<tr><td>${p.x}${p.est ? ' *' : ''}</td><td>${eur(p.sp)}</td><td>${eur(p.h)}</td><td>${eur(p.w)}</td><td>${eur(p.net)}</td></tr>`; }).join('')}</tbody></table><div class="note">* uit de tab Vermogen</div>`;
   // tegels
   const lo1 = lo.rows[lo.rows.length - 1], hi1 = hi.rows[hi.rows.length - 1];
   const { free, freeHow, ev } = futFacts(o, F);
@@ -3008,7 +3008,7 @@ function renderToekomst() {
   $('#tYears').innerHTML = `<table><thead><tr><th>Jaar</th><th>Inkomen</th><th>Uitgaven</th><th>Hypotheek</th><th>Sparen</th></tr></thead><tbody>${yrs.map(q =>
     `<tr${q.est ? ' class="muted"' : ''}><td>${q.y}</td><td>${eur(q.tn)}</td><td>${eur(q.uit)}</td><td>${eur(q.woon)}</td><td>${eur(q.sv)}</td></tr>`).join('')}</tbody></table>`;
   $('#tYearsNote').textContent = `Inkomen = de netto salarissen samen, plus de extra rente op het groeiende spaargeld. Hypotheek = rente en aflossing. Uitgaven = de rest: het patroon van het basisjaar ${DATA.proj.anchor} plus inflatie, min de verandering in kinderbijslag, plus posten die beginnen of stoppen, plus box 3 en de belasting op de eigen woning. Een eenmalige aflossing uit spaargeld staat niet in Sparen.`;
-  $('#tNote').textContent = `${Y1} komt uit Vermogen → Over de jaren; daarna rekent Toekomst door met de aannames hierboven. Netto salarissen met de belastingregels van ${Y1}, meegegroeid met de inflatie; zonder periodieken, alleen de cao (inflatie plus de loonstijging boven inflatie). Band: voorzichtig (WOZ ${PCT1.format(o.woz - 0.02)}, spaarrente 1 procentpunt lager, loon 0,5 procentpunt lager) tot gunstig (andersom). Dezelfde berekening schat ook wanneer jullie het miljoen halen.`;
+  $('#tNote').textContent = `${Y1} komt uit de tab Vermogen; daarna rekent Toekomst door met de aannames hierboven. Netto salarissen met de belastingregels van ${Y1}, meegegroeid met de inflatie; zonder periodieken, alleen de cao (inflatie plus de loonstijging boven inflatie). Band: voorzichtig (WOZ ${PCT1.format(o.woz - 0.02)}, spaarrente 1 procentpunt lager, loon 0,5 procentpunt lager) tot gunstig (andersom). Dezelfde berekening schat ook wanneer jullie het miljoen halen.`;
   renderTInputs(o, Y1);
 }
 $$('[data-tprice]').forEach(b => b.addEventListener('click', () => { const s = futSaved(); s.prices = b.dataset.tprice; futSave(s); renderToekomst(); }));
@@ -3027,7 +3027,7 @@ function renderTInputs(o, Y1) {
     ${f('t-woz', 'Stijging WOZ-waarde per jaar', 0, 0.08, 0.005, o.woz)}
     ${toelW.map(w => yrsSel('t-toel-' + w, `Toelage ${w === 'S' ? 'Sander' : 'Ellen'} tot en met`, o.toel[w], THIS_YEAR, [['', 'blijft']])).join('')}
     ${yrsSel('t-aflos', 'Hypotheek in één keer aflossen', o.aflos > Y1 ? o.aflos : null, Y1 + 1, [['', 'nee, volgens schema']])}
-    <div class="note">Al in ${Y1} of eerder aflossen? Vul het bedrag in bij vermogen IB in de kolom extra aflossing van dat jaar. Dan rekenen Over de jaren en Toekomst er allebei mee; ${Y1} rekent Toekomst niet zelf, dat jaar komt uit Over de jaren.</div>
+    <div class="note">Al in ${Y1} of eerder aflossen? Vul het bedrag in bij vermogen IB in de kolom extra aflossing van dat jaar. Dan rekenen de tab Vermogen en Toekomst er allebei mee; ${Y1} rekent Toekomst niet zelf, dat jaar komt uit Over de jaren.</div>
     <div class="note">Standaard: inflatie ${pct(def.infl)} (${pctPar(((EXT && EXT.params) || {}).inflatie_prognose) != null ? 'parameter inflatie_prognose' : 'aanname'}), loon ${pct(def.real)} boven inflatie, spaarrente ${pct(def.rend)}, WOZ ${pct(def.woz)}. Je keuzes blijven bewaard op dit toestel.</div>`;
   const save = (k, v) => { const s = futSaved(); if (k.startsWith('toel.')) { s.toel = s.toel || {}; s.toel[k.slice(5)] = v; } else s[k] = v; futSave(s); };
   for (const [id, k] of [['t-infl', 'infl'], ['t-real', 'real'], ['t-rend', 'rend'], ['t-woz', 'woz']]) {
@@ -4402,6 +4402,10 @@ $$('[data-bnper]').forEach(b => b.addEventListener('click', () => { BN_PER = b.d
 let HDR_H = null;
 const setHdr = () => { const h = document.querySelector('header.top'); if (!h) return; const v = h.getBoundingClientRect().height; if (v === HDR_H) return; HDR_H = v; document.documentElement.style.setProperty('--hdr', v + 'px'); };
 setHdr(); window.addEventListener('resize', setHdr);
+// hoogte van de tabbalk onderin: de pagina krijgt precies zoveel ruimte onderaan, zodat hij alleen scrolt als dat nodig is
+const setNav = () => { const n = document.querySelector('nav.tabs'); if (n) document.documentElement.style.setProperty('--navh', n.getBoundingClientRect().height + 'px'); };
+setNav(); window.addEventListener('resize', setNav); window.addEventListener('load', setNav);
+try { new ResizeObserver(setNav).observe(document.querySelector('nav.tabs')); } catch (e) { }
 try { new ResizeObserver(setHdr).observe(document.querySelector('header.top')); } catch (e) { }
 window.addEventListener('load', setHdr); window.addEventListener('pageshow', setHdr);
 
@@ -4505,6 +4509,17 @@ function initChartTools() {
     }
   }
 }
+// lange uitleg onder een grafiek inklappen onder "Toelichting"; korte regels blijven staan. Eenmaal ingeklapt blijft het zo,
+// ook als de tekst later wordt bijgewerkt (de render-functies schrijven gewoon in hetzelfde element)
+function foldNotes() {
+  for (const n of $$('section.active .note')) {
+    if (n.dataset.fold || n.classList.contains('src-note') || n.closest('details') || n.textContent.trim().length <= 140) continue;
+    n.dataset.fold = '1';
+    const d = document.createElement('details'); d.className = 'dp-more toel';
+    d.innerHTML = '<summary>Toelichting</summary>'; n.before(d); d.appendChild(n);
+  }
+}
+{ let t = 0; try { new MutationObserver(() => { if (!t) t = requestAnimationFrame(() => { t = 0; foldNotes(); }); }).observe(document.querySelector('main'), { childList: true, subtree: true, characterData: true }); } catch (e) { } }
 function renderCharts() {
   if (!DATA) return;
   const v = $('section[data-view].active')?.dataset.view;
@@ -4595,7 +4610,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 15:40';
+const APP_VERSION = '2026-12-04 16:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
