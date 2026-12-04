@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'none'; connect-src 'self' https://opendata.cbs.nl https://nl.wikipedia.org https://api.github.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'none'; connect-src 'self' https://opendata.cbs.nl https://nl.wikipedia.org https://api.github.com https://api.dropboxapi.com https://content.dropboxapi.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14324f">
 <title>Financiën</title>
@@ -430,6 +430,14 @@ section.swiping .pinned-row { visibility: hidden; }
   <div class="banner panel" id="dataPanel">
     <div class="dp-head"><strong>Gegevens</strong><span class="tiny muted">alleen op dit toestel gelezen</span></div>
     <div class="dp-row"><div><b>Financieel overzicht</b> <span class="small" id="stMain"></span></div><label class="btn primary sm" for="fileMain">Kiezen</label></div>
+    <div class="dp-row"><div><b>Dropbox</b> <span class="small" id="stDbx"></span></div><button class="btn sm" type="button" id="dbxSyncBtn">Ophalen</button></div>
+    <details class="dp-more" id="dpDbx"><summary>Dropbox koppelen</summary><div class="small">
+      <p style="margin:6px 0">Dan haalt de app de Excel zelf bij Dropbox op, steeds als je hem opent: kiezen is niet meer nodig. De app krijgt alleen <b>leesrecht</b> op één eigen map (Dropbox/Apps/…), niet op de rest van je Dropbox. De sleutel staat alleen op dit toestel.</p>
+      <p style="margin:6px 0">Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten <b>files.metadata.read</b> en <b>files.content.read</b>, en plak hier de App key. Tik op Inloggen, sta toegang toe, en plak de code die Dropbox dan laat zien.</p>
+      <div class="dp-row"><input type="text" id="dbxKey" placeholder="App key" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="dbxLogin">Inloggen</button></div>
+      <div class="dp-row"><input type="text" id="dbxCode" placeholder="Code van Dropbox" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn primary sm" type="button" id="dbxLink">Koppel</button></div>
+      <div class="dp-row"><div class="small muted" id="dbxMsg"></div><button class="btn sm" type="button" id="dbxUnlink">Ontkoppel</button></div>
+    </div></details>
     <div class="dp-row"><div><b>CBS en Wikipedia</b> <span class="small" id="stLive"></span></div><button class="btn sm" type="button" id="liveBtn">Ververs</button></div>
     <label class="small dp-chk"><input type="checkbox" id="rememberChk"> Onthoud op dit toestel</label>
     <div class="dp-row"><div><b>Face ID</b> <span class="small" id="stLock"></span></div><button class="btn sm" type="button" id="lockBtn">Aanzetten</button></div>
@@ -441,7 +449,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="dp-row"><div class="small muted">Link voor de samenvatting</div><button class="btn sm" type="button" id="shareLinkBtn">Link delen</button></div>
     </div></details>
     <details class="dp-more"><summary>Hoe deze app werkt (afhankelijkheden)</summary><div class="small" style="line-height:1.45">
-      <p style="margin:6px 0"><b>Jullie gegevens</b> staan alleen op dit toestel (met "Onthoud op dit toestel"), nooit online. De Excel zelf staat in Dropbox; de app leest een kopie die je hier kiest.</p>
+      <p style="margin:6px 0"><b>Jullie gegevens</b> staan alleen op dit toestel (met "Onthoud op dit toestel"), nooit online. De Excel zelf staat in Dropbox. Met de Dropbox-koppeling haalt de app hem daar zelf op (alleen lezen, alleen de map Apps/…, met een sleutel op dit toestel); zonder koppeling leest de app een kopie die je hier kiest.</p>
       <p style="margin:6px 0"><b>De app</b> is één pagina op GitHub Pages (repository <i>sakra1/onze-financien</i>), zonder gegevens erin. Nieuwe versies komen via Zoek update.</p>
       <p style="margin:6px 0"><b>Excel lezen</b> gebeurt met de bibliotheek SheetJS, geladen van cdnjs (Cloudflare) met een controlecode: is het bestand daar ooit veranderd, dan weigert de browser het. Zonder verbinding met cdnjs kun je geen nieuwe Excel inlezen; bewaarde gegevens werken wel.</p>
       <p style="margin:6px 0"><b>Live cijfers</b> (Ververs): CBS (inflatie, cao-lonen, huizenprijzen, koopkracht, inkomensverdeling) en Wikipedia (modaal inkomen en minimumloon). Lukt ophalen niet, dan gebruikt de app de laatst opgehaalde cijfers of externe_data.xlsx.</p>
@@ -4368,11 +4376,15 @@ $('#shareLinkBtn').addEventListener('click', async () => {
 });
 shareStatus();
 async function handleFiles(e, slot) {
-  const files = [...e.target.files];
+  const files = [...e.target.files]; e.target.value = '';
+  if (files.length) await processFiles(files, slot, false);
+}
+// verwerkt gekozen of uit Dropbox opgehaalde bestanden; auto = op de achtergrond (Gegevens-venster niet openklappen).
+// Geeft true terug als alles is ingelezen.
+async function processFiles(files, slot, auto) {
   const msg = $('#loadMsg');
-  if (!files.length) return;
-  $('#dataPanel').classList.add('open'); $('#dataBtn').setAttribute('aria-expanded', 'true');
-  if (typeof XLSX === 'undefined') { msg.textContent = 'De Excel-lezer kon niet laden. Controleer je internetverbinding. Lukt het daarna nog steeds niet, dan heeft de browser de code mogelijk geweigerd omdat die niet overeenkomt met de vingerafdruk (veiligheidscontrole).'; return; }
+  if (!auto) { $('#dataPanel').classList.add('open'); $('#dataBtn').setAttribute('aria-expanded', 'true'); }
+  if (typeof XLSX === 'undefined') { msg.textContent = 'De Excel-lezer kon niet laden. Controleer je internetverbinding. Lukt het daarna nog steeds niet, dan heeft de browser de code mogelijk geweigerd omdat die niet overeenkomt met de vingerafdruk (veiligheidscontrole).'; return false; }
   const notes = [];
   msg.textContent = 'Bezig met lezen…';
   // eerst externe_data, zodat de parameters klaarstaan als het overzicht wordt verwerkt
@@ -4409,14 +4421,14 @@ async function handleFiles(e, slot) {
   save();
   if (failed) { msg.innerHTML = `<span class="neg"><b>Niet (helemaal) gelukt.</b></span> ${esc(notes.join(' '))}${prevAt ? ` De app gebruikt nog de gegevens die op ${esc(new Date(prevAt).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))} zijn ingelezen.` : ''}`; }
   else msg.textContent = 'Geladen: ' + notes.join(' ');
-  e.target.value = '';
   if (DATA) shareNow(true);
+  return !failed;
 }
 $('#fileMain').addEventListener('change', e => handleFiles(e, 'main'));
 $('#fileExt').addEventListener('change', e => handleFiles(e, 'ext'));
 $('#rememberChk').addEventListener('change', save);
 $('#forgetBtn').addEventListener('click', () => {
-  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(STORE_KEY + '-ext'); } catch (e) { }
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(STORE_KEY + '-ext'); localStorage.removeItem('of-dbx-revs'); } catch (e) { }
   DATA = null; applyExt(null);
   $('#rememberChk').checked = false; save();
   updateStatus();
@@ -4649,7 +4661,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 19:05';
+const APP_VERSION = '2026-12-04 20:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4738,6 +4750,96 @@ async function checkUpdate(manual) {
 $('#updBtn').addEventListener('click', () => { $('#updMsg').textContent = 'Bezig met zoeken…'; checkUpdate(true); });
 if (location.protocol === 'https:') checkUpdate(false);
 
+/* ================= Dropbox: de Excel zelf ophalen ================= */
+// Inloggen met PKCE zonder terugkeeradres: Dropbox toont een code die je hier plakt (werkt ook in de app op het beginscherm,
+// waar een terugkeeradres in een ander Safari-venster zou landen). Daarna een vernieuwsleutel die op dit toestel blijft.
+// Alleen opnieuw inlezen als het bestand bij Dropbox veranderd is (rev).
+const DBX_K = { key: 'of-dbx-key', ref: 'of-dbx-refresh', acc: 'of-dbx-access', ver: 'of-dbx-verifier', revs: 'of-dbx-revs', info: 'of-dbx-info' };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) { } };
+const tHM = t => new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function dbxStatus(txt) {
+  const linked = !!lsGet(DBX_K.ref);
+  let info = null; try { info = JSON.parse(lsGet(DBX_K.info) || 'null'); } catch (e) { }
+  $('#stDbx').innerHTML = !linked ? '<span class="muted">niet gekoppeld</span>' : esc(txt || (info ? `<✓> gecontroleerd ${tHM(info.at)}${info.file ? ` · ${info.file} van ${tHM(info.mod)}` : ''}` : 'gekoppeld')).replace('&lt;✓&gt;', '<span class="pos">✓</span>');
+  $('#dbxSyncBtn').hidden = !linked; $('#dbxUnlink').hidden = !linked;
+  if (lsGet(DBX_K.key) && !$('#dbxKey').value) $('#dbxKey').value = lsGet(DBX_K.key);
+}
+async function dbxToken(force) {
+  let a = null; try { a = JSON.parse(lsGet(DBX_K.acc) || 'null'); } catch (e) { }
+  if (!force && a && a.exp > Date.now() + 60e3) return a.tok;
+  const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: lsGet(DBX_K.ref), client_id: lsGet(DBX_K.key) }) });
+  if (!r.ok) throw new Error(r.status === 400 || r.status === 401 ? 'de koppeling werkt niet meer; koppel opnieuw' : `Dropbox: HTTP ${r.status}`);
+  const j = await r.json(); lsSet(DBX_K.acc, JSON.stringify({ tok: j.access_token, exp: Date.now() + (j.expires_in || 14400) * 1000 }));
+  return j.access_token;
+}
+async function dbxCall(url, opts) {
+  for (const force of [false, true]) {
+    const tok = await dbxToken(force);
+    const r = await fetch(url, { method: 'POST', ...opts, headers: { Authorization: 'Bearer ' + tok, ...(opts.headers || {}) } });
+    if (r.status === 401 && !force) continue;
+    if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 160); } catch (e) { } throw new Error(`Dropbox: HTTP ${r.status}${t ? ` (${t})` : ''}`); }
+    return r;
+  }
+}
+let DBX_BUSY = false, DBX_LAST = 0;
+async function dbxSync(manual) {
+  if (!lsGet(DBX_K.ref) || DBX_BUSY) return;
+  DBX_BUSY = true; DBX_LAST = Date.now(); dbxStatus('bezig…');
+  try {
+    const list = await (await dbxCall('https://api.dropboxapi.com/2/files/list_folder', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: '' }) })).json();
+    const xl = (list.entries || []).filter(f => f['.tag'] === 'file' && /\.xls[xm]$/i.test(f.name) && !/^~\$/.test(f.name));
+    if (!xl.length) throw new Error('geen Excel gevonden in de map van de app (Dropbox/Apps/…)');
+    let revs = {}; try { revs = JSON.parse(lsGet(DBX_K.revs) || '{}') || {}; } catch (e) { }
+    const todo = xl.filter(f => !DATA || revs[f.id] !== f.rev);
+    const main = xl.slice().sort((a, b) => Date.parse(b.server_modified) - Date.parse(a.server_modified)).find(f => /overzicht/i.test(f.name)) || xl[0];
+    let ok = true;
+    if (todo.length) {
+      const files = [];
+      for (const f of todo) {
+        const arg = JSON.stringify({ path: f.id }).replace(/[\u007f-￿]/g, c => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4));
+        const blob = await (await dbxCall('https://content.dropboxapi.com/2/files/download', { headers: { 'Dropbox-API-Arg': arg } })).blob();
+        files.push(new File([blob], f.name, { lastModified: Date.parse(f.server_modified) || Date.now() }));
+      }
+      ok = await processFiles(files, 'auto', !manual);
+      if (ok) { for (const f of todo) revs[f.id] = f.rev; lsSet(DBX_K.revs, JSON.stringify(revs)); }
+    }
+    lsSet(DBX_K.info, JSON.stringify({ at: Date.now(), file: main.name, mod: Date.parse(main.server_modified) }));
+    dbxStatus(ok ? null : 'opgehaald, maar niet ingelezen: zie de melding hieronder');
+    if (!ok) { $('#dataPanel').classList.add('open'); $('#dataBtn').setAttribute('aria-expanded', 'true'); }
+    else if (manual && !todo.length) $('#loadMsg').textContent = 'Dropbox: geen nieuwe versie, de app heeft de nieuwste al.';
+  } catch (e) {
+    console.error(e); dbxStatus('niet gelukt: ' + (e && e.message || e));
+  } finally { DBX_BUSY = false; }
+}
+$('#dbxSyncBtn').addEventListener('click', () => dbxSync(true));
+$('#dbxLogin').addEventListener('click', async () => {
+  const key = $('#dbxKey').value.trim(); if (!key) { $('#dbxMsg').textContent = 'Plak eerst de App key.'; return; }
+  lsSet(DBX_K.key, key);
+  const ver = b64u(crypto.getRandomValues(new Uint8Array(48))); lsSet(DBX_K.ver, ver);
+  const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  window.open('https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({ client_id: key, response_type: 'code', token_access_type: 'offline', code_challenge: ch, code_challenge_method: 'S256' }), '_blank');
+  $('#dbxMsg').textContent = 'Sta toegang toe bij Dropbox, kopieer de code en plak hem hierboven.';
+});
+$('#dbxLink').addEventListener('click', async () => {
+  const code = $('#dbxCode').value.trim(), key = lsGet(DBX_K.key), ver = lsGet(DBX_K.ver);
+  if (!code || !key || !ver) { $('#dbxMsg').textContent = 'Tik eerst op Inloggen en plak daarna de code.'; return; }
+  $('#dbxMsg').textContent = 'Bezig met koppelen…';
+  try {
+    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: key, code_verifier: ver }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.refresh_token) throw new Error(j.error_description || j.error || `HTTP ${r.status}`);
+    lsSet(DBX_K.ref, j.refresh_token); lsSet(DBX_K.acc, JSON.stringify({ tok: j.access_token, exp: Date.now() + (j.expires_in || 14400) * 1000 }));
+    lsDel(DBX_K.ver); lsDel(DBX_K.revs); $('#dbxCode').value = '';
+    $('#dbxMsg').textContent = 'Gekoppeld.'; $('#dpDbx').open = false;
+    dbxSync(true);
+  } catch (e) { $('#dbxMsg').textContent = 'Koppelen niet gelukt: ' + (e && e.message || e) + '. Tik opnieuw op Inloggen (een code werkt maar één keer).'; }
+});
+$('#dbxUnlink').addEventListener('click', async () => {
+  try { const a = JSON.parse(lsGet(DBX_K.acc) || 'null'); if (a) await fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + a.tok } }); } catch (e) { }
+  [DBX_K.ref, DBX_K.acc, DBX_K.revs, DBX_K.info].forEach(lsDel);
+  $('#dbxMsg').textContent = 'Ontkoppeld. Je kunt de app ook op dropbox.com bij Instellingen → Verbonden apps verwijderen.'; dbxStatus();
+});
+dbxStatus();
 restoreLive();
 const stored = restore();
 if (stored) applyData(stored); else { applyExt(EXT); updateStatus(); }
@@ -4746,6 +4848,8 @@ $('#liveBtn').addEventListener('click', fetchLive);
 fetchLive();
 // samenvatting: langer dan een week niet bijgewerkt? Dan nu, op de achtergrond (na het verversen van CBS en Wikipedia)
 function shareWeekly() { const at = lsGet('of-share-at'); if (DATA && lsGet('of-gh-token') && (!at || Date.now() - new Date(at).getTime() > 7 * 864e5)) shareNow(true); }
+setTimeout(() => dbxSync(false), 300);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - DBX_LAST > 60e3) dbxSync(false); });
 setTimeout(shareWeekly, 8000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(shareWeekly, 3000); });
 </script>
