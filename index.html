@@ -256,8 +256,9 @@ details.gbar .items { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2
 .chip[aria-pressed="false"] { color: var(--ink-3); }
 .controls.jump { flex-wrap: nowrap; gap: 6px; }
 .controls.jump .chip { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 5px 8px; }
-/* secties als tabbladen: schuine zijkanten, het gekozen tabblad loopt door in de pagina; CSS-sticky zodat de regel bij het scrollen niet verspringt */
-.controls.jump { position: sticky; top: calc(var(--hdr, 64px) - 1px); z-index: 4; background: var(--bg); margin: 0 -16px; padding: 8px 20px 0; gap: 0; align-items: flex-end; box-shadow: inset 0 -1px 0 var(--line); }
+/* secties als tabbladen: schuine zijkanten, het gekozen tabblad loopt door in de pagina. Vast bovenaan via pinRow (always), zoals de regel bij Bruto-netto */
+.controls.jump { background: var(--bg); margin: 0 -16px; padding: 8px 20px 0; gap: 0; align-items: flex-end; box-shadow: inset 0 -1px 0 var(--line); }
+.controls.jump.pinned-row { left: 0 !important; right: 0; width: auto !important; max-width: 720px; margin: 0 auto !important; box-shadow: inset 0 -1px 0 var(--line) !important; }
 .controls.jump .chip { position: relative; z-index: 0; flex: 1 1 0; min-width: 0; border: 0; background: transparent; border-radius: 0; padding: 8px 2px 8px; margin: 0 -3px; font-size: 12.5px; letter-spacing: -0.1px; color: var(--ink-2); }
 .controls.jump .chip::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--soft); border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; transform: perspective(14px) rotateX(2.2deg); transform-origin: bottom; }
 .controls.jump .chip[aria-pressed="true"] { z-index: 2; color: var(--ink); font-weight: 700; }
@@ -597,13 +598,13 @@ section.swiping .pinned-row { visibility: hidden; }
 
   <!-- ============ CARRIÈRE ============ -->
   <section data-view="carriere" aria-label="Carrière, cao en inflatie">
-    <div class="tiny" style="padding:0 2px">Alle lonen op dit tabblad zijn bruto: vóór belasting en premies. Wat jullie netto overhouden staat onder Inkomen.</div>
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-carriere">Loopbaan</button>
       <button type="button" class="chip" data-jump="sec-leeftijd">Op leeftijd</button>
       <button type="button" class="chip" data-jump="sec-fte">Aanstelling</button>
       <button type="button" class="chip" data-jump="sec-cao">Cao en inflatie</button>
     </div>
+    <div class="tiny" style="padding:0 2px">Alle lonen op dit tabblad zijn bruto: vóór belasting en premies. Wat jullie netto overhouden staat onder Inkomen.</div>
     <div class="tiny" style="padding:0 2px">Tik op een grafiek of schuif er met je vinger over om per jaar de bedragen te zien. Tik ernaast om ze weer te verbergen.</div>
     <div class="banner" id="caoBanner" style="display:none">
       <strong>Cao-gegevens ontbreken</strong>
@@ -712,17 +713,14 @@ section.swiping .pinned-row { visibility: hidden; }
 
   <!-- ============ VERMOGEN ============ -->
   <section data-view="vermogen" aria-label="Vermogen">
-    <div class="seg subseg" role="group" aria-label="Weergave">
-      <button type="button" data-sub="ov-verm" aria-pressed="true">Over de jaren</button>
-      <button type="button" data-sub="wa" aria-pressed="false">Toekomst</button>
-    </div>
-    <div class="sub active" data-subview="ov-verm">
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-vermogen">Vermogen</button>
       <button type="button" class="chip" data-jump="sec-groei">Groei</button>
       <button type="button" class="chip" data-jump="sec-sparen">Sparen</button>
       <button type="button" class="chip" data-jump="sec-wonen">Wonen</button>
+      <button type="button" class="chip" data-jump="wa">Toekomst</button>
     </div>
+    <div class="sub active" data-subview="ov-verm">
     <div class="tiny" style="padding:0 2px">Tik op een grafiek of schuif er met je vinger over om per jaar de bedragen te zien. Tik ernaast om ze weer te verbergen.</div>
     <div class="card" id="sec-vermogen">
       <div class="card-head"><h2>Netto vermogen</h2><span class="tiny">per 1 januari · licht = prognose</span></div>
@@ -3837,21 +3835,27 @@ $$('[data-mod]').forEach(b => b.addEventListener('click', () => { GUI.mod = b.da
 $$('[data-op-unit]').forEach(b => b.addEventListener('click', () => { GUI.opUnit = b.dataset.opUnit; setPressed('[data-op-unit]', 'data-op-unit', GUI.opUnit); renderOpbouw(); }));
 // secties als tabbladen: per keer één sectie in beeld; de keuzeregel blijft bovenaan staan (pinRow)
 const SEC_KEY = 'of-secties', SEC_EXTRA = { 'sec-vermogen': ['sec-schat'] };
-let SECS = {}; try { SECS = JSON.parse(localStorage.getItem(SEC_KEY) || '{}') || {}; } catch (e) { }
+var SECS = {}; try { SECS = JSON.parse(localStorage.getItem(SEC_KEY) || '{}') || {}; } catch (e) { }
 function applySecs(row, scroll) {
   const btns = [...row.querySelectorAll('[data-jump]')], gid = btns[0].dataset.jump;
   const card = id => document.getElementById(id);
   // kaarten die de app zelf verbergt (bijvoorbeeld de cao-kaarten zonder cao-gegevens) krijgen ook geen knop
-  for (const b of btns) { const c = card(b.dataset.jump); b.hidden = !c || c.style.display === 'none'; }
+  for (const b of btns) { if (b.dataset.jump === 'wa') continue; const c = card(b.dataset.jump); b.hidden = !c || c.style.display === 'none'; }
   let cur = SECS[gid]; if (!btns.some(b => b.dataset.jump === cur && !b.hidden)) cur = (btns.find(b => !b.hidden) || btns[0]).dataset.jump;
+  // Vermogen: het tabblad Toekomst is een eigen weergave
+  if (btns.some(b => b.dataset.jump === 'wa')) {
+    if (!SUBS) SUBS = { vermogen: 'ov-verm' };
+    const sub = cur === 'wa' ? 'wa' : 'ov-verm', sec = row.closest('section[data-view]'); SUBS[sec.dataset.view] = sub;
+    for (const x of sec.querySelectorAll('[data-subview]')) x.classList.toggle('active', x.dataset.subview === sub);
+  }
   for (const b of btns) {
     const on = b.dataset.jump === cur; b.setAttribute('aria-pressed', String(on));
     for (const id of [b.dataset.jump, ...(SEC_EXTRA[b.dataset.jump] || [])]) { const c = card(id); if (c) c.classList.toggle('sec-off', !on); }
   }
   if (scroll) {
     // stond de keuzeregel al vast bovenaan, dan naar het begin van de nieuwe sectie
-    const hb = document.querySelector('header.top'); row.style.position = 'static';
-    const top = row.getBoundingClientRect().top + window.scrollY - (hb ? hb.getBoundingClientRect().bottom : 64) + 1; row.style.position = '';
+    const hb = document.querySelector('header.top'), ref = row.classList.contains('pinned-row') ? row.nextElementSibling : row;
+    const top = Math.max(0, ref.getBoundingClientRect().top + window.scrollY - (hb ? hb.getBoundingClientRect().bottom : 64) - 30);
     if (window.scrollY > top) window.scrollTo(0, top);
   }
 }
@@ -3861,6 +3865,7 @@ for (const row of $$('.controls.jump')) {
     SECS[row.querySelector('[data-jump]').dataset.jump] = b.dataset.jump; try { localStorage.setItem(SEC_KEY, JSON.stringify(SECS)); } catch (e) { }
     applySecs(row, true); renderCharts(); });
   applySecs(row, false);
+  pinRow(row.closest('section[data-view]'), row, true);
 }
 
 /* ================= loading & storage ================= */
@@ -4398,10 +4403,11 @@ window.addEventListener('load', setHdr); window.addEventListener('pageshow', set
 const VIEWS = ['nu', 'loon', 'inkomen', 'carriere', 'vermogen'];
 // oude bladwijzers blijven werken
 const ALIAS = { grafieken: ['inkomen'], rekenen: ['loon'], 'bruto-netto': ['loon'], belasting: ['loon'], maand: ['nu'], koopkracht: ['carriere'], 'wat-als': ['vermogen', 'wa'], toekomst: ['vermogen', 'wa'], nederland: ['nu'] };
-const SUBS = { vermogen: 'ov-verm' };
+var SUBS = SUBS || { vermogen: 'ov-verm' };
 function setSub(v) {
   const d = $(`[data-subview="${v}"]`); if (!d) return;
-  const sec = d.closest('section[data-view]');
+  const sec = d.closest('section[data-view]'), jr = sec.querySelector('.controls.jump');
+  if (jr && typeof SECS !== 'undefined') { const g = jr.querySelector('[data-jump]').dataset.jump; if (v === 'wa') SECS[g] = 'wa'; else if (SECS[g] === 'wa') SECS[g] = g; applySecs(jr, false); }
   SUBS[sec.dataset.view] = v;
   for (const b of sec.querySelectorAll('[data-sub]')) b.setAttribute('aria-pressed', String(b.dataset.sub === v));
   for (const x of sec.querySelectorAll('[data-subview]')) x.classList.toggle('active', x.dataset.subview === v);
@@ -4438,7 +4444,7 @@ function pinRow(card, row, always) {
   const upd = () => {
     tick = 0;
     // onderkant van de kop live meten: op de iPhone wordt de veilige zone bovenin soms pas na het starten toegepast
-    const hb = document.querySelector('header.top'), hb0 = hb ? hb.getBoundingClientRect().bottom : 64, jb = [...$$('section.active .controls.jump')].find(x => { const r = x.getBoundingClientRect(); return r.height > 0 && r.top <= hb0 + 1; });
+    const hb = document.querySelector('header.top'), hb0 = hb ? hb.getBoundingClientRect().bottom : 64, jb = [...$$('section.active .controls.jump')].find(x => { if (x === row) return false; const r = x.getBoundingClientRect(); return r.height > 0 && r.top <= hb0 + 1; });
     const hdr = jb ? jb.getBoundingClientRect().bottom : hb0, cr = card.getBoundingClientRect(), active = !FS && card.offsetParent && card.closest('section.active') && !card.closest('#fsOverlay');
     const ref = on ? sp : row, h = on ? sp.getBoundingClientRect().height : row.getBoundingClientRect().height, top = ref.getBoundingClientRect().top;
     // afstand tussen kop en regel als de pagina bovenaan staat
@@ -4584,7 +4590,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 14:45';
+const APP_VERSION = '2026-12-04 15:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
