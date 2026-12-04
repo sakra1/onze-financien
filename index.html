@@ -730,11 +730,11 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="sub active" data-subview="ov-verm">
     <div class="card" id="sec-vermogen">
       <div class="card-head"><h2>Netto vermogen</h2><span class="tiny">per 1 januari · licht = prognose</span></div>
-      <div class="bars" id="vermNow"></div>
       <div class="controls" id="vermChips"></div>
       <div class="chart" id="vermChart"></div>
       <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="vermTable"></div></details>
       <div class="note">Netto vermogen = WOZ-waarde + spaargeld − hypotheek, alles per 1 januari (zoals in het notebook).</div>
+      <div class="note" id="vermWozNote"></div>
     </div>
 
 
@@ -1840,19 +1840,14 @@ function renderVerm() {
     label: 'vermogen per jaar', xFmt: v => String(v), tipTitle: v => `1 jan ${v}`
   });
   chips($('#vermChips'), defs, UI.vermOn, renderVerm);
-  // opbouw van de huidige stand, met de WOZ expliciet
+  // uitleg bij de WOZ van de laatste stand (in de Toelichting); de stand zelf staat op Nu en in de grafiek
   const cur = V.filter(r => r.year <= THIS_YEAR).pop();
   if (cur) {
     // WOZ met peildatum 1-1-Y staat in de beschikking die eind februari Y+1 komt; daarvoor is het een eigen schatting
     const official = TODAY >= new Date(Date.UTC(cur.year + 1, 2, 1));
     const prev = V.find(r => r.year === cur.year - 1);
-    const line = (lab, v, sub, bold) => `<div class="bar"><div class="top"><span>${bold ? `<b>${lab}</b>` : lab}${sub ? `<br><span class="tiny">${sub}</span>` : ''}</span><span class="num">${bold ? `<b>${v}</b>` : v}</span></div></div>`;
-    $('#vermNow').innerHTML =
-      line(`WOZ-waarde`, eur(cur.woz), `peildatum 1 jan ${cur.year}${official ? '' : cur.wozEst ? ` · nog geen beschikking: laatste officiële WOZ${prev ? ` ${eur(prev.wozXls)} (peildatum 1 jan ${prev.year})` : ''} × CBS-prijsindex` : ' · nog geen beschikking'}`) +
-      line('+ Spaargeld', eur(cur.spaar)) +
-      line('− Hypotheek', eur(cur.hyp)) +
-      line(`= Netto vermogen per 1 jan ${cur.year}`, eur(cur.net), '', true);
-  } else $('#vermNow').innerHTML = '';
+    $('#vermWozNote').textContent = official || !cur.wozEst ? '' : `De WOZ-waarde per 1 januari ${cur.year} is een schatting, want de beschikking komt pas eind februari ${cur.year + 1}: de laatste officiële WOZ${prev ? ` (${eur(prev.wozXls)}, peildatum 1 januari ${prev.year})` : ''} maal de CBS-prijsindex van bestaande koopwoningen.`;
+  } else $('#vermWozNote').textContent = '';
   renderSchattingen();
   const k0 = v => v == null ? '–' : NUM0.format(Math.round(v / 1000)) + 'k';
   $('#vermTable').innerHTML = `<table class="compact"><thead><tr><th>1 jan</th><th>WOZ</th><th>Spaargeld</th><th>Hypotheek</th><th>Netto</th></tr></thead><tbody>${
@@ -4648,7 +4643,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 17:50';
+const APP_VERSION = '2026-12-04 18:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
