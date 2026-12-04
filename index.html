@@ -2777,9 +2777,17 @@ function renderFlow() {
   const place = (col, x, y0, pad) => { let y = y0; for (const n of col) { n.x = x; n.y = y; n.h = Math.max(2, n.v * k); y += n.h + pad; } };
   place(col0, x0, 2, PAD); place(col1, x1, 2, PAD);
   const nNode = col1[0];
-  const pad2 = Math.max(4, Math.min(PAD, (H - 2 - nNode.y - col2.reduce((a, n) => a + Math.max(2, n.v * k), 0)) / Math.max(1, col2.length - 1)));
-  place(col2, x2, nNode.y, pad2);
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'stroom van bruto naar netto, uitgaven en sparen' }, host);
+  // rechterkolom: elk blok krijgt minstens de hoogte van zijn label (naam + bedrag), zodat het label precies naast zijn eigen stroom staat
+  const LH = 27;
+  { let prev = null;
+    for (const n of col2) {
+      n.x = x2; n.h = Math.max(2, n.v * k);
+      const c = prev ? Math.max(prev.y + prev.h / 2 + Math.max((prev.h + n.h) / 2 + 4, LH), 0) : nNode.y + Math.max(n.h, LH) / 2 - 1;
+      n.y = c - n.h / 2; prev = n;
+    }
+  }
+  const last2 = col2[col2.length - 1], HS = Math.max(H, last2 ? Math.ceil(last2.y + Math.max(last2.h, LH) / 2 + 4) : H);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${HS}`, height: HS, role: 'img', 'aria-label': 'stroom van bruto naar netto, uitgaven en sparen' }, host);
   const info = $('#flowInfo');
   const say = t => { info.innerHTML = t; };
   say(`Bruto samen <b>${money(tot0 - d.overig)}</b> ${unit}: <b>${PCT1.format(d.taxTot / (tot0 - d.overig))}</b> gaat naar loonheffing, <b>${PCT1.format(d.pensTot / (tot0 - d.overig))}</b> naar pensioen. Van netto sparen jullie <b>${PCT1.format(Math.max(0, d.sparen) / d.netTot)}</b>.`);
@@ -2818,9 +2826,9 @@ function renderFlow() {
     r.addEventListener('click', e => { e.stopPropagation(); say(`<b>${esc(n.name)}</b>: ${money(n.v)} ${unit}`); });
   };
   const labels = col => {
-    const LH = 26, pos = col.map(n => n.y + n.h / 2);
+    const pos = col.map(n => n.y + n.h / 2);
     for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + LH);
-    const over = pos.length ? pos[pos.length - 1] - (H - 14) : 0;
+    const over = pos.length ? pos[pos.length - 1] - (HS - 14) : 0;
     if (over > 0) { pos[pos.length - 1] -= over; for (let i = pos.length - 2; i >= 0; i--) pos[i] = Math.min(pos[i], pos[i + 1] - LH); }
     col.forEach((n, i) => {
       const tx = n.x + NW + 5, cy = Math.max(11, pos[i]);
@@ -4587,7 +4595,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 15:10';
+const APP_VERSION = '2026-12-04 15:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
