@@ -4382,6 +4382,9 @@ async function handleFiles(e, slot) {
     catch (err) { notes.push(`${file.name}: kon het bestand niet openen.`); }
   }
   read.sort((a, b) => (aoaOf(a.wb, 'salaris geschiedenis') ? 1 : 0) - (aoaOf(b.wb, 'salaris geschiedenis') ? 1 : 0));
+  const prevAt = DATA && DATA.loadedAt; let failed = false;
+  // tijd waarop het gekozen bestand zelf het laatst is opgeslagen: zo zie je of iOS/Dropbox de nieuwste versie doorgaf
+  const fTime = f => { try { return f.lastModified ? new Date(f.lastModified).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; } catch (e) { return ''; } };
   for (const { file, wb } of read) {
     try {
       const isMain = !!aoaOf(wb, 'salaris geschiedenis');
@@ -4389,7 +4392,7 @@ async function handleFiles(e, slot) {
       if (!isMain && slot === 'main') notes.push(`Let op: ${file.name} is niet het financieel overzicht. Ik probeer het als externe data in te laden.`);
       if (isMain) {
         applyData(buildFromWorkbook(wb, file.name));
-        notes.push(`${file.name}: ${DATA.hist.length} salarisregels, ${DATA.verm.length} jaren vermogen, ${DATA.inuit.uit.length} uitgavenposten${DATA.cao.length ? `, ${DATA.cao.length} cao-afspraken` : ''}.`);
+        notes.push(`${file.name}${fTime(file) ? ` (bestand opgeslagen ${fTime(file)})` : ''}: ${DATA.hist.length} salarisregels, ${DATA.verm.length} jaren vermogen, ${DATA.inuit.uit.length} uitgavenposten${DATA.cao.length ? `, ${DATA.cao.length} cao-afspraken` : ''}.`);
       } else {
         const ext = parseExt(wb, file.name);
         applyExt(ext);
@@ -4398,11 +4401,14 @@ async function handleFiles(e, slot) {
         updateStatus(); renderAll();
       }
     } catch (err) {
-      notes.push(`${file.name}: ${err && err.message ? err.message : err}`);
+      failed = true; console.error(err);
+      notes.push(`${file.name}${fTime(file) ? ` (bestand opgeslagen ${fTime(file)})` : ''} kon niet worden verwerkt: ${String(err && err.message ? err.message : err).replace(/\.$/, '')}.`);
     }
   }
+  if (read.length < files.length) failed = true;
   save();
-  msg.textContent = 'Geladen: ' + notes.join(' ');
+  if (failed) { msg.innerHTML = `<span class="neg"><b>Niet (helemaal) gelukt.</b></span> ${esc(notes.join(' '))}${prevAt ? ` De app gebruikt nog de gegevens die op ${esc(new Date(prevAt).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))} zijn ingelezen.` : ''}`; }
+  else msg.textContent = 'Geladen: ' + notes.join(' ');
   e.target.value = '';
   if (DATA) shareNow(true);
 }
@@ -4643,7 +4649,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 18:00';
+const APP_VERSION = '2026-12-04 19:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
