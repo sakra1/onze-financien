@@ -150,11 +150,14 @@ table.schat tr.grp th { text-align: left; font-size: 11px; text-transform: upper
 .millegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--s1); }
 .millegend i.s { background: var(--ink-2); border-color: var(--ink-2); } .millegend i.o { background: var(--card); border-color: var(--ink-2); }
 .bnbar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 2px; margin: -4px 0 8px; background: var(--bg); }
-.bn-wa > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bn-wa > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; }
 .bn-wa > summary::-webkit-details-marker { display: none; }
+.bn-wa > summary > * { grid-column: 1; }
 .bn-wa > summary h3 { margin: 0; }
-.bn-wa > summary h3::before { content: '▸ '; color: var(--ink-3); }
-.bn-wa[open] > summary h3::before { content: '▾ '; }
+/* pijltje rechts op de titelregel: wijst naar rechts als het dicht is, omlaag als het open is */
+.bn-wa > summary::after { content: ''; grid-column: 2; grid-row: 1; width: 7px; height: 7px; margin-right: 4px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(-45deg); transition: transform .15s; }
+.bn-wa[open] > summary::after { transform: rotate(45deg); margin-top: -4px; }
+.bn-wa > summary .seg { grid-column: 1 / -1; }
 .bn-wa[open] > summary { margin-bottom: 10px; }
 #ibCard > summary { flex-wrap: wrap; }
 #ibCard .ibseg { flex-basis: 100%; margin-top: 8px; display: flex; }
@@ -4645,7 +4648,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 16:50';
+const APP_VERSION = '2026-12-04 17:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
