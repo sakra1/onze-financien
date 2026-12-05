@@ -318,13 +318,28 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 /* Toekomst-tegels: label, getal en toelichting per rij op dezelfde hoogte (subgrid) */
 #tTiles { grid-auto-rows: auto; }
 #tTiles .tile { grid-row: span 3; grid-template-rows: subgrid; gap: 2px; }
-#tTiles .tile.mil-row { grid-row: auto; grid-template-rows: none; }
 .ms3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
 .ms3 .ms { display: grid; gap: 1px; }
 .ms3 .ms span { font-size: 11px; color: var(--ink-3); }
 .ms3 .ms b { font-size: 17px; }
 .ms3 .ms em { font-size: 11px; color: var(--ink-3); font-style: normal; }
-#tYears table { font-size: 13px; } #tYears td, #tYears th { padding-left: 4px; padding-right: 4px; }
+/* Toekomst: jaar voor jaar */
+.tyr { border-top: 1px solid var(--line); padding: 8px 0; }
+.tyr:first-child { border-top: 0; }
+.tyr > details > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 44px 1fr auto 12px; align-items: baseline; gap: 8px; }
+.tyr > details > summary::-webkit-details-marker { display: none; }
+.tyr > details > summary::after { content: ''; width: 6px; height: 6px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(-45deg); align-self: center; transition: transform .15s; }
+.tyr > details[open] > summary::after { transform: rotate(45deg); }
+.tyr .y { font-weight: 700; }
+.tyr .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tyr .amt small { font-weight: 400; color: var(--ink-3); font-size: 11px; }
+.tyr .d { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tyr .brk { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 13px; margin: 6px 0 0 52px; font-variant-numeric: tabular-nums; }
+.tyr .brk span:nth-child(even) { text-align: right; }
+.tyr ul { margin: 4px 0 0 52px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.tyr li { padding: 1px 0; }
+.tyr li.ms { color: #B07F00; font-weight: 600; }
+#tAssume .seg { margin: 4px 0 2px; }
 .rows .r.total { font-weight: 700; }
 .rows .r > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rows .r > span:first-child { min-width: 0; }
@@ -798,29 +813,26 @@ section.swiping .pinned-row { visibility: hidden; }
     </details>
     </div>
     <div class="sub" data-subview="wa">
-      <div class="seg subseg" role="group" aria-label="Bedragen" id="tPriceSeg">
-        <button type="button" data-tprice="nom" aria-pressed="true">Euro's van dat jaar</button>
-        <button type="button" data-tprice="real" aria-pressed="false">In prijzen van nu</button>
-      </div>
-      <div class="note" id="tPriceNote" style="padding:0 2px"></div>
+      <details class="card bn-wa" id="tAssume"><summary><h3>Waarmee is gerekend</h3><span class="small" id="tAssumeSum"></span></summary>
+        <div class="seg" role="group" aria-label="Bedragen" id="tPriceSeg">
+          <button type="button" data-tprice="nom" aria-pressed="true">Euro's van dat jaar</button>
+          <button type="button" data-tprice="real" aria-pressed="false">In prijzen van nu</button>
+        </div>
+        <div class="note" id="tPriceNote"></div>
+        <div id="tInputs"></div>
+      </details>
       <div class="tiles" id="tTiles"></div>
       <div class="card" id="sec-toekomst">
-        <div class="card-head"><h2>Vermogen de komende 10 jaar</h2><span class="tiny">per 1 januari · band = voorzichtig tot gunstig</span></div>
+        <div class="card-head"><h2>Vermogen de komende 10 jaar</h2><span class="tiny">per 1 januari · band = voorzichtig tot gunstig · ★ = mijlpaal</span></div>
         <div class="controls" id="tChips"></div>
         <div class="chart" id="tChart"></div>
         <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="tTable"></div></details>
       </div>
-      <div class="card" id="tEvents"></div>
       <div class="card" id="sec-tjaar">
-        <div class="card-head"><h2>Sparen per maand</h2><span class="tiny" id="tDecSub"></span></div>
-        <div class="legend" id="tDecLeg"></div>
-        <div class="chart" id="tDec"></div>
-        <div class="note" id="tDecNote"></div>
-        <h3>Per jaar</h3>
-        <div class="tablewrap" id="tYears"></div>
+        <div class="card-head"><h2>Jaar voor jaar</h2><span class="tiny">sparen per maand en wat er verandert · tik op een jaar voor de bedragen</span></div>
+        <div id="tYears"></div>
         <div class="note" id="tYearsNote"></div>
       </div>
-      <div class="card" id="tInputs"></div>
       <div class="note" id="tNote" style="padding:0 2px"></div>
     </div>
   </section>
@@ -1285,6 +1297,14 @@ function lineChart(host, series, opts) {
     const lastActual = firstProg < 0 ? pts[pts.length - 1] : pts[Math.max(0, firstProg - 1)];
     if (!opts.step && !opts.noDots && pts.length <= 45) for (const p of pts) el('circle', { cx: X(p.x), cy: Y(p.y), r: 2.4, fill: col, opacity: p.prog ? 0.5 : 1 }, svg);
     el('circle', { cx: X(lastActual.x), cy: Y(lastActual.y), r: 4, fill: col, stroke: card, 'stroke-width': 2 }, svg);
+  }
+  // markeringen (bijvoorbeeld mijlpalen): ster met een kort label erboven
+  for (const mk of opts.marks || []) {
+    if (mk.x < xMin || mk.x > xMax || mk.y < y0 || mk.y > y1) continue;
+    const cx = X(mk.x), cy = Y(mk.y), pts = [];
+    for (let i = 0; i < 10; i++) { const rr = i % 2 ? 3.2 : 7.5, a = -Math.PI / 2 + i * Math.PI / 5; pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`); }
+    el('polygon', { points: pts.join(' '), fill: '#E0A100', stroke: card, 'stroke-width': 1.2 }, svg);
+    if (mk.label) { const right = cx > W * 0.75, t = el('text', { x: right ? cx - 9 : cx + 9, y: cy + 4, 'font-size': 10.5, 'font-weight': 600, fill: '#B07F00', 'text-anchor': right ? 'end' : 'start' }, svg); t.textContent = mk.label; }
   }
   // hover layer
   const cross = el('line', { y1: m.t, y2: H - m.b, stroke: ink3, 'stroke-width': 1, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
@@ -2046,16 +2066,6 @@ function milChart(M) {
   return `<svg class="milsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="netto vermogen en onderdelen naar ${T / 1e6} miljoen">${g}</svg>
     <div class="millegend">${comps.map(c => `<span><i style="background:var(${c.c});border-color:var(${c.c})"></i>${c.n}</span>`).join('')}</div>
     <div class="millegend"><span><i class="s"></i>werkelijk</span><span><i class="o"></i>geschat (gestippeld)</span><span><b style="color:var(--s1);font-size:9px;line-height:1">◆</b> vandaag</span>${M.extrap || M.never ? '<span><i class="d"></i>doorgerekend</span><span><i class="b"></i>voorzichtig – gunstig</span>' : ''}${M.t != null ? `<span><b class="star">★</b>€ ${T / 1e6} mln bereikt</span>` : ''}</div>`;
-}
-// mijlpalen bij Toekomst: wanneer het netto vermogen 1, 2 en 3 miljoen haalt (zelfde doorrekening, in bedragen van dat moment)
-function milRow() {
-  const yr = t => new Date(t).getUTCFullYear();
-  const cell = T => { let M = null; try { M = miljoen(T); } catch (e) { }
-    if (!M) return '';
-    const b = M.never ? `niet vóór ${M.lastY + 45}` : M.t == null ? 'bereikt' : M.past ? 'bereikt' : fmtMonth(M.t);
-    const em = M.never ? 'niet binnen 45 jaar' : M.t == null ? `al vóór ${yr(M.before)}` : M.past ? `sinds ${fmtMonth(M.t)}` : M.lo && M.hi ? (yr(M.lo) === yr(M.hi) ? 'in alle varianten' : `${yr(M.hi)} tot ${yr(M.lo)}`) : 'schatting';
-    return `<div class="ms"><span>€ ${T / 1e6} miljoen</span><b>${b}</b><em>${em}</em></div>`; };
-  return `<div class="tile mil-row" style="grid-column:1/-1;grid-row:auto"><span>Mijlpalen netto vermogen</span><div class="ms3">${[1e6, 2e6, 3e6].map(cell).join('')}</div></div>`;
 }
 function milTile(M) {
   if (!M) return '';
@@ -2948,10 +2958,19 @@ function futFacts(o, F) {
   }
   return { free, freeHow, ev };
 }
+// mijlpalen (1, 2, 3 miljoen, in euro's van dat moment) als ster op de lijn van het netto vermogen
+function tMarks(pts) {
+  const out = [];
+  for (const T of [1e6, 2e6, 3e6]) for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (a.nn < T && b.nn >= T) { const f = (T - a.nn) / (b.nn - a.nn); out.push({ x: a.x + f * (b.x - a.x), y: a.net + f * (b.net - a.net), label: `€ ${T / 1e6} mln` }); break; }
+  }
+  return out;
+}
 function renderToekomst() {
   initW();
   const o = futOpts(1), F = futureRows(o);
-  if (!F) { for (const id of ['tTiles', 'tChart', 'tTable', 'tYears', 'tEvents', 'tChips']) $('#' + id).innerHTML = ''; $('#tNote').textContent = 'Voor de toekomst is een basisjaar nodig: zie de tab Vermogen → Wat de app heeft geschat.'; renderTInputs(o, THIS_YEAR + 1); return; }
+  if (!F) { for (const id of ['tTiles', 'tChart', 'tTable', 'tYears', 'tChips']) $('#' + id).innerHTML = ''; $('#tNote').textContent = 'Voor de toekomst is een basisjaar nodig: zie de tab Vermogen → Wat de app heeft geschat.'; renderTInputs(o, THIS_YEAR + 1); return; }
   const lo = futureRows(futOpts(0)), hi = futureRows(futOpts(2));
   const V = {}; DATA.verm.forEach(r => V[r.year] = r);
   const Y1 = F.Y1, rows = F.rows, end = rows[rows.length - 1];
@@ -2965,8 +2984,8 @@ function renderToekomst() {
     : `Alle bedragen zijn de euro's van dat jaar: salarissen, uitgaven en belastinggrenzen groeien mee met de inflatie (${PCT1.format(o.infl)} per jaar). Een euro in ${end.year} is minder waard dan nu.`;
   // grafiek: per 1 januari, vanaf het eerste toekomstige jaar
   const pts = [];
-  for (let y = THIS_YEAR + 1; y <= Y1 + 1; y++) { const r = V[y], d = dS(y); if (r && r.net != null) pts.push({ x: y, net: r.net / d, sp: r.spaar / d, ow: (r.woz - r.hyp) / d, h: r.hyp / d, w: r.woz / d, est: true }); }
-  for (const r of rows) { const d = dS(r.year + 1); pts.push({ x: r.year + 1, net: r.net1 / d, sp: r.S1 / d, ow: (r.W1 - r.H1) / d, h: r.H1 / d, w: r.W1 / d }); }
+  for (let y = THIS_YEAR + 1; y <= Y1 + 1; y++) { const r = V[y], d = dS(y); if (r && r.net != null) pts.push({ x: y, nn: r.net, net: r.net / d, sp: r.spaar / d, ow: (r.woz - r.hyp) / d, h: r.hyp / d, w: r.woz / d, est: true }); }
+  for (const r of rows) { const d = dS(r.year + 1); pts.push({ x: r.year + 1, nn: r.net1, net: r.net1 / d, sp: r.S1 / d, ow: (r.W1 - r.H1) / d, h: r.H1 / d, w: r.W1 / d }); }
   const C = UI.tChips, band = { lo: new Map(), hi: new Map(), opacity: 0.14 };
   for (const p of pts) if (p.est) { band.lo.set(p.x, p.net); band.hi.set(p.x, p.net); }
   lo.rows.forEach(r => band.lo.set(r.year + 1, r.net1 / dS(r.year + 1))); hi.rows.forEach(r => band.hi.set(r.year + 1, r.net1 / dS(r.year + 1)));
@@ -2974,48 +2993,36 @@ function renderToekomst() {
     { name: 'Netto vermogen', color: '--s1', points: C.net ? pts.map(p => ({ x: p.x, y: p.net })) : [] },
     { name: 'Spaargeld', color: '--s3', points: C.sp ? pts.map(p => ({ x: p.x, y: p.sp })) : [] },
     { name: 'Overwaarde', color: '--s2', points: C.ow ? pts.map(p => ({ x: p.x, y: p.ow })) : [] }
-  ], { label: 'vermogen de komende jaren', bands: C.net ? [band] : [], xFmt: String, tipTitle: v => `1 jan ${v}`, yFmt: compactEur, tipFmt: eur });
+  ], { label: 'vermogen de komende jaren', bands: C.net ? [band] : [], xFmt: String, tipTitle: v => `1 jan ${v}`, yFmt: compactEur, tipFmt: eur, marks: C.net ? tMarks(pts) : [] });
   chips($('#tChips'), [['net', 'Netto vermogen', '--s1'], ['sp', 'Spaargeld', '--s3'], ['ow', 'Overwaarde', '--s2']], C, renderToekomst);
   $('#tTable').innerHTML = `<table><thead><tr><th>1 jan</th><th>Spaargeld</th><th>Hypotheek</th><th>WOZ</th><th>Netto vermogen</th></tr></thead><tbody>${pts.map(p => {
     return `<tr><td>${p.x}${p.est ? ' *' : ''}</td><td>${eur(p.sp)}</td><td>${eur(p.h)}</td><td>${eur(p.w)}</td><td>${eur(p.net)}</td></tr>`; }).join('')}</tbody></table><div class="note">* uit de tab Vermogen</div>`;
-  // tegels
+  // tegels: waar komen we uit
   const lo1 = lo.rows[lo.rows.length - 1], hi1 = hi.rows[hi.rows.length - 1];
   const { free, freeHow, ev } = futFacts(o, F);
   const svY1 = F.r1.svEst / dF(Y1), svEnd = end.sv / dF(end.year), dE = dS(end.year + 1);
   $('#tTiles').innerHTML = `
     <div class="tile"><span>Netto vermogen 1 jan ${end.year + 1}</span><b>${eur(end.net1 / dE)}</b><em>${eur(lo1.net1 / dE)} tot ${eur(hi1.net1 / dE)}</em></div>
-    <div class="tile"><span>Spaargeld 1 jan ${end.year + 1}</span><b>${eur(end.S1 / dE)}</b><em>nu ${eur(V[THIS_YEAR] ? V[THIS_YEAR].spaar : 0)}</em></div>
     <div class="tile"><span>Hypotheek afgelost</span><b>${free ?? 'na ' + (end.year)}</b><em>${freeHow}</em></div>
-    <div class="tile"><span>Sparen per maand</span><b>${eur(svEnd / 12)}</b><em>in ${end.year}; in ${Y1}: ${eur(svY1 / 12)}</em></div>
-    ${milRow()}`;
-  $('#tEvents').innerHTML = `<div class="card-head"><h2>Wat verandert er</h2></div>${ev.length ? `<div class="rows tev">${ev.map(([y, t]) => `<div class="r"><b>${y}</b><span>${esc(t)}</span></div>`).join('')}</div>` : '<div class="note">Geen bekende veranderingen.</div>'}
-    <div class="note">Een post die begint of stopt zet je in in_uit met de kolommen <b>vanaf</b> en <b>tot en met</b> (bijvoorbeeld "sep 2027"). Kinderbijslag uit de parameter kinderbijslag.</div>`;
-  // per jaar
+    <div class="tile" style="grid-column:1/-1"><span>Sparen per maand</span><b>${eur(svY1 / 12)} → ${eur(svEnd / 12)}</b><em>${Y1} → ${end.year}</em></div>`;
+  // jaar voor jaar: sparen per maand, wat er verandert, en (uitklapbaar) de bedragen
   const yrs = [];
   const r1 = F.r1; { const d = dF(Y1); yrs.push({ y: Y1, tn: r1.svTn / d, woon: ((r1.rente || 0) + (r1.aflossing || 0)) / d, sv: r1.svEst / d, est: true }); }
   for (const r of rows) { const d = dF(r.year); yrs.push({ y: r.year, tn: (r.tn + r.intD) / d, woon: (r.R + r.Af) / d, sv: r.sv / d }); }
   for (const q of yrs) q.uit = q.tn - q.woon - q.sv;
-  // waardoor verandert het sparen tegenover Y1? per maand, opgesplitst
-  const r1x = F.r1, w1 = (r1x.rente || 0) + (r1x.aflossing || 0);
-  const parts = [['sal', 'Salarissen', '--s1'], ['uit', REAL ? 'Uitgaven' : 'Uitgaven (inflatie)', '--s4'], ['kb', 'Kinderbijslag', '--s2'], ['post', 'Posten met datum', '--s5'], ['won', 'Hypotheek, rente en belasting', '--s3']];
-  const vals = Object.fromEntries(parts.map(p => [p[0], {}])), tot = {};
-  const a1 = 12 * dF(Y1);
-  for (const r of rows) {
-    const y = r.year, a = 12 * dF(y), d = {
-      sal: r.tn / a - r1x.svTn / a1, uit: -(r.base / a - r1x.svBase / a1), kb: r.kbD / a - (r1x.svKb || 0) / a1,
-      post: -(r.pD / a - (r1x.svPosts || 0) / a1), won: (-(r.R + r.Af) + r.intD - r.b3D - r.ewD) / a + w1 / a1 };
-    for (const k in d) vals[k][y] = d[k];
-    tot[y] = r.sv / a - r1x.svEst / a1;
-  }
-  barChart($('#tDec'), rows.map(r => r.year), parts.map(([k, name, color]) => ({ k, name, color, values: vals[k], on: true })),
-    { stack: true, label: 'verschil in sparen per maand', yFmt: v => eur(v), fmt: v => (v >= 0 ? '+' : '−') + eur(Math.abs(v)), totals: { values: tot, color: '--ink' } });
-  $('#tDecLeg').innerHTML = parts.map(([, n, c]) => `<span style="--c:var(${c})">${n}</span>`).join('') + `<span class="dotline" style="--c:var(--ink)">Totaal</span>`;
-  $('#tDecSub').textContent = `verschil met ${Y1}`;
-  $('#tDecNote').textContent = `Per jaar hoeveel jullie per maand meer (boven de nul) of minder (onder de nul) sparen dan in ${Y1} (${eur(r1x.svEst / a1)} per maand), en waardoor.${REAL ? ' In prijzen van nu: ook gelijkblijvende bedragen worden zo elk jaar minder waard.' : ''} De lijn is het totaal. Posten met datum: de regels in in_uit met vanaf of tot en met, zoals de studie van de kinderen.`;
-  $('#tYears').innerHTML = `<table><thead><tr><th>Jaar</th><th>Inkomen</th><th>Uitgaven</th><th>Hypotheek</th><th>Sparen</th></tr></thead><tbody>${yrs.map(q =>
-    `<tr${q.est ? ' class="muted"' : ''}><td>${q.y}</td><td>${eur(q.tn)}</td><td>${eur(q.uit)}</td><td>${eur(q.woon)}</td><td>${eur(q.sv)}</td></tr>`).join('')}</tbody></table>`;
-  $('#tYearsNote').textContent = `Inkomen = de netto salarissen samen, plus de extra rente op het groeiende spaargeld. Hypotheek = rente en aflossing. Uitgaven = de rest: het patroon van het basisjaar ${DATA.proj.anchor} plus inflatie, min de verandering in kinderbijslag, plus posten die beginnen of stoppen, plus box 3 en de belasting op de eigen woning. Een eenmalige aflossing uit spaargeld staat niet in Sparen.`;
-  $('#tNote').textContent = `${Y1} komt uit de tab Vermogen; daarna rekent Toekomst door met de aannames hierboven. Netto salarissen met de belastingregels van ${Y1}, meegegroeid met de inflatie; zonder periodieken, alleen de cao (inflatie plus de loonstijging boven inflatie). Band: voorzichtig (WOZ ${PCT1.format(o.woz - 0.02)}, spaarrente 1 procentpunt lager, loon 0,5 procentpunt lager) tot gunstig (andersom). Dezelfde berekening schat ook wanneer jullie het miljoen halen.`;
+  const evBy = {}; for (const [y, t] of ev) (evBy[y] = evBy[y] || []).push(t);
+  $('#tYears').innerHTML = yrs.map((q, i) => {
+    const pm = q.sv / 12, prev = i ? yrs[i - 1].sv / 12 : null, dd = prev == null ? null : pm - prev;
+    const evs = evBy[q.y] || [];
+    return `<div class="tyr"><details><summary><span class="y">${q.y}</span><span class="amt">${eur(pm)} <small>per maand</small></span><span class="d">${dd == null ? '' : Math.abs(dd) < 0.5 ? '±0' : (dd > 0 ? '+' : '−') + eur(Math.abs(dd))}</span></summary>
+      <div class="brk"><span>Inkomen</span><span>${eur(q.tn)}</span><span>Uitgaven</span><span>− ${eur(q.uit)}</span><span>Hypotheek (rente en aflossing)</span><span>− ${eur(q.woon)}</span><span><b>Sparen per jaar</b></span><span><b>${eur(q.sv)}</b></span></div></details>
+      ${evs.length ? `<ul>${evs.map(t => `<li${/^Netto vermogen komt boven/.test(t) ? ' class="ms"' : ''}>${/^Netto vermogen komt boven/.test(t) ? '★ ' : ''}${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
+  }).join('');
+  $('#tYearsNote').textContent = `${Y1} komt uit de tab Vermogen. Het getal rechts is het verschil met het jaar ervoor. Inkomen = de netto salarissen samen, plus de extra rente op het groeiende spaargeld. Uitgaven = het patroon van het basisjaar ${DATA.proj.anchor} plus inflatie, min de verandering in kinderbijslag, plus posten die beginnen of stoppen, plus box 3 en de belasting op het eigen huis. Een post die begint of stopt zet je in in_uit met de kolommen vanaf en tot en met.`;
+  $('#tNote').textContent = `Netto salarissen met de belastingregels van ${Y1}, meegegroeid met de inflatie; zonder periodieken, alleen de cao (inflatie plus de loonstijging boven inflatie). Band: voorzichtig (WOZ ${PCT1.format(o.woz - 0.02)}, rente ${PCT1.format(Math.max(0, o.rend - 0.01))}) tot gunstig (WOZ ${PCT1.format(o.woz + 0.02)}, rente ${PCT1.format(o.rend + 0.01)}).`;
+  // samenvatting van de aannames (ingeklapt bovenaan)
+  const toelTxt = ['S', 'E'].filter(w => o.toel[w] != null).map(w => `toelage ${w === 'S' ? 'Sander' : 'Ellen'} t/m ${o.toel[w]}`);
+  $('#tAssumeSum').textContent = [`inflatie ${PCT1.format(o.infl)}`, `loon ${o.real >= 0 ? '+' : ''}${PCT1.format(o.real)}`, `spaarrente ${PCT1.format(o.rend)}`, `WOZ +${PCT1.format(o.woz)}`, ...toelTxt, ...(o.aflos > Y1 ? [`aflossen in ${o.aflos}`] : []), REAL ? 'in prijzen van nu' : ''].filter(Boolean).join(' · ');
   renderTInputs(o, Y1);
 }
 $$('[data-tprice]').forEach(b => b.addEventListener('click', () => { const s = futSaved(); s.prices = b.dataset.tprice; futSave(s); renderToekomst(); }));
@@ -3027,14 +3034,14 @@ function renderTInputs(o, Y1) {
      <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
   const yrsSel = (id, label, val, first, none) => `<div class="field"><div class="lbl"><label for="${id}">${label}</label></div><select id="${id}">${none.map(([v, t]) => `<option value="${v}"${String(val ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}${Array.from({ length: 11 }, (_, i) => first + i).map(y => `<option value="${y}"${val === y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>`;
   const toelW = ['S', 'E'].filter(w => DATA.bn[w] && DATA.bn[w].toelage > 0);
-  $('#tInputs').innerHTML = `<div class="card-head"><h2>Aannames</h2><button class="btn" type="button" id="tReset">Herstel</button></div>
+  $('#tInputs').innerHTML = `<div style="display:flex;justify-content:flex-end;margin:6px 0 2px"><button class="btn sm" type="button" id="tReset">Standaard herstellen</button></div>
     ${f('t-infl', 'Inflatie per jaar', 0, 0.06, 0.001, o.infl)}
     ${f('t-real', 'Loonstijging boven inflatie', -0.01, 0.02, 0.001, o.real)}
     ${f('t-rend', 'Spaarrente', 0, 0.05, 0.001, o.rend)}
     ${f('t-woz', 'Stijging WOZ-waarde per jaar', 0, 0.08, 0.005, o.woz)}
     ${toelW.map(w => yrsSel('t-toel-' + w, `Toelage ${w === 'S' ? 'Sander' : 'Ellen'} tot en met`, o.toel[w], THIS_YEAR, [['', 'blijft']])).join('')}
     ${yrsSel('t-aflos', 'Hypotheek in één keer aflossen', o.aflos > Y1 ? o.aflos : null, Y1 + 1, [['', 'nee, volgens schema']])}
-    <div class="note">Al in ${Y1} of eerder aflossen? Vul het bedrag in bij vermogen IB in de kolom extra aflossing van dat jaar. Dan rekenen de tab Vermogen en Toekomst er allebei mee; ${Y1} rekent Toekomst niet zelf, dat jaar komt uit Over de jaren.</div>
+    <div class="note">Al in ${Y1} of eerder aflossen? Vul het bedrag in bij vermogen IB in de kolom extra aflossing van dat jaar. Dan rekenen de tab Vermogen en Toekomst er allebei mee; ${Y1} rekent Toekomst niet zelf, dat jaar komt uit de tab Vermogen.</div>
     <div class="note">Standaard: inflatie ${pct(def.infl)} (${pctPar(((EXT && EXT.params) || {}).inflatie_prognose) != null ? 'parameter inflatie_prognose' : 'aanname'}), loon ${pct(def.real)} boven inflatie, spaarrente ${pct(def.rend)}, WOZ ${pct(def.woz)}. Je keuzes blijven bewaard op dit toestel.</div>`;
   const save = (k, v) => { const s = futSaved(); if (k.startsWith('toel.')) { s.toel = s.toel || {}; s.toel[k.slice(5)] = v; } else s[k] = v; futSave(s); };
   for (const [id, k] of [['t-infl', 'infl'], ['t-real', 'real'], ['t-rend', 'rend'], ['t-woz', 'woz']]) {
@@ -4585,7 +4592,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-05 16:30';
+const APP_VERSION = '2026-12-05 17:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
