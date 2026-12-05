@@ -82,7 +82,7 @@ header.top .src { font-size: 12px; opacity: .85; white-space: nowrap; overflow: 
 header.top .btn { background: transparent; color: var(--accent-ink); border-color: currentColor; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(var(--navh, 80px) + 16px); display: grid; gap: 14px; overflow-x: clip; touch-action: pan-y pinch-zoom; }
+main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(max(var(--navh, 0px), 52px + 6px + env(safe-area-inset-bottom)) + 16px); display: grid; gap: 14px; overflow-x: clip; touch-action: pan-y pinch-zoom; }
 html, body { overflow-x: clip; }
 /* geen terugveren boven- en onderaan de pagina: daarbij schuift de kop mee en schokken de vastgezette keuzeregels */
 html, body { overscroll-behavior-y: none; }
@@ -385,6 +385,8 @@ nav.tabs {
 @media (display-mode: standalone) {
   header.top { padding-top: calc(28px + env(safe-area-inset-top)); }
   nav.tabs { padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
+  /* ondergrens voor de ruimte onderaan, ook als de meting van de tabbalk (--navh) te vroeg is gedaan */
+  main { padding-bottom: calc(max(var(--navh, 0px), 52px + max(6px, env(safe-area-inset-bottom) - 16px)) + 16px); }
 }
 nav.tabs a { text-decoration: none; color: var(--ink-3); display: grid; justify-items: center; gap: 2px; font-size: 10.5px; font-weight: 600; padding: 4px 6px; border-radius: 10px; }
 nav.tabs a svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -4357,7 +4359,10 @@ setHdr(); window.addEventListener('resize', setHdr);
 // hoogte van de tabbalk onderin: de pagina krijgt precies zoveel ruimte onderaan, zodat hij alleen scrolt als dat nodig is
 const setNav = () => { const n = document.querySelector('nav.tabs'); if (n) document.documentElement.style.setProperty('--navh', n.getBoundingClientRect().height + 'px'); };
 setNav(); window.addEventListener('resize', setNav); window.addEventListener('load', setNav);
-try { new ResizeObserver(setNav).observe(document.querySelector('nav.tabs')); } catch (e) { }
+// border-box: de veilige zone onderin (padding) telt mee; iOS past die soms pas na het starten toe
+try { new ResizeObserver(setNav).observe(document.querySelector('nav.tabs'), { box: 'border-box' }); } catch (e) { }
+window.addEventListener('pageshow', setNav); document.addEventListener('visibilitychange', setNav);
+setTimeout(setNav, 600); setTimeout(setNav, 2000);
 try { new ResizeObserver(setHdr).observe(document.querySelector('header.top')); } catch (e) { }
 window.addEventListener('load', setHdr); window.addEventListener('pageshow', setHdr);
 
@@ -4562,7 +4567,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-05 09:20';
+const APP_VERSION = '2026-12-05 09:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
