@@ -147,10 +147,6 @@ table.schat tr.sum th, table.schat tr.sum td { font-weight: 700; border-top: 1px
 table.schat tr.grp th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); padding-top: 10px; }
 .legend .dotline::before, #spLegend .dotline::before { border-radius: 50%; }
 .tile em .exp { font-weight: 600; color: var(--ink); }
-.milsvg { width: 100%; height: auto; display: block; margin: 6px 0 2px; }
-.millegend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--ink-2); margin-top: 2px; }
-.millegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid var(--s1); }
-.millegend i.s { background: var(--ink-2); border-color: var(--ink-2); } .millegend i.o { background: var(--card); border-color: var(--ink-2); }
 .bnbar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 2px; margin: -4px 0 8px; background: var(--bg); }
 .bn-wa > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; }
 .bn-wa > summary::-webkit-details-marker { display: none; }
@@ -182,13 +178,6 @@ b.ctr .odo-d { display: inline-block; height: 1.15em; overflow: hidden; }
 b.ctr .odo-c { display: inline-block; height: 1.15em; }
 b.ctr .odo-s { display: flex; flex-direction: column; will-change: transform; }
 b.ctr .odo-s > span { display: block; height: 1.15em; }
-.milhead { margin: 10px 0 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-.milhead b { font-family: var(--font-display); font-size: 22px; font-weight: 700; }
-.milsvg { touch-action: pan-y; cursor: crosshair; }
-.miltip { position: absolute; top: 0; z-index: 3; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 8px rgba(0,0,0,.12); pointer-events: none; max-width: 260px; }
-.millegend i.b { background: var(--s1); opacity: .2; border: none; border-radius: 2px; width: 14px; }
-.millegend i.d { border: none; border-top: 2px dotted var(--ink-2); border-radius: 0; height: 0; vertical-align: 3px; }
-.millegend .star { color: #E0A100; font-size: 13px; margin-right: 3px; }
 .tiles3.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 2px; min-width: 0; align-content: start; }
 .tile span { font-size: 12px; color: var(--ink-2); }
@@ -315,31 +304,6 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .rows .r:last-child { border-bottom: 0; }
 .rows.tev .r { justify-content: flex-start; align-items: baseline; }
 .rows.tev .r > span:last-child { white-space: normal; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-/* Toekomst-tegels: label, getal en toelichting per rij op dezelfde hoogte (subgrid) */
-#tTiles { grid-auto-rows: auto; }
-#tTiles .tile { grid-row: span 3; grid-template-rows: subgrid; gap: 2px; }
-.ms3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
-.ms3 .ms { display: grid; gap: 1px; }
-.ms3 .ms span { font-size: 11px; color: var(--ink-3); }
-.ms3 .ms b { font-size: 17px; }
-.ms3 .ms em { font-size: 11px; color: var(--ink-3); font-style: normal; }
-/* Toekomst: jaar voor jaar */
-.tyr { border-top: 1px solid var(--line); padding: 8px 0; }
-.tyr:first-child { border-top: 0; }
-.tyr > details > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 44px 1fr auto 12px; align-items: baseline; gap: 8px; }
-.tyr > details > summary::-webkit-details-marker { display: none; }
-.tyr > details > summary::after { content: ''; width: 6px; height: 6px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(-45deg); align-self: center; transition: transform .15s; }
-.tyr > details[open] > summary::after { transform: rotate(45deg); }
-.tyr .y { font-weight: 700; }
-.tyr .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
-.tyr .amt small { font-weight: 400; color: var(--ink-3); font-size: 11px; }
-.tyr .d { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.tyr .brk { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 13px; margin: 6px 0 0 52px; font-variant-numeric: tabular-nums; }
-.tyr .brk span:nth-child(even) { text-align: right; }
-.tyr ul { margin: 4px 0 0 52px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
-.tyr li { padding: 1px 0; }
-.tyr li.ms { color: #B07F00; font-weight: 600; }
-#tAssume .seg { margin: 4px 0 2px; }
 .rows .r.total { font-weight: 700; }
 .rows .r > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rows .r > span:first-child { min-width: 0; }
@@ -743,7 +707,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <button type="button" class="chip" data-jump="sec-vermogen">Vermogen</button>
       <button type="button" class="chip" data-jump="sec-sparen">Sparen</button>
       <button type="button" class="chip" data-jump="sec-wonen">Wonen</button>
-      <button type="button" class="chip" data-jump="wa">Toekomst</button>
     </div>
     <div class="sub active" data-subview="ov-verm">
     <div class="card" id="sec-vermogen">
@@ -812,28 +775,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="note">Alles wat niet in je Excel staat maar door de app is berekend. Vul je een waarde zelf in, dan verdwijnt het †.</div>
     </details>
     </div>
-    <div class="sub" data-subview="wa">
-      <details class="card bn-wa" id="tAssume"><summary><h3>Waarmee is gerekend</h3><span class="small" id="tAssumeSum"></span></summary>
-        <div class="seg" role="group" aria-label="Bedragen" id="tPriceSeg">
-          <button type="button" data-tprice="nom" aria-pressed="true">Euro's van dat jaar</button>
-          <button type="button" data-tprice="real" aria-pressed="false">In prijzen van nu</button>
-        </div>
-        <div class="note" id="tPriceNote"></div>
-        <div id="tInputs"></div>
-      </details>
-      <div class="tiles" id="tTiles"></div>
-      <div class="card" id="sec-toekomst">
-        <div class="card-head"><h2>Vermogen de komende 10 jaar</h2><span class="tiny">per 1 januari · band = voorzichtig tot gunstig · ★ = mijlpaal</span></div>
-        <div class="controls" id="tChips"></div>
-        <div class="chart" id="tChart"></div>
-        <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="tTable"></div></details>
-      </div>
-      <div class="card" id="sec-tjaar">
-        <div class="card-head"><h2>Jaar voor jaar</h2><span class="tiny">sparen per maand en wat er verandert · tik op een jaar voor de bedragen</span></div>
-        <div id="tYears"></div>
-        <div class="note" id="tYearsNote"></div>
-      </div>
-      <div class="note" id="tNote" style="padding:0 2px"></div>
     </div>
   </section>
 
@@ -1660,7 +1601,7 @@ function fillProjections() {
     // een ingevuld spaargeld per 1-1 van een jaar dat nog moet komen gaat voor; daarna rekent de app verder
     const own = r1 && r1.spaar != null && y >= THIS_YEAR;
     if (!r0 || !r1 || r0.spaar == null || (r1.spaar != null && !own) || !A[y] || !A[y].tn || r0.rente == null) break;
-    // inflatie: CBS-jaarcijfer, anders de schatting uit de maandcijfers, anders de verwachte inflatie (zelfde als Toekomst)
+    // inflatie: CBS-jaarcijfer, anders de schatting uit de maandcijfers, anders de verwachte inflatie
     base *= 1 + (CPI[y] ?? (CPI_EST[y] && CPI_EST[y].v) ?? inflDefault() * 100) / 100;
     // de uitgaven zijn afgeleid uit het ankerjaar, inclusief de kinderbijslag van toen; neem het verschil met dat jaar mee
     const kb0 = kbYear(anc.year), kbY = kbYear(y), kbD = kb0 != null && kbY != null ? kbY - kb0 : 0;
@@ -1877,220 +1818,9 @@ function chips(host, defs, onMap, rerender) {
     host.appendChild(b);
   }
 }
-// wanneer passeert het netto vermogen € 1 miljoen? Lineair tussen de standen per 1 januari (incl. de schattingen van de app),
-// voorbij de laatste stand doorgetrokken met de stijging van het laatste jaar
-// ---- vermogen doorrekenen na het laatste jaar: per onderdeel, met een voorzichtige, midden- en gunstige variant ----
-// parameters (tabblad parameters, leeg = app schat): woz_groei, spaarrendement, uitgaven_per_jaar, stop_sparen_jaar, inflatie_prognose
-let MIL_IX = null;
-let MIL_T = (() => { try { return +localStorage.getItem('milT') || 1e6; } catch (e) { return 1e6; } })();
+// verwachte inflatie voor jaren zonder CBS-cijfer (parameter inflatie_prognose, anders 2%)
 const inflDefault = () => pctPar(((EXT && EXT.params) || {}).inflatie_prognose) ?? 0.02;
 function pctPar(v) { let x = typeof v === 'number' ? v : looseNum(v) ?? num(v); if (x == null || !isFinite(x)) return null; if (typeof v === 'string' && /%/.test(v)) return x / 100; return Math.abs(x) >= 0.5 ? x / 100 : x; }
-function vermAssump() {
-  const P = (EXT && EXT.params) || {}, A = { how: {} };
-  // huizenprijzen: langjarige groei van de CBS-index (Nederland), anders 3,5%
-  let g = pctPar(P.woz_groei);
-  if (g != null) A.how.woz = 'uit parameters';
-  else {
-    const nl = typeof LIVE !== 'undefined' && LIVE && LIVE.huis && LIVE.huis.nl;
-    const ms = nl ? Object.keys(nl).sort() : [];
-    if (ms.length > 120) {
-      const b = ms[ms.length - 1], a = ms.find(x => x >= `${+b.slice(0, 4) - 20}${b.slice(4)}`) || ms[0], yrs = (+b.slice(0, 4) + +b.slice(5) / 12) - (+a.slice(0, 4) + +a.slice(5) / 12);
-      g = Math.pow(nl[b] / nl[a], 1 / yrs) - 1; A.how.woz = `gemiddelde CBS-huizenprijsindex ${a.slice(0, 4)}–${b.slice(0, 4)}`;
-      g = Math.min(0.05, Math.max(0.01, g)); // een uitschieter niet decennia doortrekken
-    } else { g = 0.035; A.how.woz = 'aanname (CBS-index niet geladen)'; }
-  }
-  A.woz = [Math.max(0, g - 0.02), g, g + 0.02];
-  let r = pctPar(P.spaarrendement); A.how.rend = r != null ? 'uit parameters' : 'aanname, na belasting';
-  if (r == null) r = 0.015;
-  A.rend = [Math.max(0, r - 0.01), r, r + 0.02];
-  A.infl = pctPar(P.inflatie_prognose) ?? 0.02;
-  const raw = DATA.vermRaw || [];
-  const real = raw.filter(x => x._xls && x._xls.rente != null && x._xls.hyp != null).slice(-4);
-  let u = num(P.uitgaven_per_jaar) ?? looseNum(P.uitgaven_per_jaar);
-  if (u != null) A.how.uit = 'uit parameters';
-  else { u = real.length ? real.reduce((s, x) => s + (num(x.invest) || 0) - (num(x.giften) || 0), 0) / real.length : 0; A.how.uit = real.length ? `gemiddelde investeringen min giften ${real[0].year}–${real[real.length - 1].year}` : ''; }
-  A.uit = Math.max(0, u);
-  const svR = raw.filter(x => (x.svEst || x.sv) > 0).pop();
-  A.sv = svR ? (svR.svEst || svR.sv) : 0; A.svYear = svR ? svR.year : null;
-  A.stop = num(P.stop_sparen_jaar) || null;
-  return A;
-}
-// ================= Toekomst: één rekenmodel voor de komende jaren (ook voor "op weg naar het miljoen") =================
-// Het jaar dat de tab Vermogen als laatste doorrekent (Y1) is het vertrekpunt; daarna per jaar:
-// sparen = netto salarissen − uitgaven (basisjaar plus inflatie) − rente − aflossing + verandering kinderbijslag
-//          − posten die beginnen of stoppen + extra spaarrente − extra box 3 − verandering belasting eigen woning
-// (de laatste drie tegenover Y1, omdat de uitgaven van het basisjaar die van toen al bevatten).
-const T_KEY = 'of-toekomst';
-function futSaved() { try { return JSON.parse(localStorage.getItem(T_KEY) || '{}') || {}; } catch (e) { return {}; } }
-function futSave(o) { try { localStorage.setItem(T_KEY, JSON.stringify(o)); } catch (e) { } }
-function futOpts(k = 1) {
-  const A = vermAssump(), S = futSaved(), def = futDefaults(A);
-  const o = { ...def, ...S, toel: { ...def.toel, ...(S.toel || {}) } };
-  if (k !== 1) { o.woz = A.woz[k] + (o.woz - A.woz[1]); o.rend = Math.max(0, o.rend + (k === 0 ? -0.01 : 0.01)); o.real = o.real + (k === 0 ? -0.005 : 0.005); }
-  o.stop = A.stop; return o;
-}
-function futDefaults(A) {
-  A = A || vermAssump();
-  const toel = {}; for (const w of ['S', 'E']) { const x = DATA && DATA.bn && DATA.bn[w]; if (x && x.toelage > 0) toel[w] = THIS_YEAR + 5; }
-  return { infl: A.infl, real: 0.005, rend: A.rend[1], woz: A.woz[1], toel, aflos: null };
-}
-function futNet(w, y, Y1, o, I) {
-  const x0 = xForYear(w, Y1); if (!x0 || !x0.full) return 0;
-  const G = Math.pow(1 + o.real, y - Y1), tl = o.toel[w] != null && y > o.toel[w] ? 0 : (x0.toelage || 0);
-  // in prijzen van Y1 rekenen met de belastingregels van Y1 (de schijven groeien ongeveer mee met de inflatie), daarna terug naar euro's van jaar y
-  const x = { ...x0, full: x0.full * G, grondFull: (x0.grondFull ?? x0.full) * G, toelage: tl / I, toelGrond: tl / I, vuSum: undefined, ejuSum: undefined };
-  return calcNet(x, bnP(Y1)).jaarNet * I;
-}
-function futureRows(o) {
-  if (!DATA || !DATA.verm || !DATA.vermRaw) return null;
-  const raw = DATA.vermRaw, by = {}; raw.forEach(r => by[r.year] = r);
-  const V = {}; DATA.verm.forEach(r => V[r.year] = r);
-  const r1 = raw.filter(r => r.svEst != null && r.svBase != null && by[r.year + 1] && by[r.year + 1].spaar != null).pop(); if (!r1) return null;
-  const Y1 = r1.year, anc = DATA.proj && DATA.proj.anchor; if (anc == null) return null;
-  const rente = DATA.hyp && DATA.hyp.rente, einde = DATA.hyp && DATA.hyp.einde;
-  const eY = einde ? new Date(einde).getUTCFullYear() : null, eM = einde ? new Date(einde).getUTCMonth() : 0;
-  const kb0 = kbYear(anc) ?? 0;
-  const tn1 = futNet('S', Y1, Y1, o, 1) + futNet('E', Y1, Y1, o, 1), off = r1.svTn - tn1; // ijken op Over de jaren
-  const S1 = r1.spaar, W1 = (V[Y1] && V[Y1].woz) || 0, ewf = TAX ? TAX.ewf : 0;
-  const ew1 = TAX && DATA.bn && DATA.bn.P ? ewTax(r1.rente || 0, W1 * ewf, Y1) : 0, b31 = TAX ? box3Tax(S1, o.rend) : 0;
-  let S = by[Y1 + 1].spaar, H = r1.hyp || 0, W = (V[Y1 + 1] && V[Y1 + 1].woz) || W1 * (1 + o.woz), I = 1, base = r1.svBase;
-  const rows = [], toYear = o.toYear || THIS_YEAR + 11;
-  for (let y = Y1 + 1; y < toYear; y++) {
-    I *= 1 + o.infl; base *= 1 + o.infl;
-    const S0 = S, H0 = H;
-    let payoff = 0;
-    if (o.aflos != null && o.aflos > Y1 && y === o.aflos && H > 0) { payoff = H; S -= H; H = 0; }
-    // annuïteit maand voor maand tot de einddatum van de hypotheek
-    let R = 0, Af = 0;
-    if (H > 0 && rente != null && eY != null) {
-      let n = Math.max(1, (eY - y) * 12 + eM); const rm = rente / 12;
-      const A = rm === 0 ? H / n : H * rm / (1 - Math.pow(1 + rm, -n));
-      for (let m = 0; m < 12 && H > 0; m++) { const i = H * rm, a = Math.min(H, A - i); H -= a; R += i; Af += a; n = Math.max(1, n - 1); }
-      if (H < 0.5) H = 0;
-    }
-    const tn = futNet('S', y, Y1, o, I) + futNet('E', y, Y1, o, I) + off * I;
-    const kbD = (kbYear(y) ?? 0) - kb0, pD = postsDelta(y, anc, o.infl);
-    const intD = (S - S1) * o.rend, b3D = TAX ? box3Tax(S, o.rend) - b31 : 0;
-    const ewD = TAX && DATA.bn && DATA.bn.P ? ewTax(R, W * ewf, y) - ew1 : 0;
-    let sv = tn - base - R - Af + kbD - pD + intD - b3D - ewD;
-    const stopped = o.stop && y >= o.stop;
-    if (stopped) sv = S * o.rend - (TAX ? box3Tax(S, o.rend) : 0);
-    S += sv; const Wn = W * (1 + o.woz);
-    rows.push({ year: y, tn, base, R, Af, kbD, pD, intD, b3D, ewD, sv, payoff, S0, H0, S1: S, H1: H, W0: W, W1: Wn, net1: Wn + S - H, uit: tn - R - Af - sv });
-    W = Wn;
-  }
-  return { Y1, r1, rows };
-}
-// voor "op weg naar het miljoen": dezelfde berekening, met de keuzes uit Toekomst
-function vermProj(A, k, toYear) {
-  const F = futureRows({ ...futOpts(k), toYear });
-  return F ? F.rows.map(r => ({ year: r.year + 1, woz: r.W1, hyp: r.H1, spaar: r.S1, net: r.net1 })) : [];
-}
-function miljoen(T = MIL_T) {
-  const V = (DATA.verm || []).filter(r => r.net != null && isFinite(r.net)).map(r => ({ t: Date.UTC(r.year, 0, 1), v: r.net, est: !!(r.wozEst || r.hypEst || r.spaarEst) }));
-  // de schatting van vandaag als extra punt tussen de jaarstanden
-  try { const n = vermNu(); if (n && isFinite(n.net)) { V.push({ t: n.t, v: n.net, est: true }); V.sort((a, b) => a.t - b.t); } } catch (e) {}
-  if (V.length < 2) return null;
-  if (V[0].v >= T) return { T, t: null, past: true, before: V[0].t };
-  for (let i = 1; i < V.length; i++) if (V[i].v >= T) {
-    const a = V[i - 1], b = V[i], t = a.t + (T - a.v) / (b.v - a.v) * (b.t - a.t);
-    return { T, t, past: t <= Date.now(), est: a.est || b.est, extrap: false };
-  }
-  const A = vermAssump(), last = V[V.length - 1], lastY = new Date(last.t).getUTCFullYear(), maxY = lastY + 45;
-  const cross = pts => { let p = last; for (const q of pts) { const qt = Date.UTC(q.year, 0, 1); if (q.net >= T) return p.t + (T - p.v) / (q.net - p.v) * (qt - p.t); p = { t: qt, v: q.net }; } return null; };
-  const P3 = [0, 1, 2].map(k => vermProj(A, k, maxY));
-  const ts = P3.map(cross);
-  if (ts[1] == null) return { T, t: null, never: true, A, P3, lastY };
-  return { T, t: ts[1], lo: ts[0], hi: ts[2], past: false, est: true, extrap: true, A, P3, lastY };
-}
-// kleine grafiek bij de vermogenstegel: netto vermogen en de onderdelen WOZ, spaargeld en hypotheek;
-// dichte stip = werkelijk (Excel), open stip = geschat door de app; fijn gestippeld = doorgerekend, band = voorzichtig tot gunstig
-function milChart(M) {
-  const R = (DATA.verm || []).filter(r => r.net != null && isFinite(r.net)).slice(-7);
-  if (R.length < 2 || !M || (M.t == null && !M.never)) return '';
-  const T = M.T, t0 = Date.UTC(R[0].year, 0, 1), tLast = Date.UTC(R[R.length - 1].year, 0, 1);
-  const endT = M.never ? Date.UTC(R[R.length - 1].year + 15, 0, 1) : Math.max(M.t, M.lo || 0);
-  const yEnd = Math.max(R[R.length - 1].year, new Date(endT).getUTCFullYear() + (new Date(endT).getUTCMonth() > 0 ? 1 : 0));
-  const tEnd = Date.UTC(yEnd, 0, 1);
-  const comps = [
-    { k: 'net', n: 'Netto vermogen', c: '--s1', est: r => r.wozEst || r.hypEst || r.spaarEst, w: 2.4 },
-    { k: 'woz', n: 'WOZ', c: '--s3', est: r => r.wozEst, w: 1.5 },
-    { k: 'spaar', n: 'Spaargeld', c: '--s2', est: r => r.spaarEst, w: 1.5 },
-    { k: 'hyp', n: 'Hypotheek', c: '--s4', est: r => r.hypEst, w: 1.5 }
-  ];
-  const projY = p => (p || []).filter(q => q.year <= yEnd);
-  const band = M.P3 ? [projY(M.P3[0]), projY(M.P3[1]), projY(M.P3[2])] : null;
-  const vTop = Math.max(T, ...R.flatMap(r => comps.map(c => r[c.k] || 0)), ...(band ? band[1].map(q => Math.max(q.net, q.woz, q.spaar)) : []));
-  const vMax = Math.min(vTop, T * 1.35) * 1.06;
-  const W = 330, H = 170, ml = 30, mr = 8, mt = 8, mb = 18;
-  const X = t => ml + (t - t0) / (tEnd - t0) * (W - ml - mr), Y = v => mt + (1 - Math.min(v, vMax) / vMax) * (H - mt - mb);
-  const step = vMax > 2.6e6 ? 1e6 : vMax > 1.3e6 ? 500e3 : 250e3;
-  const kTxt = v => v >= 1e6 ? (v / 1e6).toString().replace('.', ',') + ' mln' : v / 1000 + 'k';
-  let g = `<defs><clipPath id="milclip"><rect x="${ml}" y="${mt}" width="${W - ml - mr}" height="${H - mt - mb}"/></clipPath></defs>`;
-  for (let v = 0; v < vMax; v += step) if (Math.abs(v - T) > step / 3) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="0.7"/><text x="${ml - 4}" y="${Y(v) + 3}" font-size="9" fill="var(--ink-3)" text-anchor="end">${v ? kTxt(v) : '0'}</text>`;
-  g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(T)}" y2="${Y(T)}" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="3 3"/><text x="${ml - 4}" y="${Y(T) + 3}" font-size="9" fill="var(--ink-2)" text-anchor="end">${T / 1e6} mln</text>`;
-  const span = yEnd - R[0].year, ys = span > 18 ? 4 : span > 9 ? 2 : 1;
-  for (let y = R[0].year; y <= yEnd; y++) if ((y - R[0].year) % ys === 0) g += `<text x="${X(Date.UTC(y, 0, 1))}" y="${H - 4}" font-size="9" fill="var(--ink-3)" text-anchor="middle">'${String(y).slice(2)}</text>`;
-  if (tLast < tEnd) g += `<rect x="${X(tLast)}" y="${mt}" width="${X(tEnd) - X(tLast)}" height="${H - mt - mb}" fill="var(--ink-3)" opacity="0.07"/>`;
-  const L = R[R.length - 1], st = { year: L.year, woz: L.woz, hyp: L.hyp, spaar: L.spaar, net: L.net };
-  let gp = '';
-  if (band && band[1].length) {
-    const lo = [st, ...band[0]], hi = [st, ...band[2]], P = q => `${X(Date.UTC(q.year, 0, 1)).toFixed(1)},${Y(q.net).toFixed(1)}`;
-    gp += `<polygon points="${hi.map(P).join(' ')} ${lo.slice().reverse().map(P).join(' ')}" fill="var(--s1)" opacity="0.13"/>`;
-    for (const c of comps.slice(1)) gp += `<polyline points="${[st, ...band[1]].map(q => `${X(Date.UTC(q.year, 0, 1)).toFixed(1)},${Y(q[c.k]).toFixed(1)}`).join(' ')}" fill="none" stroke="var(${c.c})" stroke-width="1.2" stroke-dasharray="1.5 3"/>`;
-    gp += `<polyline points="${[st, ...band[1]].map(P).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="2.2" stroke-dasharray="1.5 3"/>`;
-  }
-  g += `<g clip-path="url(#milclip)">${gp}`;
-  for (const c of comps.slice().reverse()) {
-    const pts = R.map(r => ({ t: Date.UTC(r.year, 0, 1), v: r[c.k], e: !!c.est(r) })).filter(p => p.v != null);
-    for (let i = 1; i < pts.length; i++) g += `<line x1="${X(pts[i - 1].t)}" y1="${Y(pts[i - 1].v)}" x2="${X(pts[i].t)}" y2="${Y(pts[i].v)}" stroke="var(${c.c})" stroke-width="${c.w}" ${pts[i].e ? 'stroke-dasharray="4 3"' : ''}/>`;
-    for (const q of pts) g += `<circle cx="${X(q.t)}" cy="${Y(q.v)}" r="${c.k === 'net' ? 3.2 : 2.6}" fill="${q.e ? 'var(--card)' : `var(${c.c})`}" stroke="var(${c.c})" stroke-width="1.4"/>`;
-  }
-  g += '</g>';
-  let NUp = null; try { NUp = vermNu(); } catch (e) {}
-  if (NUp && NUp.t > t0 && NUp.t < tEnd) {
-    const nx = X(NUp.t), ny = Y(NUp.net);
-    g += `<line x1="${nx}" x2="${nx}" y1="${mt}" y2="${H - mb}" stroke="var(--s1)" stroke-width="0.8" stroke-dasharray="2 2" opacity="0.6"/><rect x="${nx - 3.5}" y="${ny - 3.5}" width="7" height="7" transform="rotate(45 ${nx} ${ny})" fill="var(--s1)" stroke="var(--card)" stroke-width="1"/><text x="${nx}" y="${mt + 8}" font-size="9" fill="var(--s1)" text-anchor="middle">nu</text>`;
-  }
-  // aanraakpunten: per jaar de standen (werkelijk/geschat en doorgerekend, met band)
-  const ix = R.map(r => ({ year: r.year, net: r.net, woz: r.woz, spaar: r.spaar, hyp: r.hyp, kind: (r.wozEst || r.hypEst || r.spaarEst) ? 'geschat' : 'werkelijk' }));
-  if (band && band[1].length) band[1].forEach((q, i) => ix.push({ year: q.year, net: q.net, woz: q.woz, spaar: q.spaar, hyp: q.hyp, lo: band[0][i] && band[0][i].net, hi: band[2][i] && band[2][i].net, kind: 'doorgerekend' }));
-  ix.forEach(q => q.x = X(Date.UTC(q.year, 0, 1)));
-  if (NUp && NUp.t > t0 && NUp.t < tEnd) ix.push({ year: null, nu: true, x: X(NUp.t), net: NUp.net, woz: NUp.woz, spaar: NUp.spaar, hyp: NUp.hyp, kind: 'schatting' });
-  MIL_IX = { pts: ix, W, top: mt, bot: H - mb };
-  g += `<line class="milguide" x1="0" x2="0" y1="${mt}" y2="${H - mb}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>`;
-  if (M.t != null) { const cx = X(M.t), cy = Y(T), pts = [];
-    if (M.lo && M.hi) g += `<line x1="${X(M.hi)}" x2="${X(M.lo)}" y1="${cy}" y2="${cy}" stroke="#E0A100" stroke-width="3" stroke-linecap="round" opacity="0.55"/>`;
-    for (let i = 0; i < 10; i++) { const rr = i % 2 ? 3.4 : 8, a = -Math.PI / 2 + i * Math.PI / 5; pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`); }
-    g += `<polygon points="${pts.join(' ')}" fill="#E0A100" stroke="var(--card)" stroke-width="1.2"/>`; }
-  return `<svg class="milsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="netto vermogen en onderdelen naar ${T / 1e6} miljoen">${g}</svg>
-    <div class="millegend">${comps.map(c => `<span><i style="background:var(${c.c});border-color:var(${c.c})"></i>${c.n}</span>`).join('')}</div>
-    <div class="millegend"><span><i class="s"></i>werkelijk</span><span><i class="o"></i>geschat (gestippeld)</span><span><b style="color:var(--s1);font-size:9px;line-height:1">◆</b> vandaag</span>${M.extrap || M.never ? '<span><i class="d"></i>doorgerekend</span><span><i class="b"></i>voorzichtig – gunstig</span>' : ''}${M.t != null ? `<span><b class="star">★</b>€ ${T / 1e6} mln bereikt</span>` : ''}</div>`;
-}
-function milTile(M) {
-  if (!M) return '';
-  const T = M.T, yr = t => new Date(t).getUTCFullYear();
-  const head = M.never ? `niet vóór ${M.lastY + 45}` : M.t == null ? 'al vóór ' + new Date(M.before).getUTCFullYear() : (M.past ? 'sinds ' : '') + fmtMonth(M.t);
-  let em = '';
-  if (M.extrap || M.never) {
-    const A = M.A, p = x => NUM1.format(x * 100) + '%';
-    const rng = M.lo && M.hi ? (yr(M.hi) === yr(M.lo) ? `Voorzichtig en gunstig: ook ${yr(M.lo)}. ` : `Voorzichtig ${M.lo ? yr(M.lo) : 'later'}, gunstig ${yr(M.hi)}. `) : M.hi ? `Gunstig ${yr(M.hi)}. ` : '';
-    em = `${rng}Doorgerekend vanaf 1 januari ${M.lastY}: huizen +${p(A.woz[1])} per jaar (${A.how.woz}; band ${p(A.woz[0])}–${p(A.woz[2])}), rendement spaargeld ${p(A.rend[1])} (${A.how.rend}; band ${p(A.rend[0])}–${p(A.rend[2])}), spaarvermogen ${eur(A.sv)} per jaar plus ${p(A.infl)} inflatie, min ${eur(A.uit)} per jaar ${A.how.uit ? `(${A.how.uit})` : ''}. Hypotheek volgens schema; na het einde gaat de maandlast naar sparen.${A.stop ? ` Vanaf ${A.stop} wordt er niet meer gespaard.` : ' Pensioen is niet meegenomen: zet stop_sparen_jaar in parameters.'} Aan te passen met woz_groei, spaarrendement, uitgaven_per_jaar en stop_sparen_jaar.`;
-  } else em = M.t == null ? '' : M.past ? 'naar schatting gepasseerd' : 'schatting, lineair tussen de standen per 1 januari';
-  const seg = `<div class="seg" role="group" aria-label="Doel">${[1e6, 2e6, 3e6].map(v => `<button type="button" data-milt="${v}" aria-pressed="${T === v}">€ ${v / 1e6} mln</button>`).join('')}</div>`;
-  const status = M.never ? 'niet binnen 45 jaar' : M.t == null ? 'al bereikt' : M.past ? 'bereikt' : 'verwacht';
-  const sub = M.lo && M.hi && !M.past ? `voorzichtig ${yr(M.lo)} · gunstig ${yr(M.hi)}` : M.past ? 'naar schatting' : '';
-  // de uitleg zonder de herhaling van voorzichtig/gunstig (staat al bovenaan)
-  const how = em.replace(/^(Voorzichtig[^.]*\.|Gunstig[^.]*\.)\s*/, '');
-  return `
-    <div class="card mil" style="grid-column:1/-1;position:relative">
-      <div class="card-head"><h2>Op weg naar € ${T / 1e6} miljoen</h2></div>
-      ${seg}
-      <div class="milhead"><span class="small muted">${status}</span> <b>${head.replace(/^sinds /, '')}</b>${sub ? ` <span class="small muted">${sub}</span>` : ''}</div>
-      <div class="milwrap" style="position:relative">${milChart(M)}<div class="miltip" hidden></div></div>
-      ${how ? `<details class="dp-more"><summary>Hoe berekend</summary><div class="tiny muted">${how}</div></details>` : ''}
-    </div>`;
-}
 // netto vermogen vandaag (schatting): huis via CBS-index, hypotheek via het aflossingsschema, spaargeld via het spaarvermogen van dit jaar
 function vermNu(at) {
   if (!DATA || !DATA.verm) return null;
@@ -2621,7 +2351,7 @@ function renderChanges() {
   const groups = []; for (const r of C.rows) { let g = groups.find(x => x.g === r.group); if (!g) groups.push(g = { g: r.group, rows: [] }); g.rows.push(r); }
   const table = C.rows.length ? `<details class="dp-more"><summary>Alle wijzigingen die jullie raken (${C.rows.length})</summary><div class="tablewrap"><table class="chgt"><thead><tr><th></th><th>${C.y0}</th><th>${C.y1}</th></tr></thead><tbody>${groups.map(g =>
       `${g.g ? `<tr class="grp"><td colspan="3">${esc(g.g)}</td></tr>` : ''}${g.rows.map(r => `<tr><td>${lbl(r)}<div class="tiny muted">${chgDiff(r.k, r.a, r.b)}</div></td><td>${chgFmt(r.k, r.a)}</td><td>${chgFmt(r.k, r.b)}</td></tr>`).join('')}`).join('')}</tbody></table></div>
-    <div class="note">Uit het tabblad parameters: de kolom ${C.y1} vergeleken met ${C.y0} (${C.filled} parameters ingevuld voor ${C.y1}; lege velden tellen als ongewijzigd). Alleen wat jullie raakt: effect op het netto van een van jullie, of de regels voor eigen woning en box 3 (Toekomst).${C.hidden.length ? ` Wel veranderd, maar zonder effect voor jullie: ${C.hidden.map(r => lbl(r)).join(', ')}.` : ''} Maatregelen zonder parameter staan er niet in.</div></details>`
+    <div class="note">Uit het tabblad parameters: de kolom ${C.y1} vergeleken met ${C.y0} (${C.filled} parameters ingevuld voor ${C.y1}; lege velden tellen als ongewijzigd). Alleen wat jullie raakt: effect op het netto van een van jullie, of de regels voor eigen woning en box 3.${C.hidden.length ? ` Wel veranderd, maar zonder effect voor jullie: ${C.hidden.map(r => lbl(r)).join(', ')}.` : ''} Maatregelen zonder parameter staan er niet in.</div></details>`
     : `<div class="note">In de kolom ${C.y1} staan nog geen waarden die afwijken van ${C.y0}${C.hidden.length ? ' en die jullie raken' : ''}.</div>`;
   el.innerHTML = `<h3>Wat verandert er in ${C.y1}</h3>
     <div class="small muted" style="margin-bottom:6px">Januari ${C.y1} vergeleken met ${C.y0 >= THIS_YEAR ? 'nu' : C.y0}, en waar het verschil vandaan komt.</div>
@@ -2859,24 +2589,7 @@ function renderFlow() {
 $$('[data-flow]').forEach(b => b.addEventListener('click', () => { FLOW_PER = b.dataset.flow; setPressed('[data-flow]', 'data-flow', FLOW_PER); renderFlow(); }));
 // keuze netto / bruto / cao voor het uurloon
 let UUR_MODE = 'net';
-$('#kpis').addEventListener('click', e => { const b = e.target.closest('[data-uur]'); if (b) { UUR_MODE = b.dataset.uur; renderKpis(true); } const m = e.target.closest('[data-milt]'); if (m) { MIL_T = +m.dataset.milt; try { localStorage.setItem('milT', MIL_T); } catch (x) {} renderKpis(true); } });
-// miljoengrafiek: tik of schuif met je vinger voor de standen per jaar
-function milShow(e) {
-  const svg = e.target.closest && e.target.closest('.milsvg'); if (!svg || !MIL_IX) return;
-  const rc = svg.getBoundingClientRect(), vx = (e.clientX - rc.left) / rc.width * MIL_IX.W;
-  let best = null; for (const q of MIL_IX.pts) if (!best || Math.abs(q.x - vx) < Math.abs(best.x - vx)) best = q;
-  if (!best) return;
-  const gl = svg.querySelector('.milguide'); gl.setAttribute('x1', best.x); gl.setAttribute('x2', best.x); gl.setAttribute('opacity', '0.6');
-  const tip = svg.parentNode.querySelector('.miltip'), k = v => v == null ? '–' : eur(v);
-  tip.innerHTML = `<b>${best.nu ? 'Vandaag, ' + TODAY.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '1 jan ' + best.year}</b> <span class="muted">${best.kind}</span><br>Netto ${k(best.net)}${best.lo != null && best.hi != null ? `<br><span class="muted">band ${k(best.lo)} – ${k(best.hi)}</span>` : ''}<br>WOZ ${k(best.woz)} · spaargeld ${k(best.spaar)} · hypotheek ${k(best.hyp)}`;
-  tip.hidden = false;
-  const px = best.x / MIL_IX.W * rc.width, w = tip.offsetWidth;
-  tip.style.left = Math.max(0, Math.min(rc.width - w, px - w / 2)) + 'px';
-}
-function milHide() { for (const t of $$('.miltip')) t.hidden = true; for (const l of $$('.milguide')) l.setAttribute('opacity', '0'); }
-$('#kpis').addEventListener('pointerdown', milShow);
-$('#kpis').addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons || e.pressure) milShow(e); });
-document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.milsvg')) milHide(); });
+$('#kpis').addEventListener('click', e => { const b = e.target.closest('[data-uur]'); if (b) { UUR_MODE = b.dataset.uur; renderKpis(true); } });
 // details van inkomsten of uitgaven tonen onder de tegels (tik nogmaals om te sluiten)
 let M_DET = null;
 function applyDet() {
@@ -2934,123 +2647,7 @@ function ewTax(R, F, y) {
   return R >= F ? F * top - R * cap : (1 - hillenPct(y)) * (F - R) * top + R * (top - cap);
 }
 const box3Tax = (S, spRente) => Math.max(0, S - TAX.b3free) * Math.min(spRente, TAX.b3bank) * TAX.b3rate;
-function futFacts(o, F) {
-  const V = {}; DATA.verm.forEach(r => V[r.year] = r);
-  const Y1 = F.Y1, rows = F.rows, end = rows[rows.length - 1];
-  // jaar waarin de hypotheek op nul komt (Over de jaren: stand per 1 januari van het jaar erna)
-  let freeHow = o.aflos > Y1 ? 'in één keer, uit spaargeld' : 'volgens schema';
-  const free = (() => { for (let y = THIS_YEAR + 1; y <= Y1 + 1; y++) if (V[y] && V[y].hyp != null && V[y].hyp < 1) { freeHow = 'met de extra aflossing uit vermogen IB'; return y - 1; } const r = rows.find(q => q.H1 < 1); return r ? r.year : null; })();
-  // gebeurtenissen
-  const ev = [];
-  for (let y = THIS_YEAR + 1; y <= end.year; y++) {
-    const k0 = kbYear(y - 1) ?? 0, k1 = kbYear(y) ?? 0;
-    if (k1 < k0) ev.push([y, k1 <= 0 ? `Kinderbijslag stopt (was ${eur(k0)} per jaar)` : `Kinderbijslag lager: ${eur(k1)} per jaar (was ${eur(k0)})`]);
-    for (const p of datedPosts()) {
-      const m = eur(p.amount * PER[p.per]);
-      if (p.from != null && Math.floor(p.from / 12) === y) ev.push([y, `${p.label}: vanaf ${monthTxt(p.from)}, ${m} per maand`]);
-      if (p.to != null && Math.floor(p.to / 12) === y) ev.push([y, `${p.label}: tot en met ${monthTxt(p.to)}, daarna ${m} per maand minder`]);
-    }
-    for (const w of ['S', 'E']) if (o.toel[w] != null && o.toel[w] + 1 === y) ev.push([y, `Toelage ${w === 'S' ? 'Sander' : 'Ellen'} stopt (${eur(DATA.bn[w].toelage)} bruto per maand)`]);
-    if (free === y) { const r = rows.find(q => q.year === y); ev.push([y, r && r.payoff ? `Hypotheek in één keer afgelost: ${eur(r.payoff)} uit spaargeld` : 'Hypotheek afgelost: de maandlast valt weg']); }
-    // in de loop van welk jaar het netto vermogen een mijlpaal passeert (1, 2 of 3 miljoen)
-    const r = rows.find(q => q.year === y), rp = rows.find(q => q.year + 1 === y), prevNet = rp ? rp.net1 : V[y] && V[y].net;
-    for (const T of [1e6, 2e6, 3e6]) if (r && prevNet != null && prevNet < T && r.net1 >= T) ev.push([y, `Netto vermogen komt boven ${eur(T)}`]);
-  }
-  return { free, freeHow, ev };
-}
 // mijlpalen (1, 2, 3 miljoen, in euro's van dat moment) als ster op de lijn van het netto vermogen
-function tMarks(pts) {
-  const out = [];
-  for (const T of [1e6, 2e6, 3e6]) for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    if (a.nn < T && b.nn >= T) { const f = (T - a.nn) / (b.nn - a.nn); out.push({ x: a.x + f * (b.x - a.x), y: a.net + f * (b.net - a.net), label: `€ ${T / 1e6} mln` }); break; }
-  }
-  return out;
-}
-function renderToekomst() {
-  initW();
-  const o = futOpts(1), F = futureRows(o);
-  if (!F) { for (const id of ['tTiles', 'tChart', 'tTable', 'tYears', 'tChips']) $('#' + id).innerHTML = ''; $('#tNote').textContent = 'Voor de toekomst is een basisjaar nodig: zie de tab Vermogen → Wat de app heeft geschat.'; renderTInputs(o, THIS_YEAR + 1); return; }
-  const lo = futureRows(futOpts(0)), hi = futureRows(futOpts(2));
-  const V = {}; DATA.verm.forEach(r => V[r.year] = r);
-  const Y1 = F.Y1, rows = F.rows, end = rows[rows.length - 1];
-  // bedragen in euro's van dat jaar (nominaal) of omgerekend naar prijzen van nu (gedeeld door de verwachte inflatie sinds dit jaar)
-  const REAL = futSaved().prices === 'real';
-  const dF = y => REAL ? Math.pow(1 + o.infl, y - THIS_YEAR) : 1;      // geldstroom in jaar y
-  const dS = x => REAL ? Math.pow(1 + o.infl, x - 1 - THIS_YEAR) : 1;  // stand op 1 januari x (prijspeil eind vorig jaar)
-  for (const b of $$('[data-tprice]')) b.setAttribute('aria-pressed', String((b.dataset.tprice === 'real') === REAL));
-  $('#tPriceNote').textContent = REAL
-    ? `Alle bedragen omgerekend naar wat ze nu (${THIS_YEAR}) waard zijn: gedeeld door de inflatie van ${PCT1.format(o.infl)} per jaar. Zo zie je wat je er echt voor kunt kopen.`
-    : `Alle bedragen zijn de euro's van dat jaar: salarissen, uitgaven en belastinggrenzen groeien mee met de inflatie (${PCT1.format(o.infl)} per jaar). Een euro in ${end.year} is minder waard dan nu.`;
-  // grafiek: per 1 januari, vanaf het eerste toekomstige jaar
-  const pts = [];
-  for (let y = THIS_YEAR + 1; y <= Y1 + 1; y++) { const r = V[y], d = dS(y); if (r && r.net != null) pts.push({ x: y, nn: r.net, net: r.net / d, sp: r.spaar / d, ow: (r.woz - r.hyp) / d, h: r.hyp / d, w: r.woz / d, est: true }); }
-  for (const r of rows) { const d = dS(r.year + 1); pts.push({ x: r.year + 1, nn: r.net1, net: r.net1 / d, sp: r.S1 / d, ow: (r.W1 - r.H1) / d, h: r.H1 / d, w: r.W1 / d }); }
-  const C = UI.tChips, band = { lo: new Map(), hi: new Map(), opacity: 0.14 };
-  for (const p of pts) if (p.est) { band.lo.set(p.x, p.net); band.hi.set(p.x, p.net); }
-  lo.rows.forEach(r => band.lo.set(r.year + 1, r.net1 / dS(r.year + 1))); hi.rows.forEach(r => band.hi.set(r.year + 1, r.net1 / dS(r.year + 1)));
-  lineChart($('#tChart'), [
-    { name: 'Netto vermogen', color: '--s1', points: C.net ? pts.map(p => ({ x: p.x, y: p.net })) : [] },
-    { name: 'Spaargeld', color: '--s3', points: C.sp ? pts.map(p => ({ x: p.x, y: p.sp })) : [] },
-    { name: 'Overwaarde', color: '--s2', points: C.ow ? pts.map(p => ({ x: p.x, y: p.ow })) : [] }
-  ], { label: 'vermogen de komende jaren', bands: C.net ? [band] : [], xFmt: String, tipTitle: v => `1 jan ${v}`, yFmt: compactEur, tipFmt: eur, marks: C.net ? tMarks(pts) : [] });
-  chips($('#tChips'), [['net', 'Netto vermogen', '--s1'], ['sp', 'Spaargeld', '--s3'], ['ow', 'Overwaarde', '--s2']], C, renderToekomst);
-  $('#tTable').innerHTML = `<table><thead><tr><th>1 jan</th><th>Spaargeld</th><th>Hypotheek</th><th>WOZ</th><th>Netto vermogen</th></tr></thead><tbody>${pts.map(p => {
-    return `<tr><td>${p.x}${p.est ? ' *' : ''}</td><td>${eur(p.sp)}</td><td>${eur(p.h)}</td><td>${eur(p.w)}</td><td>${eur(p.net)}</td></tr>`; }).join('')}</tbody></table><div class="note">* uit de tab Vermogen</div>`;
-  // tegels: waar komen we uit
-  const lo1 = lo.rows[lo.rows.length - 1], hi1 = hi.rows[hi.rows.length - 1];
-  const { free, freeHow, ev } = futFacts(o, F);
-  const svY1 = F.r1.svEst / dF(Y1), svEnd = end.sv / dF(end.year), dE = dS(end.year + 1);
-  $('#tTiles').innerHTML = `
-    <div class="tile"><span>Netto vermogen 1 jan ${end.year + 1}</span><b>${eur(end.net1 / dE)}</b><em>${eur(lo1.net1 / dE)} tot ${eur(hi1.net1 / dE)}</em></div>
-    <div class="tile"><span>Hypotheek afgelost</span><b>${free ?? 'na ' + (end.year)}</b><em>${freeHow}</em></div>
-    <div class="tile" style="grid-column:1/-1"><span>Sparen per maand</span><b>${eur(svY1 / 12)} → ${eur(svEnd / 12)}</b><em>${Y1} → ${end.year}</em></div>`;
-  // jaar voor jaar: sparen per maand, wat er verandert, en (uitklapbaar) de bedragen
-  const yrs = [];
-  const r1 = F.r1; { const d = dF(Y1); yrs.push({ y: Y1, tn: r1.svTn / d, woon: ((r1.rente || 0) + (r1.aflossing || 0)) / d, sv: r1.svEst / d, est: true }); }
-  for (const r of rows) { const d = dF(r.year); yrs.push({ y: r.year, tn: (r.tn + r.intD) / d, woon: (r.R + r.Af) / d, sv: r.sv / d }); }
-  for (const q of yrs) q.uit = q.tn - q.woon - q.sv;
-  const evBy = {}; for (const [y, t] of ev) (evBy[y] = evBy[y] || []).push(t);
-  $('#tYears').innerHTML = yrs.map((q, i) => {
-    const pm = q.sv / 12, prev = i ? yrs[i - 1].sv / 12 : null, dd = prev == null ? null : pm - prev;
-    const evs = evBy[q.y] || [];
-    return `<div class="tyr"><details><summary><span class="y">${q.y}</span><span class="amt">${eur(pm)} <small>per maand</small></span><span class="d">${dd == null ? '' : Math.abs(dd) < 0.5 ? '±0' : (dd > 0 ? '+' : '−') + eur(Math.abs(dd))}</span></summary>
-      <div class="brk"><span>Inkomen</span><span>${eur(q.tn)}</span><span>Uitgaven</span><span>− ${eur(q.uit)}</span><span>Hypotheek (rente en aflossing)</span><span>− ${eur(q.woon)}</span><span><b>Sparen per jaar</b></span><span><b>${eur(q.sv)}</b></span></div></details>
-      ${evs.length ? `<ul>${evs.map(t => `<li${/^Netto vermogen komt boven/.test(t) ? ' class="ms"' : ''}>${/^Netto vermogen komt boven/.test(t) ? '★ ' : ''}${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
-  }).join('');
-  $('#tYearsNote').textContent = `${Y1} komt uit de tab Vermogen. Het getal rechts is het verschil met het jaar ervoor. Inkomen = de netto salarissen samen, plus de extra rente op het groeiende spaargeld. Uitgaven = het patroon van het basisjaar ${DATA.proj.anchor} plus inflatie, min de verandering in kinderbijslag, plus posten die beginnen of stoppen, plus box 3 en de belasting op het eigen huis. Een post die begint of stopt zet je in in_uit met de kolommen vanaf en tot en met.`;
-  $('#tNote').textContent = `Netto salarissen met de belastingregels van ${Y1}, meegegroeid met de inflatie; zonder periodieken, alleen de cao (inflatie plus de loonstijging boven inflatie). Band: voorzichtig (WOZ ${PCT1.format(o.woz - 0.02)}, rente ${PCT1.format(Math.max(0, o.rend - 0.01))}) tot gunstig (WOZ ${PCT1.format(o.woz + 0.02)}, rente ${PCT1.format(o.rend + 0.01)}).`;
-  // samenvatting van de aannames (ingeklapt bovenaan)
-  const toelTxt = ['S', 'E'].filter(w => o.toel[w] != null).map(w => `toelage ${w === 'S' ? 'Sander' : 'Ellen'} t/m ${o.toel[w]}`);
-  $('#tAssumeSum').textContent = [`inflatie ${PCT1.format(o.infl)}`, `loon ${o.real >= 0 ? '+' : ''}${PCT1.format(o.real)}`, `spaarrente ${PCT1.format(o.rend)}`, `WOZ +${PCT1.format(o.woz)}`, ...toelTxt, ...(o.aflos > Y1 ? [`aflossen in ${o.aflos}`] : []), REAL ? 'in prijzen van nu' : ''].filter(Boolean).join(' · ');
-  renderTInputs(o, Y1);
-}
-$$('[data-tprice]').forEach(b => b.addEventListener('click', () => { const s = futSaved(); s.prices = b.dataset.tprice; futSave(s); renderToekomst(); }));
-function renderTInputs(o, Y1) {
-  const S = futSaved(), def = futDefaults();
-  const pct = v => PCT1.format(v);
-  const f = (id, label, min, max, step, val) =>
-    `<div class="field"><div class="lbl"><label for="${id}">${label}</label><output id="${id}-o">${pct(val)}</output></div>
-     <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
-  const yrsSel = (id, label, val, first, none) => `<div class="field"><div class="lbl"><label for="${id}">${label}</label></div><select id="${id}">${none.map(([v, t]) => `<option value="${v}"${String(val ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}${Array.from({ length: 11 }, (_, i) => first + i).map(y => `<option value="${y}"${val === y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>`;
-  const toelW = ['S', 'E'].filter(w => DATA.bn[w] && DATA.bn[w].toelage > 0);
-  $('#tInputs').innerHTML = `<div style="display:flex;justify-content:flex-end;margin:6px 0 2px"><button class="btn sm" type="button" id="tReset">Standaard herstellen</button></div>
-    ${f('t-infl', 'Inflatie per jaar', 0, 0.06, 0.001, o.infl)}
-    ${f('t-real', 'Loonstijging boven inflatie', -0.01, 0.02, 0.001, o.real)}
-    ${f('t-rend', 'Spaarrente', 0, 0.05, 0.001, o.rend)}
-    ${f('t-woz', 'Stijging WOZ-waarde per jaar', 0, 0.08, 0.005, o.woz)}
-    ${toelW.map(w => yrsSel('t-toel-' + w, `Toelage ${w === 'S' ? 'Sander' : 'Ellen'} tot en met`, o.toel[w], THIS_YEAR, [['', 'blijft']])).join('')}
-    ${yrsSel('t-aflos', 'Hypotheek in één keer aflossen', o.aflos > Y1 ? o.aflos : null, Y1 + 1, [['', 'nee, volgens schema']])}
-    <div class="note">Al in ${Y1} of eerder aflossen? Vul het bedrag in bij vermogen IB in de kolom extra aflossing van dat jaar. Dan rekenen de tab Vermogen en Toekomst er allebei mee; ${Y1} rekent Toekomst niet zelf, dat jaar komt uit de tab Vermogen.</div>
-    <div class="note">Standaard: inflatie ${pct(def.infl)} (${pctPar(((EXT && EXT.params) || {}).inflatie_prognose) != null ? 'parameter inflatie_prognose' : 'aanname'}), loon ${pct(def.real)} boven inflatie, spaarrente ${pct(def.rend)}, WOZ ${pct(def.woz)}. Je keuzes blijven bewaard op dit toestel.</div>`;
-  const save = (k, v) => { const s = futSaved(); if (k.startsWith('toel.')) { s.toel = s.toel || {}; s.toel[k.slice(5)] = v; } else s[k] = v; futSave(s); };
-  for (const [id, k] of [['t-infl', 'infl'], ['t-real', 'real'], ['t-rend', 'rend'], ['t-woz', 'woz']]) {
-    const i = $('#' + id); i.addEventListener('input', () => { $('#' + id + '-o').textContent = pct(+i.value); save(k, +i.value); clearTimeout(i._t); i._t = setTimeout(renderToekomst, 120); });
-  }
-  for (const w of toelW) $('#t-toel-' + w).addEventListener('change', e => { save('toel.' + w, e.target.value === '' ? null : +e.target.value); renderToekomst(); });
-  $('#t-aflos').addEventListener('change', e => { save('aflos', e.target.value === '' ? null : +e.target.value); renderToekomst(); });
-  $('#tReset').addEventListener('click', () => { futSave({ prices: futSaved().prices }); renderToekomst(); });
-}
 
 /* ================= cao, inflatie en koopkracht ================= */
 // Alle externe cijfers komen uit externe_data.xlsx (zie applyExt); de app bevat zelf geen cijfers.
@@ -3817,7 +3414,7 @@ function applySecs(row, scroll) {
   // kaarten die de app zelf verbergt (bijvoorbeeld de cao-kaarten zonder cao-gegevens) krijgen ook geen knop
   for (const b of btns) { if (b.dataset.jump === 'wa') continue; const c = card(b.dataset.jump); b.hidden = !c || c.style.display === 'none'; }
   let cur = SECS[gid]; if (!btns.some(b => b.dataset.jump === cur && !b.hidden)) cur = (btns.find(b => !b.hidden) || btns[0]).dataset.jump;
-  // Vermogen: het tabblad Toekomst is een eigen weergave
+  // (vroeger: tab Toekomst als eigen weergave; blijft werken als er ooit weer een sub-weergave als tab komt)
   if (btns.some(b => b.dataset.jump === 'wa')) {
     if (!SUBS) SUBS = { vermogen: 'ov-verm' };
     const sub = cur === 'wa' ? 'wa' : 'ov-verm', sec = row.closest('section[data-view]'); SUBS[sec.dataset.view] = sub;
@@ -4394,7 +3991,7 @@ window.addEventListener('load', setHdr); window.addEventListener('pageshow', set
 
 const VIEWS = ['nu', 'loon', 'inkomen', 'carriere', 'vermogen'];
 // oude bladwijzers blijven werken
-const ALIAS = { grafieken: ['inkomen'], rekenen: ['loon'], 'bruto-netto': ['loon'], belasting: ['loon'], maand: ['nu'], koopkracht: ['carriere'], 'wat-als': ['vermogen', 'wa'], toekomst: ['vermogen', 'wa'], nederland: ['nu'] };
+const ALIAS = { grafieken: ['inkomen'], rekenen: ['loon'], 'bruto-netto': ['loon'], belasting: ['loon'], maand: ['nu'], koopkracht: ['carriere'], 'wat-als': ['vermogen'], toekomst: ['vermogen'], nederland: ['nu'] };
 var SUBS = SUBS || { vermogen: 'ov-verm' };
 function setSub(v) {
   const d = $(`[data-subview="${v}"]`); if (!d) return;
@@ -4510,7 +4107,6 @@ function renderCharts() {
   if (v === 'inkomen') { renderIncome(); renderCmp(); renderKoopkracht(); renderOpbouw(); }
   if (v === 'carriere') { renderKoopkracht(); renderFte(); }
   if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); renderBron(); }
-  if (v === 'vermogen' && SUBS.vermogen === 'wa') renderToekomst();
 }
 function renderAll() {
   if (!DATA) return;
@@ -4592,7 +4188,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-05 17:10';
+const APP_VERSION = '2026-12-05 17:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
