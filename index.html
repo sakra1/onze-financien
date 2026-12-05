@@ -717,7 +717,6 @@ section.swiping .pinned-row { visibility: hidden; }
   <section data-view="vermogen" aria-label="Vermogen">
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-vermogen">Vermogen</button>
-      <button type="button" class="chip" data-jump="sec-groei">Groei</button>
       <button type="button" class="chip" data-jump="sec-sparen">Sparen</button>
       <button type="button" class="chip" data-jump="sec-wonen">Wonen</button>
       <button type="button" class="chip" data-jump="wa">Toekomst</button>
@@ -730,26 +729,12 @@ section.swiping .pinned-row { visibility: hidden; }
       <details class="table"><summary>Toon als tabel</summary><div class="tablewrap" id="vermTable"></div></details>
       <div class="note">Netto vermogen = WOZ-waarde + spaargeld − hypotheek, alles per 1 januari (zoals in het notebook).</div>
       <div class="note" id="vermWozNote"></div>
-    </div>
-
-
-    <div class="card" id="sec-groei">
-      <div class="card-head"><h2>Vermogensgroei per jaar</h2></div>
-      <div class="controls"><div class="seg" role="group" aria-label="Bron of bestemming">
-        <button type="button" data-groei="bron" aria-pressed="true">Waar vandaan</button>
-        <button type="button" data-groei="naar" aria-pressed="false">Waar naartoe</button>
-      </div></div>
-      <div id="gBron">
+      <h3>Waar komt de groei vandaan</h3>
       <div class="controls" id="bronChips"></div>
       <div class="chart" id="bronChart"></div>
       <div class="note" id="bronNote"></div>
-      </div>
-      <div id="gNaar" hidden>
-      <div class="legend" id="spLegend"></div>
-      <div class="chart" id="spChart"></div>
-      <div class="note">Spaarvermogen = verandering van het spaarsaldo + extra aflossing + investeringen in het huis − incidentele meevallers (giften, erfenis).</div>
-      </div>
     </div>
+
 
     <div class="card" id="sec-sparen">
       <div class="card-head"><h2>Sparen en uitgaven</h2></div>
@@ -760,6 +745,10 @@ section.swiping .pinned-row { visibility: hidden; }
       <h3>Spaarquote</h3>
       <div class="chart" id="sqChart"></div>
       <div class="note">Spaarvermogen als deel van het netto inkomen samen.</div>
+      <h3>Waar ging het gespaarde geld naartoe</h3>
+      <div class="legend" id="spLegend"></div>
+      <div class="chart" id="spChart"></div>
+      <div class="note">Spaarvermogen = verandering van het spaarsaldo + extra aflossing + investeringen in het huis − incidentele meevallers (giften, erfenis).</div>
       <h3>Basisuitgaven</h3>
       <div class="controls">
         <div class="seg" role="group" aria-label="Bedragen">
@@ -1790,9 +1779,6 @@ function renderSchattingen() {
 //   waarde huis = de rest: stijging van de WOZ-waarde min wat jullie erin investeerden
 // Een jaar waarin de hypotheek flink omhoog ging (verhuizing) is zo niet te splitsen en staat als één blok.
 const BUI = { on: { eig: true, afl: true, gift: true, huis: true, inv: true, verh: true } };
-let GROEI = 'bron';
-$$('[data-groei]').forEach(b => b.addEventListener('click', () => { GROEI = b.dataset.groei; for (const x of $$('[data-groei]')) x.setAttribute('aria-pressed', String(x.dataset.groei === GROEI));
-  $('#gBron').hidden = GROEI !== 'bron'; $('#gNaar').hidden = GROEI !== 'naar'; renderBron(); renderSparen(); }));
 function renderBron() {
   if (!DATA || !DATA.verm) return;
   const V = {}; DATA.verm.forEach(r => V[r.year] = r); const R = {}; (DATA.vermRaw || []).forEach(r => R[r.year] = r);
@@ -4399,7 +4385,7 @@ function route() {
 }
 $$('[data-sub]').forEach(b => b.addEventListener('click', () => setSub(b.dataset.sub)));
 // grafiek vergroten en periode kiezen
-const RANGE_CARDS = ['sec-groei', 'sec-fte', 'sec-carriere', 'sec-inkomen', 'sec-opbouw', 'sec-modaal', 'sec-koopkracht', 'sec-vermogen', 'sec-wonen', 'sec-sparen'];
+const RANGE_CARDS = ['sec-fte', 'sec-carriere', 'sec-inkomen', 'sec-opbouw', 'sec-modaal', 'sec-koopkracht', 'sec-vermogen', 'sec-wonen', 'sec-sparen'];
 let FS = null;
 function fsOpen(card) {
   const ov = $('#fsOverlay'), ph = document.createComment('fs'); card.before(ph); FS = { card, ph };
@@ -4576,7 +4562,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-05 09:00';
+const APP_VERSION = '2026-12-05 09:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
