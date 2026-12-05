@@ -82,7 +82,9 @@ header.top .src { font-size: 12px; opacity: .85; white-space: nowrap; overflow: 
 header.top .btn { background: transparent; color: var(--accent-ink); border-color: currentColor; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(max(var(--navh, 0px), 52px + 6px + env(safe-area-inset-bottom)) + 16px); display: grid; gap: 14px; overflow-x: clip; touch-action: pan-y pinch-zoom; }
+/* ruimte onderaan: hoogte van de tabbalk + marge + de veilige zone onderin. Die laatste is er bewust nog een keer bij:
+   op de iPhone (app op het beginscherm) houdt het scrollen soms zoveel eerder op, en dan viel de onderkant achter de tabbalk. */
+main { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(var(--navh, 90px) + 16px + env(safe-area-inset-bottom)); display: grid; gap: 14px; overflow-x: clip; touch-action: pan-y pinch-zoom; }
 html, body { overflow-x: clip; }
 /* geen terugveren boven- en onderaan de pagina: daarbij schuift de kop mee en schokken de vastgezette keuzeregels */
 html, body { overscroll-behavior-y: none; }
@@ -385,8 +387,6 @@ nav.tabs {
 @media (display-mode: standalone) {
   header.top { padding-top: calc(28px + env(safe-area-inset-top)); }
   nav.tabs { padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
-  /* ondergrens voor de ruimte onderaan, ook als de meting van de tabbalk (--navh) te vroeg is gedaan */
-  main { padding-bottom: calc(max(var(--navh, 0px), 52px + max(6px, env(safe-area-inset-bottom) - 16px)) + 16px); }
 }
 nav.tabs a { text-decoration: none; color: var(--ink-3); display: grid; justify-items: center; gap: 2px; font-size: 10.5px; font-weight: 600; padding: 4px 6px; border-radius: 10px; }
 nav.tabs a svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -4567,7 +4567,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-05 09:35';
+const APP_VERSION = '2026-12-05 09:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
