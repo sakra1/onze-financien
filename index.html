@@ -709,7 +709,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div id="k3Wrap" hidden>
       <div class="controls" id="k3Chips"></div>
       <div class="chart" id="k3Chart"></div>
-      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo. Gestreept: de koopkracht van de mediane Nederlander volgens CBS, ook met <span class="refY">2000</span> = 100.<span class="inflEst"></span></div>
+      <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo.<span class="inflEst"></span></div>
       </div>
     </div>
 
@@ -3445,10 +3445,9 @@ function renderKoopkracht() {
     lineChart($('#k3Chart'), [
       { name: 'Sander', color: '--s1', points: KUI.k3.S ? real(pS) : [] },
       { name: 'Ellen', color: '--s2', points: KUI.k3.E ? real(pE) : [] },
-      { name: 'Modaal', color: '--s3', points: KUI.k3.M ? realMod : [] },
-      { name: 'CBS mediaan', color: '--ink-3', dashedAll: true, points: KUI.k3.K ? kkSeries(REF_Y) : [] }
+      { name: 'Modaal', color: '--s3', points: KUI.k3.M ? realMod : [] }
     ], { label: 'reële cao-loonontwikkeling', yZero: false, refLine: 100, yFmt: fmtIdx, tipFmt: fmtIdx, xFmt: String, tipTitle: avgTitle });
-    chips($('#k3Chips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']].concat(realMod.length ? [['M', 'Modaal', '--s3']] : []).concat(Object.keys(KK).length ? [['K', 'CBS mediaan', '--ink-3', true]] : []), KUI.k3, renderKoopkracht);
+    chips($('#k3Chips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']].concat(realMod.length ? [['M', 'Modaal', '--s3']] : []), KUI.k3, renderKoopkracht);
 
     renderCareer();
   }
@@ -4567,7 +4566,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-05 09:45';
+const APP_VERSION = '2026-12-05 09:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
