@@ -619,7 +619,6 @@ section.swiping .pinned-row { visibility: hidden; }
   <section data-view="carriere" aria-label="Carrière, cao en inflatie">
     <div class="controls jump" aria-label="Spring naar">
       <button type="button" class="chip" data-jump="sec-carriere">Loopbaan</button>
-      <button type="button" class="chip" data-jump="sec-leeftijd">Op leeftijd</button>
       <button type="button" class="chip" data-jump="sec-fte">Aanstelling</button>
       <button type="button" class="chip" data-jump="sec-cao">Cao</button>
     </div>
@@ -682,19 +681,6 @@ section.swiping .pinned-row { visibility: hidden; }
         </details></div>
     </div>
 
-
-    <div class="card" id="sec-leeftijd">
-      <div class="card-head"><h2>Op dezelfde leeftijd</h2><span class="tiny" id="ageSub">Sander en Ellen naast elkaar</span></div>
-      <div class="controls"><div class="seg" role="group" aria-label="Wat vergelijken">
-        <button type="button" data-agem="fte" aria-pressed="true">Per fte</button>
-        <button type="button" data-agem="bruto" aria-pressed="false">Bruto</button>
-        <button type="button" data-agem="omv" aria-pressed="false">Omvang</button>
-        <button type="button" data-agem="promo" aria-pressed="false">Promoties</button>
-      </div></div>
-      <div class="controls" id="ageChips"></div>
-      <div class="chart" id="ageChart"></div>
-      <div class="note" id="ageNote"></div>
-    </div>
 
     <div class="card" id="sec-fte">
       <div class="card-head"><h2>Omvang aanstellingen</h2><span class="tiny">fte</span></div>
@@ -3415,78 +3401,6 @@ function wmlYear(y) {
   }
   return s / 12;
 }
-// geboortedatum (of geboortejaar) uit de parameters, als tijdstip
-function birthOf(w) {
-  const P = paramsFor(THIS_YEAR), nm = w === 'S' ? 'Sander' : 'Ellen';
-  const v = P[`geboortedatum_${nm}`] ?? P[`geboortejaar_${nm}`] ?? P[`geboortedatum_${nm.toLowerCase()}`] ?? P[`geboortejaar_${nm.toLowerCase()}`];
-  if (v == null || v === '') return null;
-  if (typeof v === 'number') return v > 20000 ? serialToDate(v).getTime() : v >= 1900 && v <= 2100 ? Date.UTC(Math.round(v), 6, 1) : null;
-  const t = String(v).trim(); let m;
-  if ((m = t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/))) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
-  if ((m = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
-  if ((m = t.match(/^(\d{4})$/))) return Date.UTC(+m[1], 6, 1);
-  return null;
-}
-const AUI = { m: 'fte', on: { S: true, E: true } };
-function renderAge() {
-  const B = { S: birthOf('S'), E: birthOf('E') };
-  if (!B.S || !B.E) { $('#ageChart').innerHTML = '<div class="note">Vul in het tabblad parameters <b>geboortedatum_Sander</b> en <b>geboortedatum_Ellen</b> in (een datum of alleen het jaar).</div>'; $('#ageChips').innerHTML = ''; $('#ageNote').textContent = ''; return; }
-  for (const b of $$('[data-agem]')) b.setAttribute('aria-pressed', String(b.dataset.agem === AUI.m));
-  const now = TODAY.getTime(), yr = 365.2425 * 864e5;
-  // per persoon per leeftijdsjaar: gemiddeld loon per fte, totaal bruto en gemiddelde omvang; bedragen in prijzen van nu
-  // prijsniveau vanaf het eerste jaar met CBS-inflatie (los van het referentiejaar van de andere grafieken), het geschatte jaar meegerekend
-  const cys = Object.keys(CPI).map(Number).filter(y => CPI[y] != null), c0 = cys.length ? Math.min(...cys) : null, cE = cpiEnd();
-  const lvl = {}; if (c0 != null) { let v = 1; lvl[c0] = 1; for (let y = c0 + 1; y <= cE; y++) { const g = CPI[y] ?? (CPI_EST[y] && CPI_EST[y].v); if (g == null) break; v *= 1 + g / 100; lvl[y] = v; } }
-  const lv = Object.keys(lvl).map(Number), lMax = lv.length ? Math.max(...lv) : null;
-  const level = y => lMax == null ? null : lvl[Math.min(y, lMax)] ?? null;
-  const pNow = level(THIS_YEAR) || 1;
-  const series = {};
-  for (const w of ['S', 'E']) {
-    const by = {};
-    for (const r of DATA.hist) {
-      const f = w === 'S' ? r.fs : r.fe; if (f == null || f <= 0) continue;
-      const age = Math.floor((r.d - B[w]) / yr), y = new Date(r.d).getUTCFullYear();
-      const pi = level(y), k = pi ? pNow / pi : 1;
-      const o = by[age] = by[age] || { n: 0, nb: 0, fte: 0, br: 0, f: 0, prog: false, y0: y, y1: y };
-      const base = basePerFte(r, w), br = w === 'S' ? r.sb : r.eb;
-      if (base != null && isFinite(base)) { o.fte += base * k; o.nb++; }
-      o.br += (br || 0) * k; o.f += f; o.n++; if (r.d > now) o.prog = true; o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y);
-    }
-    series[w] = by;
-  }
-  if (AUI.m === 'promo') {
-    // stappen boven de cao (promotie of periodiek), per leeftijdsjaar opgeteld
-    const V = { S: {}, E: {} }, Y = { S: {}, E: {} }, ages = new Set();
-    // met toelage (een toelage voor extra taken is ook een stap omhoog); in de tooltip staat erbij als het een toelage was
-    const tOf = (w, d) => { const r = DATA.hist.find(x => x.d === d), i = DATA.hist.indexOf(r), p = DATA.hist[i - 1], k = w === 'S' ? 'ts' : 'te', kb = w === 'S' ? 'bs' : 'be';
-      return r && p && (r[k] || 0) !== (p[k] || 0) && r[kb] === p[kb] ? ' (toelage)' : r && p && (r[k] || 0) !== (p[k] || 0) ? ' (deels toelage)' : ''; };
-    for (const w of ['S', 'E']) { const cs = careerSeries(w); if (!cs) continue;
-      for (const st of cs.steps) { const a = Math.floor((st.d - B[w]) / yr); V[w][a] = (1 + (V[w][a] || 0)) * (1 + st.pct) - 1; (Y[w][a] = Y[w][a] || []).push(`${MONTHS[new Date(st.d).getUTCMonth()]} ${new Date(st.d).getUTCFullYear()} +${PCT1.format(st.pct)}${tOf(w, st.d)}`); ages.add(a); } }
-    const all = [...ages]; const lo = Math.min(...all), hi = Math.max(...all), cats = []; for (let a = lo; a <= hi; a++) cats.push(a);
-    barChart($('#ageChart'), cats, [
-      { k: 'S', name: 'Sander', color: '--s1', on: AUI.on.S, values: V.S },
-      { k: 'E', name: 'Ellen', color: '--s2', on: AUI.on.E, values: V.E }
-    ], { label: 'stappen boven de cao per leeftijd', fmt: v => '+' + PCT1.format(v), yFmt: v => PCT1.format(v), catFmt: a => String(a),
-      tipTitle: a => `${a} jaar`, tipExtra: a => ['S', 'E'].filter(w => Y[w][a]).map(w => `<div class="tiny muted">${w === 'S' ? 'Sander' : 'Ellen'}: ${Y[w][a].join(', ')}</div>`).join('') });
-    chips($('#ageChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], AUI.on, renderAge);
-    $('#ageSub').textContent = 'salarisstappen bovenop de cao, per leeftijd';
-    $('#ageNote').textContent = 'Elke staaf: hoeveel het salaris per fte in dat leeftijdsjaar steeg bovenop de cao-verhogingen, dus door promotie, een periodiek (een trede hoger in de schaal) of een toelage. Bij een tik zie je wanneer en hoeveel.';
-    return;
-  }
-  const val = (o) => AUI.m === 'fte' ? (o.nb ? o.fte / o.nb : null) : AUI.m === 'omv' ? o.f / o.n : (o.n >= 12 ? o.br : null);
-  const pts = w => Object.keys(series[w]).map(Number).sort((a, b) => a - b).map(a => ({ x: a, y: val(series[w][a]), prog: series[w][a].prog })).filter(p => p.y != null);
-  const f2 = v => NUM2.format(Math.round(v * 100) / 100), isOmv = AUI.m === 'omv';
-  lineChart($('#ageChart'), [
-    { name: 'Sander', color: '--s1', points: AUI.on.S ? pts('S') : [] },
-    { name: 'Ellen', color: '--s2', points: AUI.on.E ? pts('E') : [] }
-  ], { label: 'Sander en Ellen op dezelfde leeftijd', noProgZone: true, xFmt: v => `${v}`, tipTitle: v => `${v} jaar`, yZero: isOmv, yMaxFix: isOmv ? 1 : undefined,
-    yFmt: isOmv ? f2 : compactEur, tipFmt: isOmv ? v => f2(v) + ' fte' : eur,
-    tipExtra: a => `<div class="tiny muted">${['S', 'E'].filter(w => series[w][a]).map(w => `${w === 'S' ? 'Sander' : 'Ellen'}: ${series[w][a].y0 === series[w][a].y1 ? series[w][a].y0 : series[w][a].y0 + '–' + series[w][a].y1}`).join(' · ')}</div>` });
-  chips($('#ageChips'), [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2']], AUI.on, renderAge);
-  $('#ageSub').textContent = AUI.m === 'fte' ? 'bruto maandsalaris per fte, in prijzen van nu' : AUI.m === 'bruto' ? 'bruto per jaar, in prijzen van nu' : 'gemiddelde omvang aanstelling';
-  $('#ageNote').textContent = `Horizontaal de leeftijd; bij een tik zie je in welke kalenderjaren dat was. ${AUI.m === 'omv' ? '' : `Bedragen omgerekend naar prijzen van ${THIS_YEAR} met de CBS-inflatie, zodat jaren van verschillende tijden te vergelijken zijn. `}${AUI.m === 'fte' ? 'Per fte: wat een voltijdbaan had opgeleverd, los van deeltijd.' : AUI.m === 'bruto' ? 'Werkelijk bruto, dus inclusief het effect van deeltijd; alleen volledige leeftijdsjaren.' : 'Gemiddelde omvang per leeftijdsjaar.'} Lichter: met maanden die nog moeten komen.`;
-}
-$$('[data-agem]').forEach(b => b.addEventListener('click', () => { AUI.m = b.dataset.agem; renderAge(); }));
 let K13 = 'nom';
 $$('[data-k13]').forEach(b => b.addEventListener('click', () => { K13 = b.dataset.k13; for (const x of $$('[data-k13]')) x.setAttribute('aria-pressed', String(x.dataset.k13 === K13)); $('#k1Wrap').hidden = K13 !== 'nom'; $('#k3Wrap').hidden = K13 !== 'real'; renderKoopkracht(); }));
 function renderKoopkracht() {
@@ -4578,7 +4492,7 @@ function renderCharts() {
   if (v === 'nu') { renderFlow(); }
   if (v === 'loon') renderOpbouw();
   if (v === 'inkomen') { renderIncome(); renderCmp(); renderKoopkracht(); }
-  if (v === 'carriere') { renderKoopkracht(); renderFte(); renderAge(); }
+  if (v === 'carriere') { renderKoopkracht(); renderFte(); }
   if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); renderBron(); }
   if (v === 'vermogen' && SUBS.vermogen === 'wa') renderToekomst();
 }
@@ -4662,7 +4576,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-04 20:45';
+const APP_VERSION = '2026-12-05 09:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
