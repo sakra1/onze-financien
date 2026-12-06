@@ -27,6 +27,7 @@
   --accent-ink: #ffffff;
   --soft: #e8eef5;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s1d: #1d4f8f; --s5: #c44a9c;
+  --e1: #6f86c4; --e2: #c4925e; --e3: #9a7cc6; --e4: #5fa3b3; --e5: #c77f9f; --e6: #8ea05f; --e7: #9aa3ad;
   --good: #0f7b4a; --bad: #b3261e;
   --font-display: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
   --font-body: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
@@ -37,7 +38,7 @@
     color-scheme: dark;
     --bg: #0f151b; --card: #18212a; --ink: #eef2f6; --ink-2: #b4bfca; --ink-3: #8794a1;
     --line: #2a3541; --accent: #8fb8e6; --accent-ink: #0f151b; --soft: #22303d;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s1d: #2459a0; --s5: #d965b2;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s1d: #2459a0; --s5: #d965b2; --e1: #8aa0dc; --e2: #d6a673; --e3: #b296dc; --e4: #78bccb; --e5: #dc97b6; --e6: #a6b977; --e7: #8b95a0; --e1: #8aa0dc; --e2: #d6a673; --e3: #b296dc; --e4: #78bccb; --e5: #dc97b6; --e6: #a6b977; --e7: #8b95a0;
     --good: #4cc38a; --bad: #ff8a80;
   }
 }
@@ -470,8 +471,15 @@ section.swiping .pinned-row { visibility: hidden; }
   <!-- ============ NU ============ -->
   <section data-view="nu" class="active" aria-label="Hoe staan we ervoor">
     <div class="tiles" id="vTop"></div>
-    <h2 style="padding:10px 2px 0">Maandbudget</h2>
-    <div class="tiles" id="mTiles"></div>
+    <div class="tiles" id="mTiles" hidden style="display:none"></div>
+    <div class="card" id="flowCard">
+      <div class="card-head"><h2>Van bruto tot besteding</h2><span class="tiny" style="flex-basis:100%;order:3">tik op een blok of stroom: Netto, een uitgavengroep of Sparen toont de posten eronder</span>
+        <div class="seg" role="group" aria-label="Bedragen per"><button type="button" data-flow="j" aria-pressed="false">Jaar</button><button type="button" data-flow="m" aria-pressed="true">Maand</button></div>
+      </div>
+      <div class="chart" id="flowChart" style="overflow:visible"></div>
+      <div class="small" id="flowInfo" style="min-height:2.6em"></div>
+      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Van bruto (Sander, Ellen en overige inkomsten) via loonheffing en pensioenpremie naar netto, en van netto naar de uitgavengroepen en sparen. Lonen bij het salaris van nu, over een heel jaar: inclusief vakantiegeld, eindejaarsuitkering, toelage, DCA en vergoedingen; overige inkomsten (belastingteruggaaf en kinderbijslag) zoals in het maandbudget; uitgaven uit het tabblad in_uit, de hypotheek uit het aflossingsschema. Sparen is wat er overblijft, en kan daardoor iets afwijken van het maandbudget. Tik op een stroom of blok voor de bedragen.</div></details>
+    </div>
     <div class="card" id="mDetIn" hidden>
       <div class="card-head"><h2>Alle inkomsten</h2><span class="num" id="inTotal"></span></div>
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
@@ -487,14 +495,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
       <div class="bars" id="mBars"></div>
       <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand, als deel van de totale inkomsten. De posten komen uit het tabblad in_uit, behalve de hypotheek: die rekent de app uit het aflossingsschema ("berekend"). Jaar-, kwartaal- en weekbedragen zijn omgerekend naar een maand.</div></details>
-    </div>
-    <div class="card" id="flowCard">
-      <div class="card-head"><h2>Van bruto tot besteding</h2>
-        <div class="seg" role="group" aria-label="Bedragen per"><button type="button" data-flow="j" aria-pressed="true">Jaar</button><button type="button" data-flow="m" aria-pressed="false">Maand</button></div>
-      </div>
-      <div class="chart" id="flowChart" style="overflow:visible"></div>
-      <div class="small" id="flowInfo" style="min-height:2.6em"></div>
-      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Van bruto (Sander, Ellen en overige inkomsten) via loonheffing en pensioenpremie naar netto, en van netto naar de uitgavengroepen en sparen. Lonen bij het salaris van nu, over een heel jaar: inclusief vakantiegeld, eindejaarsuitkering, toelage, DCA en vergoedingen; overige inkomsten (belastingteruggaaf en kinderbijslag) zoals in het maandbudget; uitgaven uit het tabblad in_uit, de hypotheek uit het aflossingsschema. Sparen is wat er overblijft, en kan daardoor iets afwijken van het maandbudget. Tik op een stroom of blok voor de bedragen.</div></details>
     </div>
     <div class="tiles" id="kpis"></div>
   </section>
@@ -2475,7 +2475,7 @@ function renderMaandSummary() {
   renderKpis();
 }
 /* ================= euro-stroom (Sankey) ================= */
-let FLOW_PER = 'j';
+let FLOW_PER = 'm', FLOW_SEL = null, FLOW_ANIM = true;
 function flowData() {
   if (!DATA || !DATA.bn || !UI.inuitEdits) return null;
   const P = DATA.bn.P, out = { src: [], mid: [], dst: [], links: [] };
@@ -2515,7 +2515,7 @@ function renderFlow() {
   const col0 = d.people.filter(([k]) => d.per[k]).map(([k, n, c]) => ({ id: k, name: n, v: d.per[k].bruto, c }));
   if (d.overig > 0) col0.push({ id: 'O', name: 'Overige inkomsten', v: d.overig, c: '--ink-3' });
   const col1 = [{ id: 'N', name: 'Netto', v: d.netTot, c: '--accent' }, { id: 'P', name: 'Pensioenpremie', v: d.pensTot, c: '--s4' }, { id: 'T', name: 'Loonheffing', v: d.taxTot, c: '--ink-2' }];
-  const col2 = d.list.map(([g, v, sub]) => ({ id: 'g:' + g, name: g, v, c: '--ink-3', sub }));
+  const col2 = d.list.map(([g, v, sub], i) => ({ id: 'g:' + g, name: g, v, c: sub ? '--e7' : `--e${(i % 6) + 1}`, sub }));
   if (d.sparen > 0) col2.push({ id: 'SP', name: 'Sparen', v: d.sparen, c: '--s3' });
   const tot0 = col0.reduce((a, n) => a + n.v, 0);
   const k = (H - PAD * (Math.max(col0.length, col1.length + 0) - 1) - 4) / tot0;
@@ -2535,15 +2535,32 @@ function renderFlow() {
   const svg = el('svg', { viewBox: `0 0 ${W} ${HS}`, height: HS, role: 'img', 'aria-label': 'stroom van bruto naar netto, uitgaven en sparen' }, host);
   const info = $('#flowInfo');
   const say = t => { info.innerHTML = t; };
-  say(`Bruto samen <b>${money(tot0 - d.overig)}</b> ${unit}: <b>${PCT1.format(d.taxTot / (tot0 - d.overig))}</b> gaat naar loonheffing, <b>${PCT1.format(d.pensTot / (tot0 - d.overig))}</b> naar pensioen. Van netto sparen jullie <b>${PCT1.format(Math.max(0, d.sparen) / d.netTot)}</b>.`);
-  const g = el('g', {}, svg);
+  const sum = `Bruto samen <b>${money(tot0 - d.overig)}</b> ${unit}: <b>${PCT1.format(d.taxTot / (tot0 - d.overig))}</b> gaat naar loonheffing, <b>${PCT1.format(d.pensTot / (tot0 - d.overig))}</b> naar pensioen. Van netto sparen jullie <b>${PCT1.format(Math.max(0, d.sparen) / d.netTot)}</b>.`;
+  say(sum);
+  // opbouw van links naar rechts (alleen de eerste keer, en niet bij 'minder beweging')
+  let clipId = null;
+  const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+  if (FLOW_ANIM && !reduce) {
+    FLOW_ANIM = false; clipId = 'fc' + Math.random().toString(36).slice(2, 7);
+    const defs = el('defs', {}, svg), cp = el('clipPath', { id: clipId }, defs), cr = el('rect', { x: 0, y: 0, width: 0, height: HS }, cp);
+    const t0 = performance.now(), dur = 650;
+    const step = t => { const q = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - q, 3); cr.setAttribute('width', (W * e).toFixed(1)); if (q < 1) requestAnimationFrame(step); else svg.querySelectorAll('[clip-path]').forEach(x => x.removeAttribute('clip-path')); };
+    requestAnimationFrame(step);
+  }
+  const g = el('g', clipId ? { 'clip-path': `url(#${clipId})` } : {}, svg);
   // stroom als gevulde band (bovenrand heen, onderrand terug): bolt niet uit bij steile, dikke stromen
-  let active = null;
-  const link = (a, ay, b, by, w, color, text) => {
+  const LINKS = [], BLOCKS = [];
+  const paint = () => {
+    const sel = FLOW_SEL;
+    for (const L of LINKS) { const on = !sel || L.from === sel || L.to === sel || L.key === sel; L.p.setAttribute('fill-opacity', !sel ? 0.3 : on ? 0.62 : 0.07); }
+    for (const B of BLOCKS) { const on = !sel || B.id === sel || LINKS.some(L => (L.from === sel || L.to === sel || L.key === sel) && (L.from === B.id || L.to === B.id)); B.els.forEach(x => x.setAttribute('opacity', on ? 1 : 0.3)); }
+  };
+  const link = (a, ay, b, by, w, color, text, from, to) => {
     const mx = (a + b) / 2, h = Math.max(0.8, w) / 2;
     const dd = `M${a},${ay - h}C${mx},${ay - h} ${mx},${by - h} ${b},${by - h}L${b},${by + h}C${mx},${by + h} ${mx},${ay + h} ${a},${ay + h}Z`;
-    const path = el('path', { d: dd, fill: `var(${color})`, 'fill-opacity': 0.26, style: 'cursor:pointer;transition:fill-opacity .15s' }, g);
-    path.addEventListener('click', e => { e.stopPropagation(); if (active) active.setAttribute('fill-opacity', 0.26); path.setAttribute('fill-opacity', 0.55); active = path; say(text); });
+    const path = el('path', { d: dd, fill: `var(${color})`, 'fill-opacity': 0.3, style: 'cursor:pointer;transition:fill-opacity .2s' }, g);
+    const key = from + '>' + to; LINKS.push({ p: path, from, to, key });
+    path.addEventListener('click', e => { e.stopPropagation(); const same = FLOW_SEL === key; FLOW_SEL = same ? null : key; paint(); say(same ? sum : text); flowDetail(same ? null : to); });
   };
   // stromen kolom 0 -> kolom 1 (per bron: netto, pensioen, loonheffing)
   const inOff = { N: 0, P: 0, T: 0 };
@@ -2553,7 +2570,7 @@ function renderFlow() {
     for (const [t, v] of parts) {
       const w = v * k, tn = col1.find(m => m.id === t);
       link(n.x + NW, n.y + off + w / 2, tn.x, tn.y + inOff[t] + w / 2, w, n.c,
-        `<b>${esc(n.name)} → ${esc(tn.name)}</b>: ${money(v)} ${unit} (${PCT1.format(v / n.v)} van ${n.id === 'O' ? 'de overige inkomsten' : 'het bruto van ' + esc(n.name)})`);
+        `<b>${esc(n.name)} → ${esc(tn.name)}</b>: ${money(v)} ${unit} (${PCT1.format(v / n.v)} van ${n.id === 'O' ? 'de overige inkomsten' : 'het bruto van ' + esc(n.name)})`, n.id, t);
       off += w; inOff[t] += w;
     }
   }
@@ -2561,15 +2578,22 @@ function renderFlow() {
   let off = 0;
   for (const n of col2) {
     const w = n.v * k;
-    link(nNode.x + NW, nNode.y + off + w / 2, n.x, n.y + w / 2, w, n.id === 'SP' ? '--s3' : '--ink-3',
-      `<b>Netto → ${esc(n.name)}</b>: ${money(n.v)} ${unit} (${PCT1.format(n.v / d.netTot)} van netto)${n.sub ? ` · ${esc(n.sub.join(', '))}` : ''}`);
+    link(nNode.x + NW, nNode.y + off + w / 2, n.x, n.y + w / 2, w, n.c,
+      `<b>Netto → ${esc(n.name)}</b>: ${money(n.v)} ${unit} (${PCT1.format(n.v / d.netTot)} van netto)${n.sub ? ` · ${esc(n.sub.join(', '))}` : ''}`, 'N', n.id);
     off += w;
   }
   // blokken en labels; labels per kolom verschuiven zodat ze elkaar niet raken
   const block = n => {
-    const r = el('rect', { x: n.x, y: n.y, width: NW, height: n.h, rx: 2, fill: `var(${n.c})`, style: 'cursor:pointer' }, svg);
-    r.addEventListener('click', e => { e.stopPropagation(); say(`<b>${esc(n.name)}</b>: ${money(n.v)} ${unit}`); });
+    const r = el('rect', { x: n.x, y: n.y, width: NW, height: n.h, rx: 2, fill: `var(${n.c})`, style: 'cursor:pointer;transition:opacity .2s' }, svg);
+    const B = { id: n.id, els: [r] }; BLOCKS.push(B); n.B = B;
+    r.addEventListener('click', e => { e.stopPropagation(); selNode(n); });
   };
+  const selNode = n => {
+    const same = FLOW_SEL === n.id; FLOW_SEL = same ? null : n.id; paint();
+    say(same ? sum : `<b>${esc(n.name)}</b>: ${money(n.v)} ${unit}${n.x === x2 ? ` (${PCT1.format(n.v / d.netTot)} van netto)` : ''}${n.sub ? ` · ${esc(n.sub.join(', '))}` : ''}`);
+    flowDetail(same ? null : n.id);
+  };
+  svg.addEventListener('click', () => { if (FLOW_SEL) { FLOW_SEL = null; paint(); say(sum); flowDetail(null); } });
   const labels = col => {
     const pos = col.map(n => n.y + n.h / 2);
     for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + LH);
@@ -2577,18 +2601,34 @@ function renderFlow() {
     if (over > 0) { pos[pos.length - 1] -= over; for (let i = pos.length - 2; i >= 0; i--) pos[i] = Math.min(pos[i], pos[i + 1] - LH); }
     col.forEach((n, i) => {
       const tx = n.x + NW + 5, cy = Math.max(11, pos[i]);
-      el('text', { x: tx, y: cy - 2, class: 'flowlab' }, svg).textContent = n.name;
-      el('text', { x: tx, y: cy + 11, class: 'flowval' }, svg).textContent = money(n.v);
+      const a = el('text', { x: tx, y: cy - 2, class: 'flowlab', style: 'cursor:pointer;transition:opacity .2s' }, svg); a.textContent = n.name;
+      const b = el('text', { x: tx, y: cy + 11, class: 'flowval', style: 'cursor:pointer;transition:opacity .2s' }, svg); b.textContent = money(n.v) + (n.x === x2 ? ' · ' + PCT0.format(n.v / d.netTot) : '');
+      for (const t of [a, b]) { t.addEventListener('click', e => { e.stopPropagation(); selNode(n); }); if (n.B) n.B.els.push(t); }
     });
   };
   [col0, col1, col2].forEach(c => c.forEach(block));
   [col0, col1, col2].forEach(labels);
+  if (FLOW_SEL) paint();
   if (d.sparen <= 0) say('Volgens de cijfers geven jullie meer uit dan er netto binnenkomt; sparen staat daarom niet in de stroom.');
 }
 $$('[data-flow]').forEach(b => b.addEventListener('click', () => { FLOW_PER = b.dataset.flow; setPressed('[data-flow]', 'data-flow', FLOW_PER); renderFlow(); }));
 // keuze netto / bruto / cao voor het uurloon
 let UUR_MODE = 'net';
 $('#kpis').addEventListener('click', e => { const b = e.target.closest('[data-uur]'); if (b) { UUR_MODE = b.dataset.uur; renderKpis(true); } });
+// details onder het stroomdiagram: Netto of een bron -> alle inkomsten, een uitgavengroep -> die posten, Sparen -> begroot en verwacht
+function flowDetail(id) {
+  const d = flowData(); let kind = null, groups = [];
+  if (id == null) kind = null;
+  else if (id === 'SP' || /SP$/.test(id)) kind = 'sp';
+  else if (String(id).includes('g:')) { kind = 'uit'; const gname = String(id).split('g:').pop(); const it = d && d.list.find(([g]) => g === gname); groups = it && it[2] ? it[2] : [gname]; }
+  else if (['N', 'S', 'E', 'O'].includes(id) || /^[SEO]>N$/.test(id)) kind = 'in';
+  else kind = null;
+  M_DET = kind; applyDet();
+  if (kind === 'uit') for (const det of $$('#mBars details.gbar')) det.open = groups.includes(det.dataset.g);
+  const card = kind && $({ in: '#mDetIn', uit: '#mDetUit', sp: '#mDetSp' }[kind]);
+  // staat de uitgeklapte lijst onder in beeld of eronder, schuif dan zo ver dat het begin ervan op ongeveer de helft van het scherm staat
+  if (card) { const t = card.getBoundingClientRect().top; if (t > innerHeight * 0.6) window.scrollTo({ top: window.scrollY + t - innerHeight * 0.45, behavior: 'smooth' }); }
+}
 // details van inkomsten of uitgaven tonen onder de tegels (tik nogmaals om te sluiten)
 let M_DET = null;
 function applyDet() {
@@ -4184,7 +4224,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-06 07:10';
+const APP_VERSION = '2026-12-06 13:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
