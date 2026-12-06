@@ -417,7 +417,8 @@ section.swiping .pinned-row { visibility: hidden; }
 <main>
   <div class="banner panel" id="dataPanel">
     <div class="dp-head"><strong>Gegevens</strong><span class="tiny muted">alleen op dit toestel gelezen</span></div>
-    <div class="dp-row" id="rowDbx"><div><b>Financieel overzicht</b> <span class="small" id="stDbx"></span></div><button class="btn sm" type="button" id="dbxSyncBtn">Ophalen</button></div>
+    <div class="dp-row" id="rowDbx"><div><b>Financieel overzicht</b> <span class="small" id="stDbx"></span></div><span style="display:flex;gap:6px;flex-shrink:0"><button class="btn sm" type="button" id="xlOpen">Openen in Excel</button><button class="btn sm" type="button" id="dbxSyncBtn">Ophalen</button></span></div>
+    <div class="small muted" id="xlMsg" hidden></div>
     <div class="dp-row" id="rowMain"><div><b>Financieel overzicht</b> <span class="small" id="stMain"></span></div><label class="btn primary sm" for="fileMain">Kiezen</label></div>
     <div class="dp-row"><div><b>CBS en Wikipedia</b> <span class="small" id="stLive"></span></div><button class="btn sm" type="button" id="liveBtn">Ververs</button></div>
     <div class="dp-row"><div><b>Samenvatting Ellen</b> <span class="small" id="stShare"></span></div><button class="btn sm" type="button" id="shareBtn">Bijwerken</button></div>
@@ -429,7 +430,8 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="dp-row" id="rowPick"><div class="small muted">Excel zelf kiezen (reserve als Dropbox niet werkt)</div><label class="btn sm" for="fileMain">Kiezen</label></div>
       <details class="dp-more" id="dpDbx"><summary>Dropbox koppelen</summary><div class="small">
         <p style="margin:6px 0">Dan haalt de app de Excel zelf bij Dropbox op, steeds als je hem opent: kiezen is niet meer nodig. De app krijgt alleen <b>leesrecht</b> op één eigen map (Dropbox/Apps/…), niet op de rest van je Dropbox. De sleutel staat alleen op dit toestel.</p>
-        <p style="margin:6px 0">Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten <b>files.metadata.read</b> en <b>files.content.read</b>, en plak hier de App key. Tik op Inloggen, sta toegang toe, en plak de code die Dropbox dan laat zien.</p>
+        <p style="margin:6px 0">Bewerken: met "Openen in Excel" start Excel; de Excel staat daar bij Recent als je in Excel eenmalig Dropbox als locatie toevoegt (Openen → Locatie toevoegen → Dropbox). Kom je terug in deze app, dan haalt hij de nieuwe versie meteen op.</p>
+      <p style="margin:6px 0">Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten <b>files.metadata.read</b> en <b>files.content.read</b>, en plak hier de App key. Tik op Inloggen, sta toegang toe, en plak de code die Dropbox dan laat zien.</p>
         <div class="dp-row"><input type="text" id="dbxKey" placeholder="App key" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="dbxLogin">Inloggen</button></div>
         <div class="dp-row"><input type="text" id="dbxCode" placeholder="Code van Dropbox" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn primary sm" type="button" id="dbxLink">Koppel</button></div>
         <div class="dp-row"><div class="small muted" id="dbxMsg"></div><button class="btn sm" type="button" id="dbxUnlink">Ontkoppel</button></div>
@@ -4225,7 +4227,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-06 13:20';
+const APP_VERSION = '2026-12-06 13:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4421,7 +4423,17 @@ fetchLive();
 // samenvatting: langer dan een week niet bijgewerkt? Dan nu, op de achtergrond (na het verversen van CBS en Wikipedia)
 function shareWeekly() { const at = lsGet('of-share-at'); if (DATA && lsGet('of-gh-token') && (!at || Date.now() - new Date(at).getTime() > 7 * 864e5)) shareNow(true); }
 setTimeout(() => dbxSync(false), 300);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - DBX_LAST > 60e3) dbxSync(false); });
+// bij terugkomen in de app (bijvoorbeeld na bewerken in Excel) meteen kijken of er een nieuwe versie is; hooguit eens per 5 seconden
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - DBX_LAST > 5e3) dbxSync(false); });
+// Excel openen (de Excel staat daar bij Recent als Dropbox in Excel als locatie is toegevoegd); blijft de app in beeld, dan is Excel er waarschijnlijk niet
+$('#xlOpen').addEventListener('click', () => {
+  const m = $('#xlMsg'); m.hidden = true;
+  let left = false; const onHide = () => { if (document.visibilityState === 'hidden') left = true; };
+  document.addEventListener('visibilitychange', onHide);
+  location.href = 'ms-excel:';
+  setTimeout(() => { document.removeEventListener('visibilitychange', onHide);
+    if (!left) { m.hidden = false; m.textContent = 'Excel ging niet open. Staat de app Microsoft Excel op dit toestel? Anders: open de Excel via de Dropbox-app.'; } }, 2500);
+});
 setTimeout(shareWeekly, 8000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(shareWeekly, 3000); });
 </script>
