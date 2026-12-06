@@ -471,15 +471,8 @@ section.swiping .pinned-row { visibility: hidden; }
   <!-- ============ NU ============ -->
   <section data-view="nu" class="active" aria-label="Hoe staan we ervoor">
     <div class="tiles" id="vTop"></div>
-    <div class="tiles" id="mTiles" hidden style="display:none"></div>
-    <div class="card" id="flowCard">
-      <div class="card-head"><h2>Van bruto tot besteding</h2><span class="tiny" style="flex-basis:100%;order:3">tik op een blok of stroom: Netto, een uitgavengroep of Sparen toont de posten eronder</span>
-        <div class="seg" role="group" aria-label="Bedragen per"><button type="button" data-flow="j" aria-pressed="false">Jaar</button><button type="button" data-flow="m" aria-pressed="true">Maand</button></div>
-      </div>
-      <div class="chart" id="flowChart" style="overflow:visible"></div>
-      <div class="small" id="flowInfo" style="min-height:2.6em"></div>
-      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Van bruto (Sander, Ellen en overige inkomsten) via loonheffing en pensioenpremie naar netto, en van netto naar de uitgavengroepen en sparen. Lonen bij het salaris van nu, over een heel jaar: inclusief vakantiegeld, eindejaarsuitkering, toelage, DCA en vergoedingen; overige inkomsten (belastingteruggaaf en kinderbijslag) zoals in het maandbudget; uitgaven uit het tabblad in_uit, de hypotheek uit het aflossingsschema. Sparen is wat er overblijft, en kan daardoor iets afwijken van het maandbudget. Tik op een stroom of blok voor de bedragen.</div></details>
-    </div>
+    <h2 style="padding:10px 2px 0">Maandbudget</h2>
+    <div class="tiles" id="mTiles"></div>
     <div class="card" id="mDetIn" hidden>
       <div class="card-head"><h2>Alle inkomsten</h2><span class="num" id="inTotal"></span></div>
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
@@ -495,6 +488,14 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
       <div class="bars" id="mBars"></div>
       <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand, als deel van de totale inkomsten. De posten komen uit het tabblad in_uit, behalve de hypotheek: die rekent de app uit het aflossingsschema ("berekend"). Jaar-, kwartaal- en weekbedragen zijn omgerekend naar een maand.</div></details>
+    </div>
+    <div class="card" id="flowCard">
+      <div class="card-head"><h2>Van bruto tot besteding</h2><span class="tiny" style="flex-basis:100%;order:3">tik op een blok of stroom: Netto, een uitgavengroep of Sparen toont de posten (onder de tegels)</span>
+        <div class="seg" role="group" aria-label="Bedragen per"><button type="button" data-flow="j" aria-pressed="false">Jaar</button><button type="button" data-flow="m" aria-pressed="true">Maand</button></div>
+      </div>
+      <div class="chart" id="flowChart" style="overflow:visible"></div>
+      <div class="small" id="flowInfo" style="min-height:2.6em"></div>
+      <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Van bruto (Sander, Ellen en overige inkomsten) via loonheffing en pensioenpremie naar netto, en van netto naar de uitgavengroepen en sparen. Lonen bij het salaris van nu, over een heel jaar: inclusief vakantiegeld, eindejaarsuitkering, toelage, DCA en vergoedingen; overige inkomsten (belastingteruggaaf en kinderbijslag) zoals in het maandbudget; uitgaven uit het tabblad in_uit, de hypotheek uit het aflossingsschema. Sparen is wat er overblijft, en kan daardoor iets afwijken van het maandbudget. Tik op een stroom of blok voor de bedragen.</div></details>
     </div>
     <div class="tiles" id="kpis"></div>
   </section>
@@ -2626,8 +2627,8 @@ function flowDetail(id) {
   M_DET = kind; applyDet();
   if (kind === 'uit') for (const det of $$('#mBars details.gbar')) det.open = groups.includes(det.dataset.g);
   const card = kind && $({ in: '#mDetIn', uit: '#mDetUit', sp: '#mDetSp' }[kind]);
-  // staat de uitgeklapte lijst onder in beeld of eronder, schuif dan zo ver dat het begin ervan op ongeveer de helft van het scherm staat
-  if (card) { const t = card.getBoundingClientRect().top; if (t > innerHeight * 0.6) window.scrollTo({ top: window.scrollY + t - innerHeight * 0.45, behavior: 'smooth' }); }
+  // de lijst staat onder de tegels, boven het diagram: schuif ernaartoe
+  if (card) { const hb = document.querySelector('header.top'), top = card.getBoundingClientRect().top + window.scrollY - (hb ? hb.getBoundingClientRect().bottom : 64) - 8; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
 }
 // details van inkomsten of uitgaven tonen onder de tegels (tik nogmaals om te sluiten)
 let M_DET = null;
@@ -4224,7 +4225,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-06 13:10';
+const APP_VERSION = '2026-12-06 13:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
