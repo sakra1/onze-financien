@@ -4229,7 +4229,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-06 17:30';
+const APP_VERSION = '2026-12-06 17:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4307,9 +4307,10 @@ async function checkUpdate(manual) {
     if (!m) { if (manual) $('#updMsg').textContent = 'Kon de versie op GitHub niet lezen.'; return; }
     if (m[1] !== APP_VERSION) {
       // voorkom een herlaadlus als GitHub nog even de oude versie uitlevert
-      const key = 'onze-financien-upd-' + m[1];
-      if (!manual && sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, '1');
+      // (alleen binnen een minuut na de vorige poging; daarna gewoon opnieuw proberen)
+      const key = 'onze-financien-upd-' + m[1], prev = +(sessionStorage.getItem(key) || 0);
+      if (!manual && Date.now() - prev < 60e3) return;
+      sessionStorage.setItem(key, String(Date.now()));
       $('#updMsg').textContent = 'Nieuwe versie ' + m[1] + ' gevonden, bezig met laden…';
       location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash);
     } else if (manual) $('#updMsg').textContent = 'Je hebt de nieuwste versie.';
@@ -4317,11 +4318,11 @@ async function checkUpdate(manual) {
 }
 $('#updBtn').addEventListener('click', () => { $('#updMsg').textContent = 'Bezig met zoeken…'; checkUpdate(true); });
 if (location.protocol === 'https:') checkUpdate(false);
-// ook bij terugkomen in de app (iOS houdt de app vaak in het geheugen, dan start hij niet opnieuw): hooguit eens per 2 minuten.
+// ook bij terugkomen in de app (iOS houdt de app vaak in het geheugen, dan start hij niet opnieuw): hooguit eens per 30 seconden.
 // Gebeurt op het moment van terugkomen, dus voordat je iets aan het doen bent.
 let UPD_LAST = Date.now();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || location.protocol !== 'https:' || Date.now() - UPD_LAST < 120e3) return;
+  if (document.visibilityState !== 'visible' || location.protocol !== 'https:' || Date.now() - UPD_LAST < 30e3) return;
   UPD_LAST = Date.now(); checkUpdate(false);
 });
 
