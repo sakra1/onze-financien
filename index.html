@@ -921,7 +921,10 @@ function parseInUit(aoa) {
   // kolommen op naam in de kopregel, zodat extra kolommen (zoals "vanaf" en "tot en met") niets verschuiven
   const h = (aoa[0] || []).map(c => lc(c));
   const u = h.indexOf('uitgaven') >= 0 ? h.indexOf('uitgaven') : 2, k = h.indexOf('inkomsten') >= 0 ? h.indexOf('inkomsten') : 7;
-  const cF = h.findIndex(c => /^vanaf/.test(c)), cT = h.findIndex(c => /^tot\b/.test(c));
+  // "vanaf" en "tot en met": de eerste bij de uitgaven, een tweede (rechts van INKOMSTEN) bij de inkomsten
+  const idxs = re => h.map((c, i) => re.test(c) ? i : -1).filter(i => i >= 0);
+  const vF = idxs(/^vanaf/), vT = idxs(/^tot\b/);
+  const cF = vF.find(i => i < k) ?? -1, cT = vT.find(i => i < k) ?? -1, kF = vF.find(i => i > k) ?? -1, kT = vT.find(i => i > k) ?? -1;
   for (let i = 1; i < aoa.length; i++) {
     const r = aoa[i] || [];
     const lab = typeof r[u] === 'string' ? r[u].trim() : '';
@@ -941,7 +944,12 @@ function parseInUit(aoa) {
     const il = typeof r[k] === 'string' ? r[k].trim() : '';
     if (il && !isTotalRow(il, lc(r[k + 2]))) {
       const per = lc(r[k + 2]), amt = num(r[k + 1]);
-      if (PER[per] && amt != null) inn.push({ label: il, amount: amt, per });
+      if (PER[per] && amt != null) {
+        const q = { label: il, amount: amt, per };
+        const f = kF >= 0 ? cellMonth(r[kF]) : null, t = kT >= 0 ? cellMonth(r[kT], true) : null;
+        if (f != null) q.from = f; if (t != null) q.to = t;
+        inn.push(q);
+      }
     }
   }
   pending.forEach(p => { p.group = 'Overig'; uit.push(p); });
@@ -952,9 +960,12 @@ const postOn = (p, mi) => (p.from == null || mi >= p.from) && (p.to == null || m
 const postMonths = (p, y) => { let n = 0; for (let m = 0; m < 12; m++) if (postOn(p, y * 12 + m)) n++; return n; };
 const nowMonth = () => TODAY.getUTCFullYear() * 12 + TODAY.getUTCMonth();
 const datedPosts = () => ((DATA && DATA.inuit && DATA.inuit.uit) || []).filter(p => p.from != null || p.to != null);
+// gedateerde inkomsten, behalve wat de app zelf berekent (salarissen, vakantiegeld, eindejaarsuitkering, kinderbijslag)
+const datedIncome = () => ((DATA && DATA.inuit && DATA.inuit.inn) || []).filter(p => (p.from != null || p.to != null) && !/salaris|vakantie|eindejaar|kinderbijslag/i.test(p.label));
 // extra uitgaven in jaar y tegenover jaar y0 door die posten, in prijzen van jaar y
 function postsDelta(y, y0, infl) {
-  return datedPosts().reduce((a, p) => a + p.amount * PER[p.per] * (postMonths(p, y) - postMonths(p, y0)), 0) * Math.pow(1 + infl, Math.max(0, y - THIS_YEAR));
+  return (datedPosts().reduce((a, p) => a + p.amount * PER[p.per] * (postMonths(p, y) - postMonths(p, y0)), 0)
+    - datedIncome().reduce((a, p) => a + p.amount * PER[p.per] * (postMonths(p, y) - postMonths(p, y0)), 0)) * Math.pow(1 + infl, Math.max(0, y - THIS_YEAR));
 }
 
 function parseBN(aoa, hist) {
@@ -2415,7 +2426,7 @@ function appInUit(item, kind) {
 }
 function initInUit() {
   const mk = kind => i => { const a = appInUit(i, kind); return a && isFinite(a.amount) ? { ...i, amount: a.amount, per: a.per, orig: a.amount, app: a.how, xls: i.amount, xlsPer: i.per } : { ...i, orig: i.amount }; };
-  UI.inuitEdits = { uit: DATA.inuit.uit.filter(p => postOn(p, nowMonth())).map(mk('uit')), inn: DATA.inuit.inn.map(mk('inn')) };
+  UI.inuitEdits = { uit: DATA.inuit.uit.filter(p => postOn(p, nowMonth())).map(mk('uit')), inn: DATA.inuit.inn.filter(p => postOn(p, nowMonth())).map(mk('inn')) };
 }
 function inuitTotals() {
   const E = UI.inuitEdits || { uit: [], inn: [] };
@@ -4229,7 +4240,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-06 17:40';
+const APP_VERSION = '2026-12-09 09:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
