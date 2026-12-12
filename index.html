@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'none'; connect-src 'self' https://opendata.cbs.nl https://nl.wikipedia.org https://api.github.com https://api.dropboxapi.com https://content.dropboxapi.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14324f">
 <title>Financiën</title>
 <meta name="apple-mobile-web-app-title" content="Financiën">
@@ -90,7 +90,8 @@ html, body { overflow-x: clip; }
 /* geen terugveren boven- en onderaan de pagina: daarbij schuift de kop mee en schokken de vastgezette keuzeregels */
 html, body { overscroll-behavior-y: none; }
 /* iPhone zoomt in op invoervelden met tekst kleiner dan 16px; daarom op iOS minstens 16px (inzoomen met twee vingers blijft mogelijk) */
-@supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { font-size: 16px !important; } }
+/* iOS zoomt in bij invulvakken kleiner dan 16px; met maximum-scale=1 gebeurt dat niet, maar voor de zekerheid blijven de meeste vakken 16px. De bewerkvakjes (.xl) volgen de tekst ernaast. */
+@supports (-webkit-touch-callout: none) { input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not(.xl), select:not(.xl), textarea { font-size: 16px !important; } }
 section[data-view] { will-change: auto; }
 section[data-view].swiping, section[data-view].peek { will-change: transform; backface-visibility: hidden; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; min-width: 0; }
@@ -270,12 +271,13 @@ details.gbar .items { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2
 .sec-off { display: none !important; }
 /* bewerken in de app: groen = staat in je Excel */
 .ed-head { font-size: 12px; color: var(--ink-3); margin: 4px 0 8px; }
+.ed-ro.f { font-size: 14px; }
 .xl-key { color: #107c41; font-weight: 600; }
 .ed-g { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 12px 0 2px; text-transform: none; }
 .ed-row { border-top: 1px solid var(--line); padding: 5px 0; display: grid; grid-template-columns: minmax(0, 1fr) 5em 3.9em 2.2em; gap: 5px; align-items: center; }
 .ed-row.ro { grid-template-columns: minmax(0, 1fr) auto; }
 .ed-row.ed-off .ed-lab { color: var(--ink-3); }
-.ed-lab { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-lab { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-ro { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; grid-column: span 1; }
 .ed-row:not(.ro) .ed-ro { grid-column: 2; padding-right: 7px; }
 .ed-ro em { font-style: normal; font-size: 10.5px; color: var(--ink-3); display: block; line-height: 1.1; }
@@ -285,10 +287,12 @@ details.gbar .items { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2
 .ed-d label { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-3); }
 .ed-dbtn { font: inherit; font-size: 14px; line-height: 1; padding: 4px 0; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink-3); min-height: 32px; }
 .ed-dbtn.on { border-color: #107c41; color: #107c41; }
-.xl { font: inherit; font-size: 16px; padding: 5px 6px; border: 1.5px solid #107c41; border-radius: 8px; background: var(--card); color: var(--ink); min-width: 0; width: 100%; box-sizing: border-box; }
+.xl { font: inherit; font-size: 14px; padding: 5px 6px; border: 1.5px solid #107c41; border-radius: 8px; background: var(--card); color: var(--ink); min-width: 0; width: 100%; box-sizing: border-box; }
 input.xl[type=text] { text-align: right; font-variant-numeric: tabular-nums; }
 select.xl.per { padding: 5px 2px; }
-input.xl[type=month] { width: 9.5em; font-size: 15px; }
+input.xl[type=month] { width: 10.5em; }
+input.xl.lab { text-align: left; border-color: transparent; border-bottom: 1.5px dashed #107c41; border-radius: 0; padding: 4px 0; background: transparent; text-overflow: ellipsis; }
+input.xl.lab:focus { border: 1.5px solid #107c41; border-radius: 8px; padding: 4px 6px; background: var(--card); outline: none; }
 .ed-bar { position: sticky; bottom: calc(var(--navh, 80px) + 8px); display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 10px 0 2px; background: var(--card); border-top: 1px solid var(--line); margin-top: 6px; }
 .ed-bar .small { margin-right: auto; }
 .ed-done { font-size: 13px; color: #107c41; background: color-mix(in srgb, #107c41 10%, transparent); border-radius: 8px; padding: 8px 10px; margin: 4px 0 8px; }
@@ -963,7 +967,7 @@ function parseInUit(aoa, ws) {
       } else {
         const per = lc(r[u + 2]), amt = num(r[u + 1]);
         if (PER[per] && amt != null) {
-          const p = { label: lab, amount: amt, per, cells: { row: i, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1) };
+          const p = { label: lab, amount: amt, per, cells: { row: i, lab: u, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1), fLab: isF(i, u) };
           const f = cF >= 0 ? cellMonth(r[cF]) : null, t = cT >= 0 ? cellMonth(r[cT], true) : null;
           if (f != null) p.from = f; if (t != null) p.to = t;
           pending.push(p);
@@ -974,7 +978,7 @@ function parseInUit(aoa, ws) {
     if (il && !isTotalRow(il, lc(r[k + 2]))) {
       const per = lc(r[k + 2]), amt = num(r[k + 1]);
       if (PER[per] && amt != null) {
-        const q = { label: il, amount: amt, per, cells: { row: i, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1) };
+        const q = { label: il, amount: amt, per, cells: { row: i, lab: k, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1), fLab: isF(i, k) };
         const f = kF >= 0 ? cellMonth(r[kF]) : null, t = kT >= 0 ? cellMonth(r[kT], true) : null;
         if (f != null) q.from = f; if (t != null) q.to = t;
         inn.push(q);
@@ -4273,7 +4277,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 22:05';
+const APP_VERSION = '2026-12-12 22:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4618,9 +4622,10 @@ function editRows(kind) {
     const inactive = !postOn(p, nowMonth());
     const dTxt0 = p.from != null || p.to != null ? [p.from != null ? miShort(p.from) : '', p.to != null ? 't/m ' + miShort(p.to) : ''].filter(Boolean).join(' ') : '';
     const lab = `<div class="ed-lab" title="${esc(p.label)}">${esc(p.label)}${dTxt0 ? `<small>${esc(dTxt0)}</small>` : ''}</div>`;
+    const labIn = p.fLab || !cells.lab && cells.lab !== 0 ? lab : `<div class="ed-lab"><input class="xl lab" type="text" data-k="${kind}" data-i="${idx}" data-f="lab" value="${esc(p.label)}" data-o="${esc(p.label)}" autocomplete="off" autocapitalize="off" spellcheck="false">${dTxt0 ? `<small>${esc(dTxt0)}</small>` : ''}</div>`;
     if (calc && isFinite(calc.amount)) return `${head}<div class="ed-row ro">${lab}<span class="ed-ro">${eur(calc.amount * PER[calc.per])}<em>berekend</em></span></div>`;
     const dTxt = p.from != null || p.to != null ? [p.from != null ? miShort(p.from) : '', p.to != null ? 't/m ' + miShort(p.to) : ''].filter(Boolean).join(' ') : '';
-    return `${head}<div class="ed-row${inactive ? ' ed-off' : ''}">${lab}
+    return `${head}<div class="ed-row${inactive ? ' ed-off' : ''}">${labIn}
       ${p.fAmt ? `<span class="ed-ro f">${amtTxt(p.amount)}<em>formule</em></span>` : `<input class="xl" type="text" inputmode="decimal" data-k="${kind}" data-i="${idx}" data-f="amt" value="${amtTxt(p.amount)}" data-o="${amtTxt(p.amount)}">`}
       <select class="xl per" data-k="${kind}" data-i="${idx}" data-f="per">${PERS.map(x => `<option value="${x}"${x === p.per ? ' selected' : ''}>${PER_SHORT[x]}</option>`).join('')}</select>
       ${hasD ? `<button type="button" class="ed-dbtn${dTxt ? ' on' : ''}" data-edd="${kind}-${idx}" aria-label="Datums vanaf en tot en met">📅</button>` : '<span></span>'}
@@ -4632,6 +4637,7 @@ function editChanges(kind) {
   const list = DATA.inuit[kind], ch = [];
   for (const el of $$(`.xl[data-k="${kind}"]`)) {
     const p = list[+el.dataset.i], c = p.cells, f = el.dataset.f;
+    if (f === 'lab') { const v = el.value.trim(); if (v && v !== el.dataset.o) ch.push({ ref: cellRef(c.row, c.lab), val: v, lab: p.label, what: `naam → ${v}` }); continue; }
     if (f === 'amt') { if (el.value.trim() === el.dataset.o) continue; const v = num(el.value.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); if (v != null) ch.push({ ref: cellRef(c.row, c.amt), val: v, lab: p.label, what: `${eur2(p.amount)} → ${eur2(v)}` }); }
     else if (f === 'per') { if (el.value !== p.per) ch.push({ ref: cellRef(c.row, c.per), val: el.value, lab: p.label, what: `per ${p.per} → per ${el.value}` }); }
     else { const mi = valMi(el.value), cur = f === 'from' ? p.from : p.to, col = f === 'from' ? c.from : c.to;
