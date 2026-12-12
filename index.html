@@ -268,6 +268,23 @@ details.gbar .items { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2
 .controls.jump .chip[aria-pressed="true"] { z-index: 2; color: var(--ink); font-weight: 700; }
 .controls.jump .chip[aria-pressed="true"]::before { background: var(--card); bottom: -1px; }
 .sec-off { display: none !important; }
+/* bewerken in de app: groen = staat in je Excel */
+.ed-head { font-size: 12px; color: var(--ink-3); margin: 4px 0 8px; }
+.xl-key { color: #107c41; font-weight: 600; }
+.ed-g { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 12px 0 2px; text-transform: none; }
+.ed-row { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 6px; }
+.ed-row.ed-off .ed-lab { color: var(--ink-3); }
+.ed-lab { font-size: 14px; }
+.ed-lab em, .ed-ro em { font-style: normal; font-size: 11px; color: var(--ink-3); }
+.ed-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ed-ctl label { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.ed-note { font-size: 12px; color: var(--ink-3); }
+.xl { font: inherit; font-size: 16px; padding: 6px 8px; border: 1.5px solid #107c41; border-radius: 8px; background: var(--card); color: var(--ink); min-width: 0; }
+input.xl[type=text] { width: 7.5em; text-align: right; font-variant-numeric: tabular-nums; }
+input.xl[type=month] { width: 9.5em; font-size: 15px; }
+.ed-bar { position: sticky; bottom: calc(var(--navh, 80px) + 8px); display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 10px 0 2px; background: var(--card); border-top: 1px solid var(--line); margin-top: 6px; }
+.ed-bar .small { margin-right: auto; }
+.ed-done { font-size: 13px; color: #107c41; background: color-mix(in srgb, #107c41 10%, transparent); border-radius: 8px; padding: 8px 10px; margin: 4px 0 8px; }
 /* Financieel overzicht: knoppen op een eigen regel, elk de halve breedte */
 .dbx-btns { display: flex; gap: 8px; flex: 1 1 100%; }
 .dbx-btns .btn { flex: 1 1 0; justify-content: center; }
@@ -432,9 +449,9 @@ section.swiping .pinned-row { visibility: hidden; }
     <details class="dp-more" id="dpSet"><summary>Instellingen</summary>
       <div class="dp-row" id="rowPick"><div class="small muted">Excel zelf kiezen (reserve als Dropbox niet werkt)</div><label class="btn sm" for="fileMain">Kiezen</label></div>
       <details class="dp-more" id="dpDbx"><summary>Dropbox koppelen</summary><div class="small">
-        <p style="margin:6px 0">Dan haalt de app de Excel zelf bij Dropbox op, steeds als je hem opent: kiezen is niet meer nodig. De app krijgt alleen <b>leesrecht</b> op één eigen map (Dropbox/Apps/…), niet op de rest van je Dropbox. De sleutel staat alleen op dit toestel.</p>
+        <p style="margin:6px 0">Dan haalt de app de Excel zelf bij Dropbox op, steeds als je hem opent: kiezen is niet meer nodig. De app kan alleen bij één eigen map (Dropbox/Apps/…), niet bij de rest van je Dropbox. Met schrijfrecht kun je bij de posten op Nu ook bedragen en datums aanpassen (knop Bewerken); de app past dan alleen die cellen in je Excel aan. De sleutel staat alleen op dit toestel.</p>
         <p style="margin:6px 0">Bewerken: met "Openen in Excel" start Excel; de Excel staat daar bij Recent als je in Excel eenmalig Dropbox als locatie toevoegt (Openen → Locatie toevoegen → Dropbox). Kom je terug in deze app, dan haalt hij de nieuwe versie meteen op.</p>
-      <p style="margin:6px 0">Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten <b>files.metadata.read</b> en <b>files.content.read</b>, en plak hier de App key. Tik op Inloggen, sta toegang toe, en plak de code die Dropbox dan laat zien.</p>
+      <p style="margin:6px 0">Eenmalig: maak op dropbox.com/developers/apps een app (Scoped access, App folder) met de rechten <b>files.metadata.read</b>, <b>files.content.read</b> en, om te kunnen bewerken, <b>files.content.write</b>, en plak hier de App key. Tik op Inloggen, sta toegang toe, en plak de code die Dropbox dan laat zien.</p>
         <div class="dp-row"><input type="text" id="dbxKey" placeholder="App key" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn sm" type="button" id="dbxLogin">Inloggen</button></div>
         <div class="dp-row"><input type="text" id="dbxCode" placeholder="Code van Dropbox" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><button class="btn primary sm" type="button" id="dbxLink">Koppel</button></div>
         <div class="dp-row"><div class="small muted" id="dbxMsg"></div><button class="btn sm" type="button" id="dbxUnlink">Ontkoppel</button></div>
@@ -451,7 +468,7 @@ section.swiping .pinned-row { visibility: hidden; }
         <div class="dp-row"><div class="small muted">Wis de gegevens van dit toestel</div><button class="btn sm" type="button" id="forgetBtn">Vergeet</button></div>
     </details>
     <details class="dp-more"><summary>Hoe deze app werkt</summary><div class="small" style="line-height:1.45">
-      <p style="margin:6px 0"><b>Jullie gegevens</b> staan alleen op dit toestel (met "Onthoud op dit toestel"), nooit online. De Excel zelf staat in Dropbox. Met de Dropbox-koppeling haalt de app hem daar zelf op (alleen lezen, alleen de map Apps/…, met een sleutel op dit toestel); zonder koppeling leest de app een kopie die je hier kiest.</p>
+      <p style="margin:6px 0"><b>Jullie gegevens</b> staan alleen op dit toestel (met "Onthoud op dit toestel"), nooit online. De Excel zelf staat in Dropbox. Met de Dropbox-koppeling haalt de app hem daar zelf op (alleen de map Apps/…, met een sleutel op dit toestel); met schrijfrecht kan de app ook bedragen en datums in in_uit aanpassen, alleen die cellen; zonder koppeling leest de app een kopie die je hier kiest.</p>
       <p style="margin:6px 0"><b>De app</b> is één pagina op GitHub Pages (repository <i>sakra1/onze-financien</i>), zonder gegevens erin. Nieuwe versies komen via Zoek update.</p>
       <p style="margin:6px 0"><b>Excel lezen</b> gebeurt met de bibliotheek SheetJS, geladen van cdnjs (Cloudflare) met een controlecode: is het bestand daar ooit veranderd, dan weigert de browser het. Zonder verbinding met cdnjs kun je geen nieuwe Excel inlezen; bewaarde gegevens werken wel.</p>
       <p style="margin:6px 0"><b>Live cijfers</b> (Ververs): CBS (inflatie, cao-lonen, huizenprijzen, koopkracht, inkomensverdeling) en Wikipedia (modaal inkomen en minimumloon). Lukt ophalen niet, dan gebruikt de app de laatst opgehaalde cijfers of externe_data.xlsx.</p>
@@ -479,7 +496,7 @@ section.swiping .pinned-row { visibility: hidden; }
     <h2 style="padding:10px 2px 0">Maandbudget</h2>
     <div class="tiles" id="mTiles"></div>
     <div class="card" id="mDetIn" hidden>
-      <div class="card-head"><h2>Alle inkomsten</h2><span class="num" id="inTotal"></span></div>
+      <div class="card-head"><h2>Alle inkomsten</h2><span style="display:flex;gap:8px;align-items:center"><span class="num" id="inTotal"></span><button class="btn sm" type="button" data-edit="inn" hidden>Bewerken</button></span></div>
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
       <div id="mIncome"></div>
       <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand gemiddeld. Alle inkomsten rekent de app zelf uit ("berekend"), allemaal bij het salaris van nu: het netto salaris zoals op de tab Bruto-netto, en vakantiegeld, eindejaarsuitkering en DCA alsof jullie een heel jaar dit salaris hebben (de werkelijke bedragen van dit jaar staan bij Sparen → Verwacht en bij Netto per jaar), de belastingteruggaaf zoals bij Inkomstenbelasting, en de kinderbijslag uit de parameter kinderbijslag. Uit het tabblad in_uit komen alleen de namen van de posten; een post die de app niet herkent, neemt hij over uit in_uit.</div></details>
@@ -489,7 +506,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <div id="spDet" style="padding:0 14px 12px"></div>
     </div>
     <div class="card" id="mDetUit" hidden>
-      <div class="card-head"><h2>Uitgaven per post</h2><span class="tiny">tik voor de posten</span></div>
+      <div class="card-head"><h2>Uitgaven per post</h2><button class="btn sm" type="button" data-edit="uit" hidden>Bewerken</button><span class="tiny" style="flex-basis:100%">tik op een groep voor de posten</span></div>
       <div class="controls"><div class="seg sortseg" role="group" aria-label="Volgorde"><button type="button" data-sort="xls" aria-pressed="true">Volgorde Excel</button><button type="button" data-sort="amt" aria-pressed="false">Op bedrag</button></div></div>
       <div class="bars" id="mBars"></div>
       <details class="dp-more toel"><summary>Toelichting</summary><div class="tiny muted">Per maand, als deel van de totale inkomsten. De posten komen uit het tabblad in_uit, behalve de hypotheek: die rekent de app uit het aflossingsschema ("berekend"). Jaar-, kwartaal- en weekbedragen zijn omgerekend naar een maand.</div></details>
@@ -915,8 +932,13 @@ function cellMonth(v, end) {
   return null;
 }
 const monthTxt = mi => `${MONTHS[mi % 12]} ${Math.floor(mi / 12)}`;
-function parseInUit(aoa) {
+// kolomletter(s) voor een kolomnummer (0 = A)
+const colName = c => { let n = c + 1, t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
+const cellRef = (r, c) => colName(c) + (r + 1);
+function parseInUit(aoa, ws) {
   const uit = [], inn = [];
+  // per post onthouden in welke cellen hij staat (rij en kolommen), en of het bedrag een formule is: zo kan de app later precies die cellen aanpassen
+  const isF = (i, c) => { const x = ws && c >= 0 ? ws[cellRef(i, c)] : null; return !!(x && x.f); };
   let pending = [];
   // kolommen op naam in de kopregel, zodat extra kolommen (zoals "vanaf" en "tot en met") niets verschuiven
   const h = (aoa[0] || []).map(c => lc(c));
@@ -934,7 +956,7 @@ function parseInUit(aoa) {
       } else {
         const per = lc(r[u + 2]), amt = num(r[u + 1]);
         if (PER[per] && amt != null) {
-          const p = { label: lab, amount: amt, per };
+          const p = { label: lab, amount: amt, per, cells: { row: i, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1) };
           const f = cF >= 0 ? cellMonth(r[cF]) : null, t = cT >= 0 ? cellMonth(r[cT], true) : null;
           if (f != null) p.from = f; if (t != null) p.to = t;
           pending.push(p);
@@ -945,7 +967,7 @@ function parseInUit(aoa) {
     if (il && !isTotalRow(il, lc(r[k + 2]))) {
       const per = lc(r[k + 2]), amt = num(r[k + 1]);
       if (PER[per] && amt != null) {
-        const q = { label: il, amount: amt, per };
+        const q = { label: il, amount: amt, per, cells: { row: i, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1) };
         const f = kF >= 0 ? cellMonth(r[kF]) : null, t = kT >= 0 ? cellMonth(r[kT], true) : null;
         if (f != null) q.from = f; if (t != null) q.to = t;
         inn.push(q);
@@ -2481,6 +2503,7 @@ function renderMaandSummary() {
   const open = new Set($$('#mBars details[open]').map(d => d.dataset.g));
   const barHtml = (g, v) => `<div class="bar"><div class="top"><span>${esc(g)}</span><span class="num">${eur(v)} · ${PCT1.format(t.in ? v / t.in : 0)}</span></div>
     <div class="track"><div class="fill" style="width:${Math.max(0, v) / max * 100}%;${g === 'Sparen' ? 'background:var(--s3)' : ''}"></div></div></div>`;
+  if (EDIT === 'uit') { renderKpis(); return; }
   $('#mBars').innerHTML = list.map(([g, v]) => {
     if (g === 'Sparen') return barHtml(g, v);
     const items = UI.inuitEdits.uit.map((i, idx) => [i, idx]).filter(([i]) => i.group === g);
@@ -2676,6 +2699,7 @@ function renderMaand() {
   const order = [];
   E.uit.forEach((i, idx) => { if (!order.includes(i.group)) order.push(i.group); });
   const inn = E.inn.map((i, idx) => [i, idx]); if (SORT_AMT) inn.sort((a, b) => b[0].amount * PER[b[0].per] - a[0].amount * PER[a[0].per]);
+  if (EDIT === 'inn') { renderMaandSummary(); return; }
   $('#mIncome').innerHTML = `<div class="items">${inn.map(([i, idx]) => itemRow(i, idx, 'inn')).join('')}</div>`;
   for (const inp of $$('#mIncome input')) {
     inp.addEventListener('input', () => {
@@ -3493,6 +3517,7 @@ for (const row of $$('.controls.jump')) {
 }
 
 /* ================= loading & storage ================= */
+function wsOf(wb, name) { const key = (wb.SheetNames || []).find(n => n.trim().toLowerCase() === name); return key && wb.Sheets ? wb.Sheets[key] : null; }
 function aoaOf(wb, name) {
   const key = wb.SheetNames.find(n => n.trim().toLowerCase() === name);
   if (!key) return null;
@@ -3510,7 +3535,7 @@ function buildFromWorkbook(wb, fileName) {
     demo: false, fileName, loadedAt: Date.now(), hist,
     vermRaw: vermByYear(aoaOf(wb, 'vermogen ib')),
     pens: aoaOf(wb, 'pensioen') ? parsePensioen(aoaOf(wb, 'pensioen')) : {},
-    inuit: parseInUit(aoaOf(wb, 'in_uit')),
+    inuit: parseInUit(aoaOf(wb, 'in_uit'), wsOf(wb, 'in_uit')),
     bn: parseBN(aoaOf(wb, 'bruto-netto') || [], hist),
     parY: parseParamsSheet(aoaOf(wb, 'parameters')),
     parMeta: parseParamsMeta(aoaOf(wb, 'parameters')),
@@ -3960,6 +3985,7 @@ async function handleFiles(e, slot) {
 // verwerkt gekozen of uit Dropbox opgehaalde bestanden; auto = op de achtergrond (Gegevens-venster niet openklappen).
 // Geeft true terug als alles is ingelezen.
 async function processFiles(files, slot, auto) {
+  if (typeof EDIT !== 'undefined' && EDIT) { EDIT = null; setTimeout(() => setEdit(null), 0); }
   const msg = $('#loadMsg');
   if (!auto) { $('#dataPanel').classList.add('open'); $('#dataBtn').setAttribute('aria-expanded', 'true'); }
   if (typeof XLSX === 'undefined') { msg.textContent = 'De Excel-lezer kon niet laden. Controleer je internetverbinding. Lukt het daarna nog steeds niet, dan heeft de browser de code mogelijk geweigerd omdat die niet overeenkomt met de vingerafdruk (veiligheidscontrole).'; return false; }
@@ -4240,7 +4266,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-09 09:00';
+const APP_VERSION = '2026-12-12 21:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4350,6 +4376,7 @@ function dbxStatus(txt) {
   $('#stDbx').innerHTML = !linked ? '<span class="muted">niet gekoppeld</span>' : esc(txt || (info ? `<✓> gecontroleerd ${tHM(info.at)}${info.file ? ` · ${info.file} van ${tHM(info.mod)}` : ''}` : 'gekoppeld')).replace('&lt;✓&gt;', '<span class="pos">✓</span>');
   const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
   show('#rowDbx', linked); show('#rowMain', !linked); show('#rowPick', linked); show('#dbxUnlink', linked);
+  for (const b of $$('[data-edit]')) b.hidden = !linked;
   if (lsGet(DBX_K.key) && !$('#dbxKey').value) $('#dbxKey').value = lsGet(DBX_K.key);
 }
 async function dbxToken(force) {
@@ -4390,8 +4417,10 @@ async function dbxSync(manual) {
       }
       ok = await processFiles(files, 'auto', !manual);
       if (ok) { for (const f of todo) revs[f.id] = f.rev; lsSet(DBX_K.revs, JSON.stringify(revs)); }
+      if (ok && DATA) { const mf = todo.find(f => f.name === DATA.fileName); if (mf) lsSet('of-dbx-main', JSON.stringify({ id: mf.id, rev: mf.rev, path: mf.path_display, name: mf.name })); }
     }
     lsSet(DBX_K.info, JSON.stringify({ at: Date.now(), file: main.name, mod: Date.parse(main.server_modified) }));
+    if (ok && DATA && !todo.length) { const mf = xl.find(f => f.name === DATA.fileName && revs[f.id] === f.rev); if (mf) lsSet('of-dbx-main', JSON.stringify({ id: mf.id, rev: mf.rev, path: mf.path_display, name: mf.name })); }
     dbxStatus(ok ? null : 'opgehaald, maar niet ingelezen: zie de melding hieronder');
     if (!ok) { $('#dataPanel').classList.add('open'); $('#dataBtn').setAttribute('aria-expanded', 'true'); }
     else if (manual && !todo.length) $('#loadMsg').textContent = 'Dropbox: geen nieuwe versie, de app heeft de nieuwste al.';
@@ -4428,6 +4457,204 @@ $('#dbxUnlink').addEventListener('click', async () => {
   $('#dbxMsg').textContent = 'Ontkoppeld. Je kunt de app ook op dropbox.com bij Instellingen → Verbonden apps verwijderen.'; dbxStatus();
 });
 dbxStatus();
+/* ================= In de Excel schrijven (in_uit) ================= */
+// De app past alleen losse cellen aan in het .xlsx-bestand (een zip met XML), zodat opmaak, formules en andere tabbladen
+// blijven zoals ze zijn. Onveranderde onderdelen worden byte voor byte overgenomen; Excel rekent bij openen alles opnieuw uit.
+const XZip = {
+  crcT: null,
+  crc32(u8) { if (!this.crcT) { this.crcT = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; this.crcT[n] = c >>> 0; } }
+    let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = this.crcT[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; },
+  read(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('geen geldig Excel-bestand');
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = [];
+    for (let i = 0; i < n; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Excel-bestand niet te lezen');
+      const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+      const nameB = u8.slice(p + 46, p + 46 + nl), csize = dv.getUint32(p + 20, true);
+      const ds = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+      out.push({ name: new TextDecoder().decode(nameB), nameB, flags: dv.getUint16(p + 8, true), method: dv.getUint16(p + 10, true), time: dv.getUint16(p + 12, true), date: dv.getUint16(p + 14, true),
+        crc: dv.getUint32(p + 16, true), csize, usize: dv.getUint32(p + 24, true), data: u8.slice(ds, ds + csize) });
+      p += 46 + nl + xl + cl;
+    }
+    return out;
+  },
+  async text(ent) {
+    if (ent.method === 0) return new TextDecoder().decode(ent.data);
+    if (ent.method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('dit toestel kan het Excel-bestand niet uitpakken');
+    return await new Response(new Blob([ent.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  },
+  setText(ent, txt) { const b = new TextEncoder().encode(txt); ent.method = 0; ent.data = b; ent.csize = ent.usize = b.length; ent.crc = this.crc32(b); },
+  write(ents) {
+    const parts = [], cd = []; let off = 0;
+    for (const e of ents) {
+      const fl = (e.flags & ~8) | 0x800 & e.flags; // geen 'data descriptor' meer: maten staan in de kop
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, fl, true); h.setUint16(8, e.method, true); h.setUint16(10, e.time, true); h.setUint16(12, e.date, true);
+      h.setUint32(14, e.crc, true); h.setUint32(18, e.csize, true); h.setUint32(22, e.usize, true); h.setUint16(26, e.nameB.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), e.nameB, e.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, fl, true); c.setUint16(10, e.method, true); c.setUint16(12, e.time, true); c.setUint16(14, e.date, true);
+      c.setUint32(16, e.crc, true); c.setUint32(20, e.csize, true); c.setUint32(24, e.usize, true); c.setUint16(28, e.nameB.length, true); c.setUint32(42, off, true);
+      cd.push(new Uint8Array(c.buffer), e.nameB);
+      off += 30 + e.nameB.length + e.data.length;
+    }
+    const cdLen = cd.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, ents.length, true); end.setUint16(10, ents.length, true); end.setUint32(12, cdLen, true); end.setUint32(16, off, true);
+    const all = [...parts, ...cd, new Uint8Array(end.buffer)], tot = all.reduce((a, b) => a + b.length, 0), u8 = new Uint8Array(tot);
+    let q = 0; for (const a of all) { u8.set(a, q); q += a.length; }
+    return u8;
+  }
+};
+const xmlEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const colNum = ref => { const m = ref.match(/^[A-Z]+/)[0]; let n = 0; for (const ch of m) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
+// één cel in de XML van een tabblad zetten: getal, tekst of leeg; de opmaak (s) blijft. Een formule wordt nooit overschreven.
+function xmlSetCell(xml, ref, val) {
+  const rowN = +ref.match(/\d+$/)[0];
+  const cellRe = new RegExp(`<c r="${ref}"(?=[\\s/>])[^>]*?(?:/>|>[\\s\\S]*?</c>)`);
+  const m = xml.match(cellRe);
+  let s = '';
+  if (m) { if (/<f[\s>]/.test(m[0]) || /<f\/>/.test(m[0])) throw new Error(`cel ${ref} bevat een formule; pas die in Excel aan`); const sm = m[0].match(/\ss="(\d+)"/); if (sm) s = ` s="${sm[1]}"`; }
+  const cell = val == null || val === '' ? `<c r="${ref}"${s}/>` : typeof val === 'number' ? `<c r="${ref}"${s}><v>${val}</v></c>` : `<c r="${ref}"${s} t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
+  if (m) return xml.replace(cellRe, cell);
+  // cel bestaat nog niet: in de juiste rij, op de juiste plek (kolomvolgorde) invoegen
+  const rowRe = new RegExp(`<row r="${rowN}"(?=[\\s>/])([^>]*?)(/>|>([\\s\\S]*?)</row>)`);
+  const rm = xml.match(rowRe);
+  if (rm) {
+    const inner = rm[3] || '', attrs = rm[1].replace(/\s*\/$/, '');
+    const cells = inner.match(/<c r="[A-Z]+\d+"[\s\S]*?(?:\/>|<\/c>)/g) || [];
+    // let op: een lege cel is "<c .../>", een gevulde "<c ...>...</c>"; zoek de eerste cel met een hogere kolom
+    let pos = inner.length; const cn = colNum(ref);
+    const cre = /<c r="([A-Z]+)\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g; let cm;
+    while ((cm = cre.exec(inner))) { if (colNum(cm[1]) > cn) { pos = cm.index; break; } }
+    const ni = inner.slice(0, pos) + cell + inner.slice(pos);
+    return xml.replace(rowRe, `<row r="${rowN}"${attrs}>${ni}</row>`);
+  }
+  // rij bestaat niet: nieuwe rij op volgorde in sheetData
+  const rowEl = `<row r="${rowN}">${cell}</row>`;
+  const rre = /<row r="(\d+)"/g; let rr, at = -1;
+  while ((rr = rre.exec(xml))) { if (+rr[1] > rowN) { at = rr.index; break; } }
+  if (at >= 0) return xml.slice(0, at) + rowEl + xml.slice(at);
+  return xml.replace('</sheetData>', rowEl + '</sheetData>').replace('<sheetData/>', `<sheetData>${rowEl}</sheetData>`);
+}
+// datum als Excel-getal (dagen sinds 30-12-1899), voor de eerste of laatste dag van een maand (maandindex = jaar*12 + maand)
+const xlDate = (mi, end) => { const y = Math.floor(mi / 12), m = mi % 12; const d = end ? Date.UTC(y, m + 1, 0) : Date.UTC(y, m, 1); return Math.round((d - Date.UTC(1899, 11, 30)) / 864e5); };
+// wijzigingen [{ref, val}] in het tabblad sheetName van het xlsx-bestand (ArrayBuffer) zetten; geeft de nieuwe bytes terug
+async function xlsxPatch(buf, sheetName, changes) {
+  const ents = XZip.read(buf), by = n => ents.find(e => e.name === n);
+  const wbE = by('xl/workbook.xml'), relE = by('xl/_rels/workbook.xml.rels');
+  if (!wbE || !relE) throw new Error('geen geldig Excel-bestand');
+  let wbX = await XZip.text(wbE); const relX = await XZip.text(relE);
+  const sm = [...wbX.matchAll(/<sheet\b[^>]*>/g)].map(x => x[0]).find(t => { const n = (t.match(/name="([^"]*)"/) || [])[1]; return n && n.trim().toLowerCase() === sheetName; });
+  if (!sm) throw new Error(`tabblad ${sheetName} niet gevonden`);
+  const rid = (sm.match(/r:id="([^"]*)"/) || [])[1];
+  const rel = [...relX.matchAll(/<Relationship\b[^>]*>/g)].map(x => x[0]).find(t => (t.match(/Id="([^"]*)"/) || [])[1] === rid);
+  let target = (rel.match(/Target="([^"]*)"/) || [])[1]; target = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
+  const shE = by(target); if (!shE) throw new Error('tabblad niet te lezen');
+  let x = await XZip.text(shE);
+  for (const c of changes) x = xmlSetCell(x, c.ref, c.val);
+  XZip.setText(shE, x);
+  // Excel alles opnieuw laten uitrekenen bij openen (totalen en "per maand")
+  if (/<calcPr\b/.test(wbX)) wbX = wbX.replace(/<calcPr\b([^>]*?)(\/?)>/, (a, at, sl) => `<calcPr${at.replace(/\sfullCalcOnLoad="[^"]*"/, '')} fullCalcOnLoad="1"${sl}>`);
+  else wbX = wbX.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>');
+  XZip.setText(wbE, wbX);
+  return XZip.write(ents);
+}
+// het hoofdbestand in Dropbox: na inlezen onthouden (id, pad, versie), zodat de app daar terug kan schrijven
+async function dbxUpload(path, rev, bytes) {
+  const arg = JSON.stringify({ path, mode: { '.tag': 'update', update: rev }, autorename: false, mute: true }).replace(/[\u007f-￿]/g, c => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4));
+  try {
+    return await (await dbxCall('https://content.dropboxapi.com/2/files/upload', { headers: { 'Dropbox-API-Arg': arg, 'Content-Type': 'application/octet-stream' }, body: bytes })).json();
+  } catch (e) {
+    const m = String(e && e.message || e);
+    if (/missing_scope|files\.content\.write/.test(m)) throw new Error('de app mag nog niet schrijven: zet in de Dropbox-console files.content.write aan en koppel opnieuw');
+    if (/HTTP 409/.test(m)) throw new Error('de Excel is intussen gewijzigd; tik op Ophalen en probeer het opnieuw');
+    throw e;
+  }
+}
+async function saveInUit(changes) {
+  if (!lsGet(DBX_K.ref)) throw new Error('koppel eerst Dropbox (Gegevens → Instellingen)');
+  let main = null; try { main = JSON.parse(lsGet('of-dbx-main') || 'null'); } catch (e) { }
+  if (!main) throw new Error('de app weet nog niet welk bestand de Excel is; tik op Ophalen');
+  const meta = await (await dbxCall('https://api.dropboxapi.com/2/files/get_metadata', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: main.id }) })).json();
+  if (meta.rev !== main.rev) throw new Error('de Excel is gewijzigd sinds de app hem inlas; tik op Ophalen en probeer het opnieuw');
+  const arg = JSON.stringify({ path: main.id }).replace(/[\u007f-￿]/g, c => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4));
+  const buf = await (await dbxCall('https://content.dropboxapi.com/2/files/download', { headers: { 'Dropbox-API-Arg': arg } })).arrayBuffer();
+  const bytes = await xlsxPatch(buf, 'in_uit', changes);
+  const res = await dbxUpload(meta.path_display || meta.path_lower, meta.rev, bytes);
+  // meteen zelf inlezen, zonder opnieuw te downloaden
+  const ok = await processFiles([new File([bytes], meta.name, { lastModified: Date.parse(res.server_modified) || Date.now() })], 'auto', true);
+  let revs = {}; try { revs = JSON.parse(lsGet(DBX_K.revs) || '{}') || {}; } catch (e) { }
+  revs[res.id || main.id] = res.rev; lsSet(DBX_K.revs, JSON.stringify(revs));
+  lsSet('of-dbx-main', JSON.stringify({ ...main, rev: res.rev, path: res.path_display || main.path }));
+  lsSet(DBX_K.info, JSON.stringify({ at: Date.now(), file: meta.name, mod: Date.parse(res.server_modified) || Date.now() }));
+  dbxStatus();
+  return ok;
+}
+
+/* ---- bewerken in de app: lijst met invulvakjes (groen = staat in je Excel) ---- */
+let EDIT = null; // 'uit' | 'inn' | null
+const PERS = ['maand', 'week', 'kwartaal', 'jaar'];
+const amtTxt = v => String(Math.round(v * 100) / 100).replace('.', ',');
+const miVal = mi => mi == null ? '' : `${Math.floor(mi / 12)}-${String(mi % 12 + 1).padStart(2, '0')}`;
+const valMi = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})$/); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
+function editRows(kind) {
+  const list = (DATA && DATA.inuit && DATA.inuit[kind]) || [];
+  let lastG = null;
+  return list.map((p, idx) => {
+    const calc = appInUit(p, kind), head = kind === 'uit' && p.group !== lastG ? `<div class="ed-g">${esc(p.group)}</div>` : ''; lastG = p.group;
+    const cells = p.cells || {}, hasD = cells.from >= 0 || cells.to >= 0;
+    const inactive = !postOn(p, nowMonth());
+    let ctl;
+    if (calc && isFinite(calc.amount)) ctl = `<div class="ed-note">berekend door de app${calc.how ? ` · ${esc(calc.how)}` : ''}</div>`;
+    else ctl = `<div class="ed-ctl">
+        ${p.fAmt ? `<span class="ed-ro">${eur2(p.amount)} <em>formule in Excel</em></span>` : `<input class="xl" type="text" inputmode="decimal" data-k="${kind}" data-i="${idx}" data-f="amt" value="${amtTxt(p.amount)}" data-o="${amtTxt(p.amount)}">`}
+        <select class="xl" data-k="${kind}" data-i="${idx}" data-f="per">${PERS.map(x => `<option${x === p.per ? ' selected' : ''}>${x}</option>`).join('')}</select>
+      </div>${hasD ? `<div class="ed-ctl ed-d"><label>vanaf <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="from" value="${miVal(p.from)}"></label><label>t/m <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="to" value="${miVal(p.to)}"></label></div>` : ''}`;
+    return `${head}<div class="ed-row${inactive ? ' ed-off' : ''}"><div class="ed-lab">${esc(p.label)}${inactive ? ' <em>(nu niet actief)</em>' : ''}</div>${ctl}</div>`;
+  }).join('');
+}
+function editChanges(kind) {
+  const list = DATA.inuit[kind], ch = [];
+  for (const el of $$(`.xl[data-k="${kind}"]`)) {
+    const p = list[+el.dataset.i], c = p.cells, f = el.dataset.f;
+    if (f === 'amt') { if (el.value.trim() === el.dataset.o) continue; const v = num(el.value.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); if (v != null) ch.push({ ref: cellRef(c.row, c.amt), val: v, lab: p.label, what: `${eur2(p.amount)} → ${eur2(v)}` }); }
+    else if (f === 'per') { if (el.value !== p.per) ch.push({ ref: cellRef(c.row, c.per), val: el.value, lab: p.label, what: `per ${p.per} → per ${el.value}` }); }
+    else { const mi = valMi(el.value), cur = f === 'from' ? p.from : p.to, col = f === 'from' ? c.from : c.to;
+      if (col >= 0 && (mi ?? null) !== (cur ?? null)) ch.push({ ref: cellRef(c.row, col), val: mi == null ? null : xlDate(mi, f === 'to'), lab: p.label, what: `${f === 'from' ? 'vanaf' : 't/m'} ${miVal(cur) || '–'} → ${miVal(mi) || '–'}` }); }
+  }
+  return ch;
+}
+function renderEdit(kind) {
+  const box = $(kind === 'uit' ? '#mBars' : '#mIncome');
+  box.innerHTML = `<div class="ed-head">Tabblad <b>in_uit</b> · wijzigingen worden opgeslagen in je Excel in Dropbox. <span class="xl-key">groen</span> = staat in je Excel.</div>
+    <div class="ed-list">${editRows(kind)}</div>
+    <div class="ed-bar"><span class="small muted" id="edMsg-${kind}"></span><button class="btn sm" type="button" data-edcancel="${kind}">Annuleren</button><button class="btn primary sm" type="button" data-edsave="${kind}">Opslaan</button></div>`;
+  const upd = () => { const n = editChanges(kind).length; $(`[data-edsave="${kind}"]`).textContent = n ? `Opslaan (${n})` : 'Opslaan'; };
+  box.addEventListener('input', upd); box.addEventListener('change', upd);
+}
+function setEdit(kind) {
+  EDIT = kind;
+  for (const b of $$('[data-edit]')) { b.hidden = !lsGet(DBX_K.ref); b.textContent = EDIT === b.dataset.edit ? 'Bewerken…' : 'Bewerken'; b.disabled = !!EDIT; }
+  $$('#mDetUit .sortseg, #mDetIn .sortseg').forEach(x => x.style.display = EDIT ? 'none' : '');
+  if (EDIT) renderEdit(EDIT); else renderMaand();
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest && e.target.closest('[data-edit],[data-edcancel],[data-edsave]'); if (!t) return;
+  if (t.dataset.edit) { setEdit(t.dataset.edit); return; }
+  if (t.dataset.edcancel) { setEdit(null); return; }
+  const kind = t.dataset.edsave, ch = editChanges(kind), msg = $(`#edMsg-${kind}`);
+  if (!ch.length) { setEdit(null); return; }
+  t.disabled = true; msg.textContent = `Opslaan in de Excel…`;
+  try {
+    const ok = await saveInUit(ch.map(({ ref, val }) => ({ ref, val })));
+    EDIT = null; setEdit(null);
+    const m = $(kind === 'uit' ? '#mBars' : '#mIncome');
+    m.insertAdjacentHTML('afterbegin', `<div class="ed-done">✓ Opgeslagen in je Excel om ${new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}: ${ch.map(c => `${esc(c.lab)} (${esc(c.what)})`).join('; ')}${ok ? '' : ' — maar opnieuw inlezen gaf een melding, zie Gegevens'}</div>`);
+  } catch (err) { console.error(err); t.disabled = false; msg.innerHTML = `<span class="neg">Niet opgeslagen: ${esc(err && err.message || err)}.</span>`; }
+});
+
 restoreLive();
 const stored = restore();
 if (stored) applyData(stored); else { applyExt(EXT); updateStatus(); }
