@@ -4277,7 +4277,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 22:25';
+const APP_VERSION = '2026-12-12 22:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4416,7 +4416,9 @@ async function dbxSync(manual) {
     const xl = (list.entries || []).filter(f => f['.tag'] === 'file' && /\.xls[xm]$/i.test(f.name) && !/^~\$/.test(f.name));
     if (!xl.length) throw new Error('geen Excel gevonden in de map van de app (Dropbox/Apps/…)');
     let revs = {}; try { revs = JSON.parse(lsGet(DBX_K.revs) || '{}') || {}; } catch (e) { }
-    const todo = xl.filter(f => !DATA || revs[f.id] !== f.rev);
+    // ook opnieuw inlezen als de bewaarde gegevens van een oudere versie zijn (zonder celadressen voor het bewerken)
+    const oldFmt = !!(DATA && DATA.inuit && DATA.inuit.uit && DATA.inuit.uit.length && !DATA.inuit.uit[0].cells);
+    const todo = xl.filter(f => !DATA || oldFmt || revs[f.id] !== f.rev);
     const main = xl.slice().sort((a, b) => Date.parse(b.server_modified) - Date.parse(a.server_modified)).find(f => /overzicht/i.test(f.name)) || xl[0];
     let ok = true;
     if (todo.length) {
@@ -4619,6 +4621,8 @@ function editRows(kind) {
   return list.map((p, idx) => {
     const calc = appInUit(p, kind), head = kind === 'uit' && p.group !== lastG ? `<div class="ed-g">${esc(p.group)}</div>` : ''; lastG = p.group;
     const cells = p.cells || {}, hasD = cells.from >= 0 || cells.to >= 0;
+    // gegevens die met een oudere versie zijn ingelezen kennen de kolom van de naam nog niet: die staat direct links van het bedrag
+    if (cells.lab == null && cells.amt != null) cells.lab = cells.amt - 1;
     const inactive = !postOn(p, nowMonth());
     const dTxt0 = p.from != null || p.to != null ? [p.from != null ? miShort(p.from) : '', p.to != null ? 't/m ' + miShort(p.to) : ''].filter(Boolean).join(' ') : '';
     const lab = `<div class="ed-lab" title="${esc(p.label)}">${esc(p.label)}${dTxt0 ? `<small>${esc(dTxt0)}</small>` : ''}</div>`;
