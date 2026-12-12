@@ -272,15 +272,22 @@ details.gbar .items { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2
 .ed-head { font-size: 12px; color: var(--ink-3); margin: 4px 0 8px; }
 .xl-key { color: #107c41; font-weight: 600; }
 .ed-g { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 12px 0 2px; text-transform: none; }
-.ed-row { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 6px; }
+.ed-row { border-top: 1px solid var(--line); padding: 5px 0; display: grid; grid-template-columns: minmax(0, 1fr) 5em 3.9em 2.2em; gap: 5px; align-items: center; }
+.ed-row.ro { grid-template-columns: minmax(0, 1fr) auto; }
 .ed-row.ed-off .ed-lab { color: var(--ink-3); }
-.ed-lab { font-size: 14px; }
-.ed-lab em, .ed-ro em { font-style: normal; font-size: 11px; color: var(--ink-3); }
-.ed-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.ed-ctl label { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-3); }
-.ed-note { font-size: 12px; color: var(--ink-3); }
-.xl { font: inherit; font-size: 16px; padding: 6px 8px; border: 1.5px solid #107c41; border-radius: 8px; background: var(--card); color: var(--ink); min-width: 0; }
-input.xl[type=text] { width: 7.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.ed-lab { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-ro { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; grid-column: span 1; }
+.ed-row:not(.ro) .ed-ro { grid-column: 2 / span 2; }
+.ed-ro em { font-style: normal; font-size: 10.5px; color: var(--ink-3); display: block; line-height: 1.1; }
+.ed-d[hidden] { display: none; }
+.ed-lab small { display: block; font-size: 11px; color: #107c41; line-height: 1.2; }
+.ed-d { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; padding: 2px 0 4px; }
+.ed-d label { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.ed-dbtn { font: inherit; font-size: 14px; line-height: 1; padding: 4px 0; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink-3); min-height: 32px; }
+.ed-dbtn.on { border-color: #107c41; color: #107c41; }
+.xl { font: inherit; font-size: 16px; padding: 5px 6px; border: 1.5px solid #107c41; border-radius: 8px; background: var(--card); color: var(--ink); min-width: 0; width: 100%; box-sizing: border-box; }
+input.xl[type=text] { text-align: right; font-variant-numeric: tabular-nums; }
+select.xl.per { padding: 5px 2px; }
 input.xl[type=month] { width: 9.5em; font-size: 15px; }
 .ed-bar { position: sticky; bottom: calc(var(--navh, 80px) + 8px); display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 10px 0 2px; background: var(--card); border-top: 1px solid var(--line); margin-top: 6px; }
 .ed-bar .small { margin-right: auto; }
@@ -4266,7 +4273,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 21:30';
+const APP_VERSION = '2026-12-12 21:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4599,6 +4606,9 @@ const PERS = ['maand', 'week', 'kwartaal', 'jaar'];
 const amtTxt = v => String(Math.round(v * 100) / 100).replace('.', ',');
 const miVal = mi => mi == null ? '' : `${Math.floor(mi / 12)}-${String(mi % 12 + 1).padStart(2, '0')}`;
 const valMi = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})$/); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
+const PER_SHORT = { maand: 'mnd', week: 'wk', kwartaal: 'kw', jaar: 'jaar' };
+const miShort = mi => mi == null ? '' : `${MONTHS[mi % 12].slice(0, 3)} '${String(Math.floor(mi / 12)).slice(2)}`;
+// één regel per post: naam, bedrag, per, en een knopje voor de datums (klapt een tweede regel open)
 function editRows(kind) {
   const list = (DATA && DATA.inuit && DATA.inuit[kind]) || [];
   let lastG = null;
@@ -4606,13 +4616,16 @@ function editRows(kind) {
     const calc = appInUit(p, kind), head = kind === 'uit' && p.group !== lastG ? `<div class="ed-g">${esc(p.group)}</div>` : ''; lastG = p.group;
     const cells = p.cells || {}, hasD = cells.from >= 0 || cells.to >= 0;
     const inactive = !postOn(p, nowMonth());
-    let ctl;
-    if (calc && isFinite(calc.amount)) ctl = `<div class="ed-note">berekend door de app${calc.how ? ` · ${esc(calc.how)}` : ''}</div>`;
-    else ctl = `<div class="ed-ctl">
-        ${p.fAmt ? `<span class="ed-ro">${eur2(p.amount)} <em>formule in Excel</em></span>` : `<input class="xl" type="text" inputmode="decimal" data-k="${kind}" data-i="${idx}" data-f="amt" value="${amtTxt(p.amount)}" data-o="${amtTxt(p.amount)}">`}
-        <select class="xl" data-k="${kind}" data-i="${idx}" data-f="per">${PERS.map(x => `<option${x === p.per ? ' selected' : ''}>${x}</option>`).join('')}</select>
-      </div>${hasD ? `<div class="ed-ctl ed-d"><label>vanaf <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="from" value="${miVal(p.from)}"></label><label>t/m <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="to" value="${miVal(p.to)}"></label></div>` : ''}`;
-    return `${head}<div class="ed-row${inactive ? ' ed-off' : ''}"><div class="ed-lab">${esc(p.label)}${inactive ? ' <em>(nu niet actief)</em>' : ''}</div>${ctl}</div>`;
+    const dTxt0 = p.from != null || p.to != null ? [p.from != null ? miShort(p.from) : '', p.to != null ? 't/m ' + miShort(p.to) : ''].filter(Boolean).join(' ') : '';
+    const lab = `<div class="ed-lab" title="${esc(p.label)}">${esc(p.label)}${dTxt0 ? `<small>${esc(dTxt0)}</small>` : ''}</div>`;
+    if (calc && isFinite(calc.amount)) return `${head}<div class="ed-row ro">${lab}<span class="ed-ro">${eur(calc.amount * PER[calc.per])}<em>berekend</em></span></div>`;
+    const dTxt = p.from != null || p.to != null ? [p.from != null ? miShort(p.from) : '', p.to != null ? 't/m ' + miShort(p.to) : ''].filter(Boolean).join(' ') : '';
+    return `${head}<div class="ed-row${inactive ? ' ed-off' : ''}">${lab}
+      ${p.fAmt ? `<span class="ed-ro">${eur2(p.amount)}<em>formule</em></span>` : `<input class="xl" type="text" inputmode="decimal" data-k="${kind}" data-i="${idx}" data-f="amt" value="${amtTxt(p.amount)}" data-o="${amtTxt(p.amount)}">`}
+      <select class="xl per" data-k="${kind}" data-i="${idx}" data-f="per">${PERS.map(x => `<option value="${x}"${x === p.per ? ' selected' : ''}>${PER_SHORT[x]}</option>`).join('')}</select>
+      ${hasD ? `<button type="button" class="ed-dbtn${dTxt ? ' on' : ''}" data-edd="${kind}-${idx}" aria-label="Datums vanaf en tot en met">📅</button>` : '<span></span>'}
+      ${hasD ? `<div class="ed-d" id="edd-${kind}-${idx}" hidden><label>vanaf <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="from" value="${miVal(p.from)}"></label><label>t/m <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="to" value="${miVal(p.to)}"></label></div>` : ''}
+    </div>`;
   }).join('');
 }
 function editChanges(kind) {
@@ -4641,7 +4654,8 @@ function setEdit(kind) {
   if (EDIT) renderEdit(EDIT); else renderMaand();
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest && e.target.closest('[data-edit],[data-edcancel],[data-edsave]'); if (!t) return;
+  const t = e.target.closest && e.target.closest('[data-edit],[data-edcancel],[data-edsave],[data-edd]'); if (!t) return;
+  if (t.dataset.edd) { const d = $('#edd-' + t.dataset.edd); if (d) d.hidden = !d.hidden; return; }
   if (t.dataset.edit) { setEdit(t.dataset.edit); return; }
   if (t.dataset.edcancel) { setEdit(null); return; }
   const kind = t.dataset.edsave, ch = editChanges(kind), msg = $(`#edMsg-${kind}`);
