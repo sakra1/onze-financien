@@ -293,7 +293,10 @@ select.xl.per { padding: 5px 2px; }
 input.xl[type=month] { width: 10.5em; }
 input.xl.lab { text-align: left; border-color: transparent; border-bottom: 1.5px dashed #107c41; border-radius: 0; padding: 4px 0; background: transparent; text-overflow: ellipsis; }
 input.xl.lab:focus { border: 1.5px solid #107c41; border-radius: 8px; padding: 4px 6px; background: var(--card); outline: none; }
-.ed-bar { position: sticky; bottom: calc(var(--navh, 80px) + 8px); display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 10px 0 2px; background: var(--card); border-top: 1px solid var(--line); margin-top: 6px; }
+/* vaste balk boven de tabbalk (geen sticky: dat trilt op de iPhone) */
+.ed-bar { position: fixed; left: 0; right: 0; bottom: var(--navh, 80px); z-index: 30; max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 8px 16px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgba(0,0,0,.08); }
+.ed-bar .btn { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding-top: 0; padding-bottom: 0; line-height: 1; }
+.ed-list { padding-bottom: 64px; }
 .ed-bar .small { margin-right: auto; }
 .ed-done { font-size: 13px; color: #107c41; background: color-mix(in srgb, #107c41 10%, transparent); border-radius: 8px; padding: 8px 10px; margin: 4px 0 8px; }
 /* Financieel overzicht: knoppen op een eigen regel, elk de halve breedte */
@@ -4277,7 +4280,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 22:35';
+const APP_VERSION = '2026-12-12 22:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
