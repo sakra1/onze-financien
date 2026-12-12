@@ -2709,6 +2709,7 @@ document.addEventListener('click', e => {
 });
 function renderMaand() {
   syncSort();
+  if (typeof canEdit === 'function') for (const b of $$('[data-edit]')) b.hidden = !lsGet('of-dbx-refresh') || !canEdit(b.dataset.edit);
   const E = UI.inuitEdits;
   const order = [];
   E.uit.forEach((i, idx) => { if (!order.includes(i.group)) order.push(i.group); });
@@ -4280,7 +4281,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 22:45';
+const APP_VERSION = '2026-12-12 22:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4390,7 +4391,7 @@ function dbxStatus(txt) {
   $('#stDbx').innerHTML = !linked ? '<span class="muted">niet gekoppeld</span>' : esc(txt || (info ? `<✓> gecontroleerd ${tHM(info.at)}${info.file ? ` · ${info.file} van ${tHM(info.mod)}` : ''}` : 'gekoppeld')).replace('&lt;✓&gt;', '<span class="pos">✓</span>');
   const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
   show('#rowDbx', linked); show('#rowMain', !linked); show('#rowPick', linked); show('#dbxUnlink', linked);
-  for (const b of $$('[data-edit]')) b.hidden = !linked;
+  for (const b of $$('[data-edit]')) b.hidden = !linked || !canEdit(b.dataset.edit);
   if (lsGet(DBX_K.key) && !$('#dbxKey').value) $('#dbxKey').value = lsGet(DBX_K.key);
 }
 async function dbxToken(force) {
@@ -4611,6 +4612,8 @@ async function saveInUit(changes) {
 
 /* ---- bewerken in de app: lijst met invulvakjes (groen = staat in je Excel) ---- */
 let EDIT = null; // 'uit' | 'inn' | null
+// is er in deze lijst iets dat je kunt aanpassen? (bij de inkomsten rekent de app nu alles zelf uit: dan geen knop)
+function canEdit(kind) { const L = (DATA && DATA.inuit && DATA.inuit[kind]) || []; return L.some(p => { const c = appInUit(p, kind); return !(c && isFinite(c.amount)); }); }
 const PERS = ['maand', 'week', 'kwartaal', 'jaar'];
 const amtTxt = v => String(Math.round(v * 100) / 100).replace('.', ',');
 const miVal = mi => mi == null ? '' : `${Math.floor(mi / 12)}-${String(mi % 12 + 1).padStart(2, '0')}`;
@@ -4662,7 +4665,7 @@ function renderEdit(kind) {
 }
 function setEdit(kind) {
   EDIT = kind;
-  for (const b of $$('[data-edit]')) { b.hidden = !lsGet(DBX_K.ref); b.textContent = EDIT === b.dataset.edit ? 'Bewerken…' : 'Bewerken'; b.disabled = !!EDIT; }
+  for (const b of $$('[data-edit]')) { b.hidden = !lsGet(DBX_K.ref) || !canEdit(b.dataset.edit); b.textContent = EDIT === b.dataset.edit ? 'Bewerken…' : 'Bewerken'; b.disabled = !!EDIT; }
   $$('#mDetUit .sortseg, #mDetIn .sortseg').forEach(x => x.style.display = EDIT ? 'none' : '');
   if (EDIT) renderEdit(EDIT); else renderMaand();
 }
