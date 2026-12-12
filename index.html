@@ -289,6 +289,8 @@ details.gbar .items { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2
 .ed-dbtn.on { border-color: #107c41; color: #107c41; }
 .xl { font: inherit; font-size: 14px; padding: 5px 6px; border: 1.5px solid #107c41; border-radius: 8px; background: var(--card); color: var(--ink); min-width: 0; width: 100%; box-sizing: border-box; }
 input.xl[type=text] { text-align: right; font-variant-numeric: tabular-nums; }
+input.xl.fx { border-style: dashed; font-size: 13px; }
+input.xl.bad { border-color: var(--neg, #c0392b); }
 select.xl.per { padding: 5px 2px; }
 input.xl[type=month] { width: 10.5em; }
 input.xl.lab { text-align: left; border-color: transparent; border-bottom: 1.5px dashed #107c41; border-radius: 0; padding: 4px 0; background: transparent; text-overflow: ellipsis; }
@@ -953,6 +955,8 @@ function parseInUit(aoa, ws) {
   const uit = [], inn = [];
   // per post onthouden in welke cellen hij staat (rij en kolommen), en of het bedrag een formule is: zo kan de app later precies die cellen aanpassen
   const isF = (i, c) => { const x = ws && c >= 0 ? ws[cellRef(i, c)] : null; return !!(x && x.f); };
+  // formule zonder verwijzingen (alleen getallen en + − × ÷ ( ) %): die kan de app laten aanpassen
+  const fArith = (i, c) => { const x = ws && c >= 0 ? ws[cellRef(i, c)] : null; return x && x.f && /^[\d\s.,+\-*/()%]+$/.test(x.f) ? x.f : null; };
   let pending = [];
   // kolommen op naam in de kopregel, zodat extra kolommen (zoals "vanaf" en "tot en met") niets verschuiven
   const h = (aoa[0] || []).map(c => lc(c));
@@ -970,7 +974,7 @@ function parseInUit(aoa, ws) {
       } else {
         const per = lc(r[u + 2]), amt = num(r[u + 1]);
         if (PER[per] && amt != null) {
-          const p = { label: lab, amount: amt, per, cells: { row: i, lab: u, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1), fLab: isF(i, u) };
+          const p = { label: lab, amount: amt, per, cells: { row: i, lab: u, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1), fTxt: fArith(i, u + 1), fLab: isF(i, u) };
           const f = cF >= 0 ? cellMonth(r[cF]) : null, t = cT >= 0 ? cellMonth(r[cT], true) : null;
           if (f != null) p.from = f; if (t != null) p.to = t;
           pending.push(p);
@@ -981,7 +985,7 @@ function parseInUit(aoa, ws) {
     if (il && !isTotalRow(il, lc(r[k + 2]))) {
       const per = lc(r[k + 2]), amt = num(r[k + 1]);
       if (PER[per] && amt != null) {
-        const q = { label: il, amount: amt, per, cells: { row: i, lab: k, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1), fLab: isF(i, k) };
+        const q = { label: il, amount: amt, per, cells: { row: i, lab: k, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1), fTxt: fArith(i, k + 1), fLab: isF(i, k) };
         const f = kF >= 0 ? cellMonth(r[kF]) : null, t = kT >= 0 ? cellMonth(r[kT], true) : null;
         if (f != null) q.from = f; if (t != null) q.to = t;
         inn.push(q);
@@ -4281,7 +4285,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 22:55';
+const APP_VERSION = '2026-12-12 23:15';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4532,8 +4536,14 @@ function xmlSetCell(xml, ref, val) {
   const cellRe = new RegExp(`<c r="${ref}"(?=[\\s/>])[^>]*?(?:/>|>[\\s\\S]*?</c>)`);
   const m = xml.match(cellRe);
   let s = '';
-  if (m) { if (/<f[\s>]/.test(m[0]) || /<f\/>/.test(m[0])) throw new Error(`cel ${ref} bevat een formule; pas die in Excel aan`); const sm = m[0].match(/\ss="(\d+)"/); if (sm) s = ` s="${sm[1]}"`; }
-  const cell = val == null || val === '' ? `<c r="${ref}"${s}/>` : typeof val === 'number' ? `<c r="${ref}"${s}><v>${val}</v></c>` : `<c r="${ref}"${s} t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
+  const isFx = val && typeof val === 'object';
+  if (m) {
+    const hasF = /<f[\s>]/.test(m[0]) || /<f\/>/.test(m[0]);
+    if (hasF && !isFx) throw new Error(`cel ${ref} bevat een formule; pas die in Excel aan`);
+    if (hasF && /<f[^>]*\bt="shared"/.test(m[0])) throw new Error(`cel ${ref} hoort bij een gedeelde formule; pas die in Excel aan`);
+    const sm = m[0].match(/\ss="(\d+)"/); if (sm) s = ` s="${sm[1]}"`;
+  }
+  const cell = isFx ? `<c r="${ref}"${s}><f>${xmlEsc(val.f)}</f><v>${val.v}</v></c>` : val == null || val === '' ? `<c r="${ref}"${s}/>` : typeof val === 'number' ? `<c r="${ref}"${s}><v>${val}</v></c>` : `<c r="${ref}"${s} t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
   if (m) return xml.replace(cellRe, cell);
   // cel bestaat nog niet: in de juiste rij, op de juiste plek (kolomvolgorde) invoegen
   const rowRe = new RegExp(`<row r="${rowN}"(?=[\\s>/])([^>]*?)(/>|>([\\s\\S]*?)</row>)`);
@@ -4615,6 +4625,20 @@ let EDIT = null; // 'uit' | 'inn' | null
 // is er in deze lijst iets dat je kunt aanpassen? (bij de inkomsten rekent de app nu alles zelf uit: dan geen knop)
 function canEdit(kind) { const L = (DATA && DATA.inuit && DATA.inuit[kind]) || []; return L.some(p => { const c = appInUit(p, kind); return !(c && isFinite(c.amount)); }); }
 const PERS = ['maand', 'week', 'kwartaal', 'jaar'];
+// formule tonen met komma's (zoals in Nederlandse Excel) en terug naar Excel-notatie met punten
+const fxShow = f => String(f).replace(/\s+/g, '').replace(/\./g, ',');
+const fxStore = t => String(t).replace(/\s+/g, '').replace(/,/g, '.');
+// veilig uitrekenen: alleen getallen, + − × ÷, haakjes en %
+function fxEval(f) {
+  // kleine rekenmachine (geen eval: dat staat de beveiliging van de app niet toe)
+  if (!/^[\d.+\-*/()%]+$/.test(f)) return null;
+  let p = 0;
+  const num = () => { const m = f.slice(p).match(/^\d+(\.\d+)?/); if (!m) throw 0; p += m[0].length; let v = +m[0]; if (f[p] === '%') { p++; v /= 100; } return v; };
+  const atom = () => { if (f[p] === '(') { p++; const v = expr(); if (f[p] !== ')') throw 0; p++; return f[p] === '%' ? (p++, v / 100) : v; } if (f[p] === '-') { p++; return -atom(); } if (f[p] === '+') { p++; return atom(); } return num(); };
+  const term = () => { let v = atom(); while (f[p] === '*' || f[p] === '/') { const o = f[p++], b = atom(); v = o === '*' ? v * b : v / b; } return v; };
+  const expr = () => { let v = term(); while (f[p] === '+' || f[p] === '-') { const o = f[p++], b = term(); v = o === '+' ? v + b : v - b; } return v; };
+  try { const v = expr(); return p === f.length && isFinite(v) ? Math.round(v * 1e6) / 1e6 : null; } catch (e) { return null; }
+}
 const amtTxt = v => String(Math.round(v * 100) / 100).replace('.', ',');
 const miVal = mi => mi == null ? '' : `${Math.floor(mi / 12)}-${String(mi % 12 + 1).padStart(2, '0')}`;
 const valMi = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})$/); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
@@ -4636,7 +4660,7 @@ function editRows(kind) {
     if (calc && isFinite(calc.amount)) return `${head}<div class="ed-row ro">${lab}<span class="ed-ro">${eur(calc.amount * PER[calc.per])}<em>berekend</em></span></div>`;
     const dTxt = p.from != null || p.to != null ? [p.from != null ? miShort(p.from) : '', p.to != null ? 't/m ' + miShort(p.to) : ''].filter(Boolean).join(' ') : '';
     return `${head}<div class="ed-row${inactive ? ' ed-off' : ''}">${labIn}
-      ${p.fAmt ? `<span class="ed-ro f">${amtTxt(p.amount)}<em>formule</em></span>` : `<input class="xl" type="text" inputmode="decimal" data-k="${kind}" data-i="${idx}" data-f="amt" value="${amtTxt(p.amount)}" data-o="${amtTxt(p.amount)}">`}
+      ${p.fAmt && p.fTxt ? `<input class="xl fx" type="text" inputmode="decimal" data-k="${kind}" data-i="${idx}" data-f="fx" value="${esc(fxShow(p.fTxt))}" data-o="${esc(fxShow(p.fTxt))}" title="formule: ${esc(fxShow(p.fTxt))} = ${amtTxt(p.amount)}">` : p.fAmt ? `<span class="ed-ro f">${amtTxt(p.amount)}<em>formule</em></span>` : `<input class="xl" type="text" inputmode="decimal" data-k="${kind}" data-i="${idx}" data-f="amt" value="${amtTxt(p.amount)}" data-o="${amtTxt(p.amount)}">`}
       <select class="xl per" data-k="${kind}" data-i="${idx}" data-f="per">${PERS.map(x => `<option value="${x}"${x === p.per ? ' selected' : ''}>${PER_SHORT[x]}</option>`).join('')}</select>
       ${hasD ? `<button type="button" class="ed-dbtn${dTxt ? ' on' : ''}" data-edd="${kind}-${idx}" aria-label="Datums vanaf en tot en met">📅</button>` : '<span></span>'}
       ${hasD ? `<div class="ed-d" id="edd-${kind}-${idx}" hidden><label>vanaf <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="from" value="${miVal(p.from)}"></label><label>t/m <input class="xl" type="month" data-k="${kind}" data-i="${idx}" data-f="to" value="${miVal(p.to)}"></label></div>` : ''}
@@ -4648,6 +4672,7 @@ function editChanges(kind) {
   for (const el of $$(`.xl[data-k="${kind}"]`)) {
     const p = list[+el.dataset.i], c = p.cells, f = el.dataset.f;
     if (f === 'lab') { const v = el.value.trim(); if (v && v !== el.dataset.o) ch.push({ ref: cellRef(c.row, c.lab), val: v, lab: p.label, what: `naam → ${v}` }); continue; }
+    if (f === 'fx') { if (el.value.trim() === el.dataset.o) continue; const ft = fxStore(el.value.trim()), v = fxEval(ft); if (v == null) { el.classList.add('bad'); continue; } el.classList.remove('bad'); ch.push({ ref: cellRef(c.row, c.amt), val: { f: ft, v }, lab: p.label, what: `${fxShow(p.fTxt)} → ${fxShow(ft)} (${eur2(v)})` }); continue; }
     if (f === 'amt') { if (el.value.trim() === el.dataset.o) continue; const v = num(el.value.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); if (v != null) ch.push({ ref: cellRef(c.row, c.amt), val: v, lab: p.label, what: `${eur2(p.amount)} → ${eur2(v)}` }); }
     else if (f === 'per') { if (el.value !== p.per) ch.push({ ref: cellRef(c.row, c.per), val: el.value, lab: p.label, what: `per ${p.per} → per ${el.value}` }); }
     else { const mi = valMi(el.value), cur = f === 'from' ? p.from : p.to, col = f === 'from' ? c.from : c.to;
