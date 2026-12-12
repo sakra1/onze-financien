@@ -3536,6 +3536,8 @@ for (const row of $$('.controls.jump')) {
 }
 
 /* ================= loading & storage ================= */
+// versie van de manier van inlezen: wijzigt die, dan haalt de app de Excel opnieuw op (bijvoorbeeld voor nieuwe bewerkmogelijkheden)
+const DATA_FMT = 3;
 function wsOf(wb, name) { const key = (wb.SheetNames || []).find(n => n.trim().toLowerCase() === name); return key && wb.Sheets ? wb.Sheets[key] : null; }
 function aoaOf(wb, name) {
   const key = wb.SheetNames.find(n => n.trim().toLowerCase() === name);
@@ -3551,7 +3553,7 @@ function buildFromWorkbook(wb, fileName) {
   if (missing.length) throw new Error('Deze tabbladen ontbreken: ' + missing.join(', ') + '.');
   const hist = parseHist(aoaOf(wb, 'salaris geschiedenis'));
   const d = {
-    demo: false, fileName, loadedAt: Date.now(), hist,
+    demo: false, fileName, loadedAt: Date.now(), hist, fmt: DATA_FMT,
     vermRaw: vermByYear(aoaOf(wb, 'vermogen ib')),
     pens: aoaOf(wb, 'pensioen') ? parsePensioen(aoaOf(wb, 'pensioen')) : {},
     inuit: parseInUit(aoaOf(wb, 'in_uit'), wsOf(wb, 'in_uit')),
@@ -4285,7 +4287,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 23:15';
+const APP_VERSION = '2026-12-12 23:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
@@ -4425,7 +4427,7 @@ async function dbxSync(manual) {
     if (!xl.length) throw new Error('geen Excel gevonden in de map van de app (Dropbox/Apps/…)');
     let revs = {}; try { revs = JSON.parse(lsGet(DBX_K.revs) || '{}') || {}; } catch (e) { }
     // ook opnieuw inlezen als de bewaarde gegevens van een oudere versie zijn (zonder celadressen voor het bewerken)
-    const oldFmt = !!(DATA && DATA.inuit && DATA.inuit.uit && DATA.inuit.uit.length && !DATA.inuit.uit[0].cells);
+    const oldFmt = !!(DATA && DATA.fmt !== DATA_FMT);
     const todo = xl.filter(f => !DATA || oldFmt || revs[f.id] !== f.rev);
     const main = xl.slice().sort((a, b) => Date.parse(b.server_modified) - Date.parse(a.server_modified)).find(f => /overzicht/i.test(f.name)) || xl[0];
     let ok = true;
