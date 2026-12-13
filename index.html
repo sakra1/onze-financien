@@ -346,6 +346,7 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .rows .r > span:first-child { min-width: 0; }
 .rows .r.sep { border-top: 1px solid var(--line-2, var(--line)); margin-top: 6px; }
 .rows .r.sub { color: var(--ink-3); }
+.pens-ctl { flex-wrap: nowrap; gap: 6px; }
 /* Face ID-slot: niets van de app zichtbaar zolang hij vergrendeld is */
 html.locked body > *:not(#lockScreen) { visibility: hidden; }
 #lockScreen { position: fixed; inset: 0; z-index: 2000; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -739,18 +740,17 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
 
       <div class="card" id="sec-pens" style="display:none">
-      <div class="card-head"><h2>Inkomen na pensioen</h2><span class="tiny">netto, in prijzen van nu</span></div>
-      <div class="controls">
+      <div class="card-head"><h2>Inkomen na pensioen</h2><span class="tiny" id="pensSub">netto, in prijzen van nu</span><div class="seg" role="group" aria-label="Persoon" id="pensWho"></div></div>
+      <div class="controls pens-ctl">
         <div class="seg" role="group" aria-label="Weergave" data-joinrg>
           <button type="button" data-pu="jaar" aria-pressed="true">Per jaar</button>
           <button type="button" data-pu="maand" aria-pressed="false">Op je rekening</button>
         </div>
         <div class="seg" role="group" aria-label="Jaar" id="pensYear"></div>
-        <div class="seg" role="group" aria-label="Persoon" id="pensWho"></div>
       </div>
       <div class="rows" id="pensRows"></div>
       <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
-      <div class="note">Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: je netto jaarinkomen bij je huidige salaris (zoals op je laatste loonstrook), inclusief vakantiegeld en eindejaarsuitkering; net als het pensioen in prijzen van nu. Dat kan iets afwijken van het netto over heel dit jaar onder Bruto-netto, omdat je salaris in de loop van het jaar is gestegen. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
+      <div class="note">Alle bedragen zijn netto en in prijzen van nu. Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: je netto jaarinkomen bij je huidige salaris (zoals op je laatste loonstrook), inclusief vakantiegeld en eindejaarsuitkering; net als het pensioen in prijzen van nu. Dat kan iets afwijken van het netto over heel dit jaar onder Bruto-netto, omdat je salaris in de loop van het jaar is gestegen. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
       <div class="note"><b>Bronnen:</b> pensioenoverzicht van het ABP; AOW-bedragen van de SVB en belastingregels voor AOW-gerechtigden van de Belastingdienst, uit het tabblad parameters (staan ze daar niet, dan de bedragen van 2026 die in de app zijn ingebouwd).</div>
     </div>
 
@@ -4306,6 +4306,7 @@ function renderPens() {
   const name = { S: 'Sander', E: 'Ellen' };
   $('#pensWho').innerHTML = ws.length > 1 ? ws.map(w => `<button type="button" data-pw="${w}" aria-pressed="${w === PENS_W}">${name[w]}</button>`).join('') : '';
   $('#pensWho').style.display = ws.length > 1 ? '' : 'none';
+  $('#pensSub').style.display = ws.length > 1 ? 'none' : '';
   for (const b of $$('[data-pu]')) b.setAttribute('aria-pressed', String(b.dataset.pu === PENS_U));
   const w = PENS_W, pp = pensPerson(w, Y), Q = pensParams(Y);
   const now = pensNowNet(w, Y), N = pensNet(pp.exp, Q), lo = pp.lo != null ? pensNet(pp.lo, Q) : null, hi = pp.hi != null ? pensNet(pp.hi, Q) : null;
@@ -4438,7 +4439,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 17:10';
+const APP_VERSION = '2026-12-13 17:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
