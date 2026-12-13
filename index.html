@@ -347,6 +347,7 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .rows .r.sep { border-top: 1px solid var(--line-2, var(--line)); margin-top: 6px; }
 .rows .r.sub { color: var(--ink-3); }
 .pens-ctl { flex-wrap: nowrap; gap: 6px; }
+.pens-ok { color: var(--good); } .pens-mid { color: #c27c0e; } .pens-low { color: var(--bad); }
 .pens-h { font-weight: 700; font-size: 15px; color: var(--ink); background: var(--soft); border-radius: 8px; padding: 7px 10px; margin: 18px 0 4px; }
 .pens-h:first-child { margin-top: 4px; }
 /* Face ID-slot: niets van de app zichtbaar zolang hij vergrendeld is */
@@ -752,7 +753,7 @@ section.swiping .pinned-row { visibility: hidden; }
       </div>
       <div class="rows" id="pensRows"></div>
       <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
-      <div class="note">Alle bedragen zijn netto en in prijzen van nu. Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: je netto jaarinkomen bij je huidige salaris (zoals op je laatste loonstrook), inclusief vakantiegeld en eindejaarsuitkering; net als het pensioen in prijzen van nu. Dat kan iets afwijken van het netto over heel dit jaar onder Bruto-netto, omdat je salaris in de loop van het jaar is gestegen. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
+      <div class="note">Alle bedragen zijn netto en in prijzen van nu. Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: je netto jaarinkomen bij je huidige salaris (zoals op je laatste loonstrook), inclusief vakantiegeld en eindejaarsuitkering; net als het pensioen in prijzen van nu. Dat kan iets afwijken van het netto over heel dit jaar onder Bruto-netto, omdat je salaris in de loop van het jaar is gestegen. De kleur van het percentage: groen vanaf 70% van je huidige netto inkomen (een gangbare vuistregel), oranje tussen 60% en 70%, rood daaronder. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
       <div class="note"><b>Bronnen:</b> pensioenoverzicht van het ABP; AOW-bedragen van de SVB en belastingregels voor AOW-gerechtigden van de Belastingdienst, uit het tabblad parameters (staan ze daar niet, dan de bedragen van 2026 die in de app zijn ingebouwd).</div>
     </div>
 
@@ -4321,8 +4322,10 @@ function renderPens() {
     h = (now != null ? `<div class="pens-h">${nowH}</div>` + row(`Netto per jaar${sub('inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now), ' total') : '') +
       `<div class="pens-h">Na pensioen (${when})</div>` + row(`Netto per jaar${sub('ABP-pensioen en AOW')}`, eur(N.net), ' total');
     // netto vervangingsratio: welk deel van je huidige netto inkomen je na je pensioen overhoudt
-    const pc = v => now ? ` <span class="muted">(${Math.round(v / now * 100)}%)</span>` : '';
-    if (now != null) h += row(`Deel van je huidige inkomen${sub(`${signed(d)} per jaar`)}`, `<b>${Math.round(N.net / now * 100)}%</b>`);
+    // kleur: groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder
+    const rc = r => r >= 0.7 ? 'pens-ok' : r >= 0.6 ? 'pens-mid' : 'pens-low';
+    const pc = v => now ? ` <span class="${rc(v / now)}">(${Math.round(v / now * 100)}%)</span>` : '';
+    if (now != null) h += row(`Deel van je huidige inkomen${sub(`${signed(d)} per jaar`)}`, `<b class="${rc(N.net / now)}">${Math.round(N.net / now * 100)}%</b>`);
     if (lo || hi) h += row('Als het heel erg tegenzit', (lo ? eur(lo.net) : '–') + (lo ? pc(lo.net) : ''), ' sub') + row('Als het heel erg meezit', (hi ? eur(hi.net) : '–') + (hi ? pc(hi.net) : ''), ' sub');
   } else {
     // op je rekening: nu het gewone maandsalaris plus de uitkeringen in mei en december; straks ABP en AOW plus de aanslag achteraf
@@ -4440,7 +4443,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 17:55';
+const APP_VERSION = '2026-12-13 19:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
