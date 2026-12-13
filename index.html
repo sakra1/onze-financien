@@ -2147,11 +2147,12 @@ function renderBN() {
     const Yc = yearFigures(who, r0, r0, false);
     if (Yc.hist != null) {
       const df = Yc.hist - Yc.net;
-      head = Math.abs(df) < 50 ? 'Klopt met het netto uit salaris geschiedenis.' : `Volgens salaris geschiedenis is het netto ${eur(Math.abs(df))} ${df > 0 ? 'hoger' : 'lager'}, meestal door nabetalingen die deze berekening niet meeneemt.`;
+      head = Math.abs(df) < 50 ? 'klopt met de berekening.' : `is ${eur(Math.abs(df))} ${df > 0 ? 'hoger' : 'lager'} dan de berekening, meestal door nabetalingen die de berekening niet meeneemt.`;
     }
+    const xh = head; head = '';
     expl = [
       ['Berekening', `maand voor maand uit het salaris en de toelage in salaris geschiedenis (bruto_${who}, toelage_${who}) en de vergoedingen uit parameters. Nabetalingen en bedragen in de kolommen voor overig en reiskosten tellen hier niet mee.`],
-      ['Volgens Excel', 'het netto uit salaris geschiedenis: de ingevulde maanden plus een prognose voor de rest. Dit telt wél mee in de grafieken per jaar (Inkomen en Vermogen); voor een afgesloten jaar zijn dat de bedragen van je loonstroken.'],
+      ['Volgens Excel', `het netto uit salaris geschiedenis: de ingevulde maanden plus een prognose voor de rest${xh ? '; dit ' + xh : '.'} Dit bedrag telt mee in de grafieken per jaar (Inkomen en Vermogen); voor een afgesloten jaar zijn dat de bedragen van je loonstroken.`],
       ['Jaarinkomen ABP', 'voltijd, salaris en toelage van januari; hierover gaat de pensioenpremie, naar rato van je fte.'],
       ['Bruto', 'salaris, toelage, vakantiegeld, eindejaarsuitkering en DCA.'],
       ['Fiscaal loon', 'bruto min pensioen-, AOP- en AOV-premie, zoals op je jaaropgave.'],
@@ -2169,11 +2170,12 @@ function renderBN() {
         const lm = new Date(lastD).getUTCMonth(), why = lm === 4 ? 'vakantiegeld' : lm === 10 ? 'de eindejaarsuitkering' : 'een extra uitbetaling';
         head += ` De strook van ${maandJaar(lastD)} is geen gewone maand (daarin zit ${why}); die telt daarom niet mee voor deze controle.`;
       }
+      expl.push(['Controle', head]); head = '';
       if (Math.abs(diff) >= 1) expl.push(['Verschil met de strook', 'kleine verschillen komen door vergoedingen of inhoudingen die per maand wisselen, zoals reiskosten.']);
     }
     expl.push(['Jaarinkomen ABP', '12 × het salaris van januari (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de vaste toelage van januari en de extra looncomponent uit bruto-netto. Daarover berekent het ABP de pensioenpremies.']);
   }
-  const nEl = $('#bnNote'), wasOpen = !!nEl.querySelector('details[open]');
+  const nEl = $('#bnNote'), wasOpen = !!nEl.querySelector('details[open]'); nEl.dataset.fold = '1';
   nEl.innerHTML = (head ? `<div>${head}</div>` : '') + (expl.length ? `<details class="dp-more toel"${wasOpen ? ' open' : ''}><summary>Toelichting</summary>${expl.map(([k, v]) => `<div style="margin-top:4px"><b style="font-weight:600">${k}</b>: ${v}</div>`).join('')}</details>` : '');
   nEl.style.display = head || expl.length ? '' : 'none';
   const wr = $('#waRes');
@@ -4287,7 +4289,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-12 23:25';
+const APP_VERSION = '2026-12-13 08:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
