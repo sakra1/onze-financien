@@ -4262,8 +4262,14 @@ function pensPerson(w, y) {
   const m = mergedParams(y), n = PENS_WHO[w], g = k => { const v = m[`${k}_${n}`]; return typeof v === 'number' && isFinite(v) ? v : null; };
   const exp = g('abp_verwacht'); if (exp == null) return null;
   const al = g('aow_leeftijd') ?? (typeof m.aow_leeftijd === 'number' ? m.aow_leeftijd : PENS_DEF.aow_leeftijd);
-  const gb = g('geboortedatum'); let aow = null;
-  if (gb != null) { const d = serialToDate(gb), mo = Math.round(al * 12); aow = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + mo, 1)); }
+  // geboortedatum: Excel-datum, of tekst als 15-3-1979 of 1979-03-15
+  const gbRaw = m[`geboortedatum_${n}`]; let gbD = null;
+  if (typeof gbRaw === 'number' && isFinite(gbRaw)) gbD = serialToDate(gbRaw);
+  else if (gbRaw instanceof Date) gbD = gbRaw;
+  else if (typeof gbRaw === 'string') { let t = gbRaw.match(/^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{4})$/), u = gbRaw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (t) gbD = new Date(Date.UTC(+t[3], +t[2] - 1, +t[1])); else if (u) gbD = new Date(Date.UTC(+u[1], +u[2] - 1, +u[3])); }
+  const gb = gbD && !isNaN(gbD) ? gbD : null; let aow = null;
+  if (gb != null) { const d = gb, mo = Math.round(al * 12); aow = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + mo, 1)); }
   return { exp, lo: g('abp_tegen'), hi: g('abp_mee'), aow };
 }
 // netto per jaar voor iemand met de AOW-leeftijd: ABP-pensioen plus AOW
@@ -4443,7 +4449,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 19:55';
+const APP_VERSION = '2026-12-13 20:15';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
