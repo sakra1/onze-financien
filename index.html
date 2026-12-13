@@ -4318,11 +4318,6 @@ function renderPens() {
     h = (now != null ? row(`${Y > THIS_YEAR ? 'In ' + Y : 'Nu'}${sub('huidig salaris, inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now)) : '') + row(`Na pensioen${sub(when + ', ABP en AOW')}`, eur(N.net), ' total');
     if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d)} (${signedPct(d / now)})</span>`);
     if (lo || hi) h += row('Als het heel erg tegenzit', lo ? eur(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? eur(hi.net) : '–', ' sub');
-    if (ws.length > 1) {
-      const both = ws.map(v => pensNet(pensPerson(v, Y).exp, Q).net).reduce((a, b) => a + b, 0), nowT = ws.map(v => pensNowNet(v, Y)).reduce((a, b) => a + (b || 0), 0);
-      const last = ws.map(v => pensPerson(v, Y).aow).filter(Boolean).sort((a, b) => b - a)[0];
-      h += row(Y > THIS_YEAR ? `Samen in ${Y}` : 'Samen nu', eur(nowT), ' sep') + row(`Samen na pensioen${sub(last ? 'vanaf ' + maandJaar(last.getTime()) : 'als jullie allebei met pensioen zijn')}`, eur(both), ' total');
-    }
   } else {
     // op je rekening: nu het gewone maandsalaris plus de uitkeringen in mei en december; straks ABP en AOW plus de aanslag achteraf
     const r = DATA.bn[w] ? calcNet(DATA.bn[w], bnP(Y)) : null, F = pensFlows(pp.exp, Q);
@@ -4439,7 +4434,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 17:25';
+const APP_VERSION = '2026-12-13 17:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
