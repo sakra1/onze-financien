@@ -749,7 +749,7 @@ section.swiping .pinned-row { visibility: hidden; }
       </div>
       <div class="rows" id="pensRows"></div>
       <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
-      <div class="note">Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: het netto jaarinkomen van dit jaar (zoals onder Bruto-netto), inclusief vakantiegeld en eindejaarsuitkering, gedeeld door 12. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
+      <div class="note">Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: je netto jaarinkomen bij je huidige salaris (zoals op je laatste loonstrook), inclusief vakantiegeld en eindejaarsuitkering; net als het pensioen in prijzen van nu. Dat kan iets afwijken van het netto over heel dit jaar onder Bruto-netto, omdat je salaris in de loop van het jaar is gestegen. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
       <div class="note"><b>Bronnen:</b> pensioenoverzicht van het ABP; AOW-bedragen van de SVB en belastingregels voor AOW-gerechtigden van de Belastingdienst, uit het tabblad parameters (staan ze daar niet, dan de bedragen van 2026 die in de app zijn ingebouwd).</div>
     </div>
 
@@ -4271,12 +4271,10 @@ function pensNet(abp, Q) {
   const lh = Math.max(0, tax - ahk - ok), zvw = Math.min(y, Q.zvw_max) * Q.zvw_pct;
   return { abp, aow, bruto: y, tax, ahk: Math.min(tax, ahk), ok: Math.min(Math.max(0, tax - ahk), ok), lh, zvw, net: y - lh - zvw };
 }
-// netto jaarinkomen van dit jaar, zoals onder Bruto-netto (Jaar)
+// netto per jaar bij je huidige salaris (zoals nu op je loonstrook, inclusief vakantiegeld en eindejaarsuitkering), net als het pensioen in prijzen van nu
 function pensNowNet(w) {
   const x = DATA.bn && DATA.bn[w]; if (!x) return null;
-  const r = calcNet(x, bnP(THIS_YEAR));
-  try { const I = ibBest(THIS_YEAR).I, p = I && I.p[w]; if (p) return p.werk - p.lh + r.verg * 12; } catch (e) { }
-  return r.jaarNet;
+  return calcNet(x, bnP(THIS_YEAR)).jaarNet;
 }
 // belasting voor AOW-gerechtigden over een bedrag, zonder heffingskortingen
 function pensTax(y, Q) { return Math.min(y, Q.b1) * Q.schijf1_tarief_aow + Math.max(0, Math.min(y, Q.b2) - Q.b1) * Q.r2 + Math.max(0, y - Q.b2) * Q.r3; }
@@ -4309,7 +4307,7 @@ function renderPens() {
   let h = '';
   if (PENS_U === 'jaar') {
     const d = N.net - (now || 0);
-    h = (now != null ? row(`Nu (${THIS_YEAR})${sub('inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now)) : '') + row(`Na pensioen${sub(when + ', ABP en AOW')}`, eur(N.net), ' total');
+    h = (now != null ? row(`Nu${sub('huidig salaris, inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now)) : '') + row(`Na pensioen${sub(when + ', ABP en AOW')}`, eur(N.net), ' total');
     if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d)} (${signedPct(d / now)})</span>`);
     if (lo || hi) h += row('Als het heel erg tegenzit', lo ? eur(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? eur(hi.net) : '–', ' sub');
     if (ws.length > 1) {
@@ -4321,10 +4319,9 @@ function renderPens() {
     // op je rekening: nu het gewone maandsalaris plus de uitkeringen in mei en december; straks ABP en AOW plus de aanslag achteraf
     const r = DATA.bn[w] ? calcNet(DATA.bn[w], bnP(THIS_YEAR)) : null, F = pensFlows(pp.exp, Q);
     if (r && now != null) {
-      h += `<div class="ct-h">Nu (${THIS_YEAR})</div>` + row('Salaris per maand', eur(r.netto)) +
+      h += `<div class="ct-h">Nu (huidig salaris)</div>` + row('Salaris per maand', eur(r.netto)) +
         row(`Vakantiegeld en eindejaarsuitkering${sub('in mei en december, samen per jaar')}`, eur(r.jaarNet - r.netto * 12)) +
-        (Math.abs(now - r.jaarNet) >= 50 ? row(`Inkomstenbelasting ${now < r.jaarNet ? 'bij' : 'terug'}${sub('per jaar, verschil tussen aangifte en loonheffing')}`, eurS0(now - r.jaarNet)) : '') +
-        row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(now / 12), ' total');
+        row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(r.jaarNet / 12), ' total');
     }
     h += `<div class="ct-h" style="margin-top:14px">Na pensioen (${when})</div>` +
       row('ABP per maand', eur(F.abpM)) + row('AOW per maand', eur(F.aowM)) + row('Samen per maand', eur(F.abpM + F.aowM), ' sum') +
@@ -4428,7 +4425,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 16:25';
+const APP_VERSION = '2026-12-13 16:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
