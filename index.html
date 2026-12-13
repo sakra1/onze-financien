@@ -4317,7 +4317,9 @@ function renderPens() {
   let h = '';
   if (PENS_U === 'jaar') {
     const d = N.net - (now || 0);
-    h = (now != null ? row(`${Y > THIS_YEAR ? 'In ' + Y : 'Nu'}${sub('huidig salaris, inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now)) : '') + row(`Na pensioen${sub(when + ', ABP en AOW')}`, eur(N.net), ' total');
+    const nowH = Y > THIS_YEAR ? `In ${Y} (huidig salaris)` : 'Nu (huidig salaris)';
+    h = (now != null ? `<div class="pens-h">${nowH}</div>` + row(`Netto per jaar${sub('inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now), ' total') : '') +
+      `<div class="pens-h">Na pensioen (${when})</div>` + row(`Netto per jaar${sub('ABP-pensioen en AOW')}`, eur(N.net), ' total');
     if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d)} (${signedPct(d / now)})</span>`);
     if (lo || hi) h += row('Als het heel erg tegenzit', lo ? eur(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? eur(hi.net) : '–', ' sub');
   } else {
@@ -4436,7 +4438,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 17:40';
+const APP_VERSION = '2026-12-13 17:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
