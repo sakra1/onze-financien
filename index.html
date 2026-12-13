@@ -4320,8 +4320,10 @@ function renderPens() {
     const nowH = Y > THIS_YEAR ? `In ${Y} (huidig salaris)` : 'Nu (huidig salaris)';
     h = (now != null ? `<div class="pens-h">${nowH}</div>` + row(`Netto per jaar${sub('inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now), ' total') : '') +
       `<div class="pens-h">Na pensioen (${when})</div>` + row(`Netto per jaar${sub('ABP-pensioen en AOW')}`, eur(N.net), ' total');
-    if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d)} (${signedPct(d / now)})</span>`);
-    if (lo || hi) h += row('Als het heel erg tegenzit', lo ? eur(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? eur(hi.net) : '–', ' sub');
+    // netto vervangingsratio: welk deel van je huidige netto inkomen je na je pensioen overhoudt
+    const pc = v => now ? ` <span class="muted">(${Math.round(v / now * 100)}%)</span>` : '';
+    if (now != null) h += row(`Deel van je huidige inkomen${sub(`${signed(d)} per jaar`)}`, `<b>${Math.round(N.net / now * 100)}%</b>`);
+    if (lo || hi) h += row('Als het heel erg tegenzit', (lo ? eur(lo.net) : '–') + (lo ? pc(lo.net) : ''), ' sub') + row('Als het heel erg meezit', (hi ? eur(hi.net) : '–') + (hi ? pc(hi.net) : ''), ' sub');
   } else {
     // op je rekening: nu het gewone maandsalaris plus de uitkeringen in mei en december; straks ABP en AOW plus de aanslag achteraf
     const r = DATA.bn[w] ? calcNet(DATA.bn[w], bnP(Y)) : null, F = pensFlows(pp.exp, Q);
@@ -4438,7 +4440,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 17:45';
+const APP_VERSION = '2026-12-13 17:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
