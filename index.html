@@ -647,6 +647,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <button type="button" class="chip" data-jump="sec-carriere">Loopbaan</button>
       <button type="button" class="chip" data-jump="sec-fte">Aanstelling</button>
       <button type="button" class="chip" data-jump="sec-cao">Cao</button>
+      <button type="button" class="chip" data-jump="sec-pens">Pensioen</button>
     </div>
     <div class="banner" id="caoBanner" style="display:none">
       <strong>Cao-gegevens ontbreken</strong>
@@ -735,6 +736,14 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="chart" id="k3Chart"></div>
       <div class="note">Boven de 100: de cao-verhogingen hebben de inflatie sinds <span class="refY">2000</span> meer dan gecompenseerd. Per jaar: gemiddeld cao-loon gedeeld door het gemiddelde prijspeil van dat jaar; voor modaal net zo.<span class="inflEst"></span></div>
       </div>
+    </div>
+
+      <div class="card" id="sec-pens" style="display:none">
+      <div class="card-head"><h2>Inkomen na pensioen</h2><span class="tiny">netto per maand, in prijzen van nu</span></div>
+      <div class="controls"><div class="seg" role="group" aria-label="Persoon" id="pensWho"></div></div>
+      <div class="rows" id="pensRows"></div>
+      <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
+      <div class="note">Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: het netto jaarinkomen van dit jaar (zoals onder Bruto-netto), inclusief vakantiegeld en eindejaarsuitkering, gedeeld door 12. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter.</div>
     </div>
 
   </section>
@@ -4227,12 +4236,77 @@ function foldNotes() {
   }
 }
 { let t = 0; try { new MutationObserver(() => { if (!t) t = requestAnimationFrame(() => { t = 0; foldNotes(); syncMerged(); }); }).observe(document.querySelector('main'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { } }
+// ===== Inkomen na pensioen =====
+// regels voor AOW-gerechtigden (2026); staan ze in het tabblad parameters, dan gaan die voor
+const PENS_DEF = { aow_bruto_maand: 1122.12, aow_vakantiegeld_maand: 76.10, schijf1_tarief_aow: 0.1785, ahk_max_aow: 1556, ahk_afbouw_pct_aow: 0.03195,
+  ouderenkorting_max: 2067, ouderenkorting_grens: 46002, ouderenkorting_afbouw_pct: 0.15, zvw_pct: 0.0485, zvw_max: 79409, aow_leeftijd: 67.25 };
+const PENS_WHO = { S: 'sander', E: 'ellen' };
+let PENS_W = 'S';
+function pensParams(y) {
+  const m = mergedParams(y), P = bnP(y), o = {};
+  for (const k in PENS_DEF) o[k] = typeof m[k] === 'number' && isFinite(m[k]) ? m[k] : PENS_DEF[k];
+  return { ...o, b1: P.b1, b2: P.b2, r2: P.r2, r3: P.r3, ahkStart: P.ahkStart };
+}
+function pensPerson(w, y) {
+  const m = mergedParams(y), n = PENS_WHO[w], g = k => { const v = m[`${k}_${n}`]; return typeof v === 'number' && isFinite(v) ? v : null; };
+  const exp = g('abp_verwacht'); if (exp == null) return null;
+  const al = g('aow_leeftijd') ?? (typeof m.aow_leeftijd === 'number' ? m.aow_leeftijd : PENS_DEF.aow_leeftijd);
+  const gb = g('geboortedatum'); let aow = null;
+  if (gb != null) { const d = serialToDate(gb), mo = Math.round(al * 12); aow = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + mo, 1)); }
+  return { exp, lo: g('abp_tegen'), hi: g('abp_mee'), aow };
+}
+// netto per jaar voor iemand met de AOW-leeftijd: ABP-pensioen plus AOW
+function pensNet(abp, Q) {
+  const aow = (Q.aow_bruto_maand + Q.aow_vakantiegeld_maand) * 12, y = abp + aow;
+  const tax = Math.min(y, Q.b1) * Q.schijf1_tarief_aow + Math.max(0, Math.min(y, Q.b2) - Q.b1) * Q.r2 + Math.max(0, y - Q.b2) * Q.r3;
+  const ahk = y <= Q.ahkStart ? Q.ahk_max_aow : Math.max(0, Q.ahk_max_aow - Q.ahk_afbouw_pct_aow * (y - Q.ahkStart));
+  const ok = y <= Q.ouderenkorting_grens ? Q.ouderenkorting_max : Math.max(0, Q.ouderenkorting_max - Q.ouderenkorting_afbouw_pct * (y - Q.ouderenkorting_grens));
+  const lh = Math.max(0, tax - ahk - ok), zvw = Math.min(y, Q.zvw_max) * Q.zvw_pct;
+  return { abp, aow, bruto: y, tax, ahk: Math.min(tax, ahk), ok: Math.min(Math.max(0, tax - ahk), ok), lh, zvw, net: y - lh - zvw };
+}
+// netto jaarinkomen van dit jaar, zoals onder Bruto-netto (Jaar)
+function pensNowNet(w) {
+  const x = DATA.bn && DATA.bn[w]; if (!x) return null;
+  const r = calcNet(x, bnP(THIS_YEAR));
+  try { const I = ibBest(THIS_YEAR).I, p = I && I.p[w]; if (p) return p.werk - p.lh + r.verg * 12; } catch (e) { }
+  return r.jaarNet;
+}
+function renderPens() {
+  const card = $('#sec-pens'); if (!card) return;
+  const ws = ['S', 'E'].filter(w => pensPerson(w, THIS_YEAR));
+  card.style.display = ws.length ? '' : 'none';
+  if (!ws.length) return;
+  if (!ws.includes(PENS_W)) PENS_W = ws[0];
+  const name = { S: 'Sander', E: 'Ellen' };
+  $('#pensWho').innerHTML = ws.length > 1 ? ws.map(w => `<button type="button" data-pw="${w}" aria-pressed="${w === PENS_W}">${name[w]}</button>`).join('') : '';
+  $('#pensWho').parentElement.style.display = ws.length > 1 ? '' : 'none';
+  const w = PENS_W, pp = pensPerson(w, THIS_YEAR), Q = pensParams(THIS_YEAR);
+  const now = pensNowNet(w), N = pensNet(pp.exp, Q), lo = pp.lo != null ? pensNet(pp.lo, Q) : null, hi = pp.hi != null ? pensNet(pp.hi, Q) : null;
+  const mnd = v => eur(v / 12), row = (a, b, cls = '') => `<div class="r${cls}"><span>${a}</span><span>${b}</span></div>`;
+  const d = N.net - (now || 0);
+  const when = pp.aow ? `vanaf ${maandJaar(pp.aow.getTime())}` : 'vanaf je AOW-leeftijd';
+  let h = (now != null ? row(`Nu (${THIS_YEAR})`, mnd(now)) : '') + row(`Na pensioen<span class="tiny muted" style="display:block">${when}</span>`, mnd(N.net), ' total');
+  if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d / 12)} (${signedPct(d / now)})</span>`);
+  if (lo || hi) h += row('Als het heel erg tegenzit', lo ? mnd(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? mnd(hi.net) : '–', ' sub');
+  // samen: als allebei een verwacht pensioen hebben, het huishouden zodra jullie allebei met pensioen zijn
+  if (ws.length > 1) {
+    const both = ws.map(v => pensNet(pensPerson(v, THIS_YEAR).exp, Q).net).reduce((a, b) => a + b, 0), nowT = ws.map(pensNowNet).reduce((a, b) => a + (b || 0), 0);
+    const last = ws.map(v => pensPerson(v, THIS_YEAR).aow).filter(Boolean).sort((a, b) => b - a)[0];
+    h += row(`Samen nu`, mnd(nowT), ' sep') + row(`Samen na pensioen<span class="tiny muted" style="display:block">${last ? 'vanaf ' + maandJaar(last.getTime()) : 'als jullie allebei met pensioen zijn'}</span>`, mnd(both), ' total');
+  }
+  $('#pensRows').innerHTML = h;
+  $('#pensCalc').innerHTML = row('ABP-pensioen (verwacht)', eur(N.abp)) + row('AOW, inclusief vakantiegeld', eur(N.aow)) + row('Bruto per jaar', eur(N.bruto), ' sum') +
+    row('Inkomstenbelasting', eurS0(-N.tax)) + row('Algemene heffingskorting', eurS0(N.ahk)) + (N.ok ? row('Ouderenkorting', eurS0(N.ok)) : '') +
+    row('Bijdrage Zorgverzekeringswet', eurS0(-N.zvw)) + row('Netto per jaar', eur(N.net), ' total') +
+    `<div class="tiny muted" style="margin-top:4px">Regels van ${THIS_YEAR}: eerste schijf ${(Q.schijf1_tarief_aow * 100).toLocaleString('nl-NL', { minimumFractionDigits: 2 })}% tot ${eur(Q.b1)}, AOW ${eur2(Q.aow_bruto_maand)} bruto per maand plus ${eur2(Q.aow_vakantiegeld_maand)} vakantiegeld.</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-pw]'); if (!b) return; PENS_W = b.dataset.pw; renderPens(); });
 function renderCharts() {
   if (!DATA) return;
   const v = $('section[data-view].active')?.dataset.view;
   if (v === 'nu') { renderFlow(); }
   if (v === 'inkomen') { renderIncome(); renderCmp(); renderKoopkracht(); renderOpbouw(); }
-  if (v === 'carriere') { renderKoopkracht(); renderFte(); }
+  if (v === 'carriere') { renderPens(); renderKoopkracht(); renderFte(); }
   if (v === 'vermogen' && SUBS.vermogen === 'ov-verm') { renderWonen(); renderSparen(); renderVerm(); renderBron(); }
 }
 function renderAll() {
@@ -4315,7 +4389,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 13:35';
+const APP_VERSION = '2026-12-13 14:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
