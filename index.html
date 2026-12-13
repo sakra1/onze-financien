@@ -1134,6 +1134,17 @@ function ak(y, P) {
   return Math.max(0, P.akMax - (y - P.akStart) * P.akAfb);
 }
 function heffing(y, P) { return Math.max(0, box1(y, P) - ahk(y, P) - ak(y, P)); }
+// toelichting: welke premies, met welk percentage en over welk deel van het jaarinkomen ABP (uit parameters van het gekozen jaar)
+function premExpl(P) {
+  const pc = v => (v * 100).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + '%';
+  const cap = typeof P.abpCap === 'number' && P.abpCap > 0 ? ` tot de aftoppingsgrens van ${eur(P.abpCap)}` : '';
+  const parts = [];
+  if (P.pOP) parts.push(`pensioen ${pc(P.pOP)}${P.pNP ? ' (spaar- en risicopremie samen)' : ' (ouderdoms- en nabestaandenpensioen)'} over het deel boven de franchise van ${eur(P.frOP)}${cap}`);
+  if (P.pNP) parts.push(`nabestaandenpensioen ${pc(P.pNP)} zonder franchise${cap}`);
+  if (P.pAOP) parts.push(`arbeidsongeschiktheidspensioen ${pc(P.pAOP)} over het deel boven ${eur(P.frAOP)}, zonder aftoppingsgrens`);
+  if (P.pAOV) parts.push(`AOV (Loyalis) ${pc(P.pAOV)} over het hele bedrag`);
+  return parts.length ? ['Premies', `over het jaarinkomen ABP, naar rato van je fte: ${parts.join('; ')}.`] : null;
+}
 function calcNet(x, P) {
   const f = x.f;
   const bruto = x.full * f;
@@ -2161,6 +2172,7 @@ function renderBN() {
       ['Jaarinkomen ABP', 'voltijd, salaris en toelage van januari; hierover gaat de pensioenpremie, naar rato van je fte.'],
       ['Bruto', 'salaris, toelage, vakantiegeld, eindejaarsuitkering en DCA.'],
       ['Fiscaal loon', 'bruto min pensioen-, AOP- en AOV-premie, zoals op je jaaropgave.'],
+      ...[premExpl(bnP(BN_YEAR))].filter(Boolean),
       ['Tarief op extra inkomen', `van € 100 bruto extra per maand houd je ongeveer € ${keep} netto over.`]
     ];
   } else {
@@ -2179,6 +2191,7 @@ function renderBN() {
       if (Math.abs(diff) >= 1) expl.push(['Verschil met de strook', 'kleine verschillen komen door vergoedingen of inhoudingen die per maand wisselen, zoals reiskosten.']);
     }
     expl.push(['Jaarinkomen ABP', '12 × het salaris van januari (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de vaste toelage van januari en de extra looncomponent uit bruto-netto. Daarover berekent het ABP de pensioenpremies.']);
+    { const pe = premExpl(bnP(BN_YEAR)); if (pe) expl.push(pe); }
   }
   const nEl = $('#bnNote'), wasOpen = !!nEl.querySelector('details[open]'); nEl.dataset.fold = '1';
   nEl.innerHTML = (head ? `<div>${head}</div>` : '') + (expl.length ? `<details class="dp-more toel"${wasOpen ? ' open' : ''}><summary>Toelichting</summary>${expl.map(([k, v]) => `<div style="margin-top:4px"><b style="font-weight:600">${k}</b>: ${v}</div>`).join('')}</details>` : '');
@@ -4294,7 +4307,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 13:15';
+const APP_VERSION = '2026-12-13 13:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
