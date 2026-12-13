@@ -743,7 +743,8 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="controls"><div class="seg" role="group" aria-label="Persoon" id="pensWho"></div></div>
       <div class="rows" id="pensRows"></div>
       <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
-      <div class="note">Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: het netto jaarinkomen van dit jaar (zoals onder Bruto-netto), inclusief vakantiegeld en eindejaarsuitkering, gedeeld door 12. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter.</div>
+      <div class="note">Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: het netto jaarinkomen van dit jaar (zoals onder Bruto-netto), inclusief vakantiegeld en eindejaarsuitkering, gedeeld door 12. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
+      <div class="note"><b>Bronnen:</b> pensioenoverzicht van het ABP; AOW-bedragen van de SVB en belastingregels voor AOW-gerechtigden van de Belastingdienst, uit het tabblad parameters (staan ze daar niet, dan de bedragen van 2026 die in de app zijn ingebouwd).</div>
     </div>
 
   </section>
@@ -3514,7 +3515,7 @@ function mergeCardNotes() {
   const cards = $$('section[data-view="inkomen"] .card, section[data-view="carriere"] .card, [data-subview="ov-verm"] > .card');
   for (const card of cards) {
     const notes = $$('.note', card).filter(n => !n.closest('.chart, .tablewrap, details, .tiles'));
-    const view = card.closest('section[data-view]').dataset.view, hasSrc = view === 'inkomen' || view === 'carriere';
+    const view = card.closest('section[data-view]').dataset.view, hasSrc = (view === 'inkomen' || view === 'carriere') && card.id !== 'sec-pens'; // pensioen: eigen bronnen in de toelichting
     if (!notes.length && !TAB_NOTE[view] && !hasSrc) continue;
     const h3s = $$('h3', card), headOf = n => { let h = null; for (const x of h3s) if (x.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) h = x; return h; };
     const multi = new Set(notes.map(headOf)).size > 1;
@@ -4389,7 +4390,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 14:00';
+const APP_VERSION = '2026-12-13 16:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
