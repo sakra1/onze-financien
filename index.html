@@ -1141,11 +1141,16 @@ function calcNet(x, P) {
   // het ABP legt het jaarinkomen per 1 januari vast: salaris én toelage van januari (toelGrond)
   const tG = x.toelGrond ?? x.toelage;
   const jaarABP = x.grondFull * 12 * (1 + P.vu + P.eju) + tP * (tG / f) * 12 * (1 + tV * P.vu + tE * P.eju) + x.extra;
-  const op = Math.max(0, jaarABP - P.frOP) * P.pOP * f / 12;
+  // ABP: spaarpremie (+ risicopremie) en nabestaandenpensioen gaan over het inkomen tot de aftoppingsgrens (abp_aftoppingsgrens, optioneel);
+  // het arbeidsongeschiktheidspensioen heeft geen aftoppingsgrens
+  const capABP = typeof P.abpCap === 'number' && P.abpCap > 0 ? Math.min(jaarABP, P.abpCap) : jaarABP;
+  const op = Math.max(0, capABP - P.frOP) * P.pOP * f / 12;
   const aaop = Math.max(0, jaarABP - P.frAOP) * P.pAOP * f / 12;
-  // zonder franchise: AOV (IPAP) en, vanaf 2027 (nieuw ABP-stelsel), de risicopremie nabestaandenpensioen (abp_premie_np, optioneel)
-  const ipap = jaarABP * f * (P.pAOV + (P.pNP || 0)) / 12;
-  const premies = op + aaop + ipap;
+  // vanaf 2027 (nieuw ABP-stelsel): risicopremie nabestaandenpensioen, zonder franchise (abp_premie_np)
+  const np = capABP * f * (P.pNP || 0) / 12;
+  // AOV (Loyalis, IPAP), zonder franchise
+  const ipap = jaarABP * f * P.pAOV / 12;
+  const premies = op + aaop + np + ipap;
   const hlM = bruto + x.toelage - premies;
   const hlY = hlM * 12;
   const lhM = heffing(hlY, P) / 12;
@@ -1164,7 +1169,7 @@ function calcNet(x, P) {
   const k = 1 - marg;
   return {
     jaarABP,
-    bruto, toelage: x.toelage, op, aaop, ipap, premies, hlM, lhM, verg, netto, jaarABP,
+    bruto, toelage: x.toelage, op, aaop, np, ipap, premies, hlM, lhM, verg, netto, jaarABP,
     vuB, ejuB, dcaB, vuN: vuB * k, ejuN: ejuB * k, dcaN: dcaB * k, marg,
     jaarNet: netto * 12 + (vuB + ejuB + dcaB) * k,
     jaarBruto: (bruto + x.toelage) * 12 + vuB + ejuB + dcaB + verg * 12
@@ -2112,9 +2117,9 @@ function renderBN() {
   const row = (n, v, cls = '', delta = '') => `<div class="r${cls}"><span>${n}</span><span>${v}${delta}</span></div>`;
   if (!J) {
     $('#bnRows').innerHTML = [
-      ['Bruto salaris', r.bruto], ['Toelage', r.toelage], ['Pensioen (OP/NP)', -r.op], ['Arbeidsongeschiktheidspensioen', -r.aaop],
+      ['Bruto salaris', r.bruto], ['Toelage', r.toelage], [r.np ? 'Pensioen (spaar- en risicopremie)' : 'Pensioen (OP/NP)', -r.op], ['Nabestaandenpensioen', -(r.np || 0)], ['Arbeidsongeschiktheidspensioen', -r.aaop],
       ['AOV (Loyalis)', -r.ipap], ['Loonheffing', -r.lhM], ['Onbelaste vergoedingen', r.verg]
-    ].filter(([n, v]) => n !== 'Toelage' || Math.abs(v) >= 0.005).map(([n, v]) => row(n === 'Pensioen (OP/NP)' ? `${n}<span class="tiny muted" style="display:block">over jaarinkomen ABP ${eur2(r.jaarABP)}</span>` : n, eurS(v))).join('') + row('Netto', eur2(r.netto), ' total');
+    ].filter(([n, v]) => (n !== 'Toelage' && n !== 'Nabestaandenpensioen') || Math.abs(v) >= 0.005).map(([n, v]) => row(/^Pensioen \(/.test(n) ? `${n}<span class="tiny muted" style="display:block">over jaarinkomen ABP ${eur2(r.jaarABP)}</span>` : n, eurS(v))).join('') + row('Netto', eur2(r.netto), ' total');
   } else {
     // jaarinkomens van de gekozen persoon, van bruto naar netto; maand voor maand zoals bij de inkomstenbelasting
     const Y = yearFigures(who, r, r0, changed);
@@ -3806,7 +3811,7 @@ const PARAM_MAP = {
   ahk_max: 'ahkMax', ahk_start_afbouw: 'ahkStart', ahk_afbouw_pct: 'ahkAfb',
   ak_max: 'akMax', ak_start_afbouw: 'akStart', ak_afbouw_pct: 'akAfb',
   ak_grens1: 'akG1', ak_pct1: 'akP1', ak_grens2: 'akG2', ak_basis2: 'akB2', ak_pct2: 'akP2', ak_basis3: 'akB3', ak_pct3: 'akP3',
-  abp_franchise_op: 'frOP', abp_premie_op: 'pOP', abp_franchise_aop: 'frAOP', abp_premie_aop: 'pAOP', aov_premie: 'pAOV', abp_premie_np: 'pNP',
+  abp_franchise_op: 'frOP', abp_premie_op: 'pOP', abp_franchise_aop: 'frAOP', abp_premie_aop: 'pAOP', aov_premie: 'pAOV', abp_premie_np: 'pNP', abp_aftoppingsgrens: 'abpCap',
   vakantiegeld_pct: 'vu', eju_pct: 'eju', toelage_pensioengevend: 'toelPens', toelage_in_vakantiegeld: 'toelVu', toelage_in_eju: 'toelEju',
   dca: 'dca', dca_sport: 'dcaSport', km_vergoeding: 'kmRate', thuiswerk_vergoeding: 'thuisRate', km_woonwerk_retour: 'km',
   lhk_verrekening_schijf2: 'verr2', lhk_verrekening_schijf3: 'verr3'
@@ -4289,7 +4294,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 08:00';
+const APP_VERSION = '2026-12-13 13:15';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
