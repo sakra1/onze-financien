@@ -745,6 +745,7 @@ section.swiping .pinned-row { visibility: hidden; }
           <button type="button" data-pu="jaar" aria-pressed="true">Per jaar</button>
           <button type="button" data-pu="maand" aria-pressed="false">Op je rekening</button>
         </div>
+        <div class="seg" role="group" aria-label="Jaar" id="pensYear"></div>
         <div class="seg" role="group" aria-label="Persoon" id="pensWho"></div>
       </div>
       <div class="rows" id="pensRows"></div>
@@ -4272,9 +4273,9 @@ function pensNet(abp, Q) {
   return { abp, aow, bruto: y, tax, ahk: Math.min(tax, ahk), ok: Math.min(Math.max(0, tax - ahk), ok), lh, zvw, net: y - lh - zvw };
 }
 // netto per jaar bij je huidige salaris (zoals nu op je loonstrook, inclusief vakantiegeld en eindejaarsuitkering), net als het pensioen in prijzen van nu
-function pensNowNet(w) {
+function pensNowNet(w, Y = THIS_YEAR) {
   const x = DATA.bn && DATA.bn[w]; if (!x) return null;
-  return calcNet(x, bnP(THIS_YEAR)).jaarNet;
+  return calcNet(x, bnP(Y)).jaarNet;
 }
 // belasting voor AOW-gerechtigden over een bedrag, zonder heffingskortingen
 function pensTax(y, Q) { return Math.min(y, Q.b1) * Q.schijf1_tarief_aow + Math.max(0, Math.min(y, Q.b2) - Q.b1) * Q.r2 + Math.max(0, y - Q.b2) * Q.r3; }
@@ -4289,10 +4290,16 @@ function pensFlows(abp, Q) {
   const N = pensNet(abp, Q);
   return { abpM: abpNet / 12, aowM: svbNet * aowY / a / 12, vg: svbNet * vgY / a, aanslag: abpNet + svbNet - N.net, net: N.net };
 }
-let PENS_U = 'jaar';
+let PENS_U = 'jaar', PENS_Y = null;
 function renderPens() {
   const card = $('#sec-pens'); if (!card) return;
-  const ws = ['S', 'E'].filter(w => pensPerson(w, THIS_YEAR));
+  // jaar: dit jaar en volgend jaar (met de regels en pensioenbedragen uit die kolom van de parameters)
+  const yrs = [THIS_YEAR, THIS_YEAR + 1].filter(y => ['S', 'E'].some(w => pensPerson(w, y)));
+  if (!yrs.includes(PENS_Y)) PENS_Y = yrs[0] ?? THIS_YEAR;
+  const Y = PENS_Y;
+  $('#pensYear').innerHTML = yrs.length > 1 ? yrs.map(y => `<button type="button" data-py="${y}" aria-pressed="${y === Y}">${y}</button>`).join('') : '';
+  $('#pensYear').style.display = yrs.length > 1 ? '' : 'none';
+  const ws = ['S', 'E'].filter(w => pensPerson(w, Y));
   card.style.display = ws.length ? '' : 'none';
   if (!ws.length) return;
   if (!ws.includes(PENS_W)) PENS_W = ws[0];
@@ -4300,26 +4307,26 @@ function renderPens() {
   $('#pensWho').innerHTML = ws.length > 1 ? ws.map(w => `<button type="button" data-pw="${w}" aria-pressed="${w === PENS_W}">${name[w]}</button>`).join('') : '';
   $('#pensWho').style.display = ws.length > 1 ? '' : 'none';
   for (const b of $$('[data-pu]')) b.setAttribute('aria-pressed', String(b.dataset.pu === PENS_U));
-  const w = PENS_W, pp = pensPerson(w, THIS_YEAR), Q = pensParams(THIS_YEAR);
-  const now = pensNowNet(w), N = pensNet(pp.exp, Q), lo = pp.lo != null ? pensNet(pp.lo, Q) : null, hi = pp.hi != null ? pensNet(pp.hi, Q) : null;
+  const w = PENS_W, pp = pensPerson(w, Y), Q = pensParams(Y);
+  const now = pensNowNet(w, Y), N = pensNet(pp.exp, Q), lo = pp.lo != null ? pensNet(pp.lo, Q) : null, hi = pp.hi != null ? pensNet(pp.hi, Q) : null;
   const row = (a, b, cls = '') => `<div class="r${cls}"><span>${a}</span><span>${b}</span></div>`, sub = t => `<span class="tiny muted" style="display:block">${t}</span>`;
   const when = pp.aow ? `vanaf ${maandJaar(pp.aow.getTime())}` : 'vanaf je AOW-leeftijd';
   let h = '';
   if (PENS_U === 'jaar') {
     const d = N.net - (now || 0);
-    h = (now != null ? row(`Nu${sub('huidig salaris, inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now)) : '') + row(`Na pensioen${sub(when + ', ABP en AOW')}`, eur(N.net), ' total');
+    h = (now != null ? row(`${Y > THIS_YEAR ? 'In ' + Y : 'Nu'}${sub('huidig salaris, inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now)) : '') + row(`Na pensioen${sub(when + ', ABP en AOW')}`, eur(N.net), ' total');
     if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d)} (${signedPct(d / now)})</span>`);
     if (lo || hi) h += row('Als het heel erg tegenzit', lo ? eur(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? eur(hi.net) : '–', ' sub');
     if (ws.length > 1) {
-      const both = ws.map(v => pensNet(pensPerson(v, THIS_YEAR).exp, Q).net).reduce((a, b) => a + b, 0), nowT = ws.map(pensNowNet).reduce((a, b) => a + (b || 0), 0);
-      const last = ws.map(v => pensPerson(v, THIS_YEAR).aow).filter(Boolean).sort((a, b) => b - a)[0];
-      h += row('Samen nu', eur(nowT), ' sep') + row(`Samen na pensioen${sub(last ? 'vanaf ' + maandJaar(last.getTime()) : 'als jullie allebei met pensioen zijn')}`, eur(both), ' total');
+      const both = ws.map(v => pensNet(pensPerson(v, Y).exp, Q).net).reduce((a, b) => a + b, 0), nowT = ws.map(v => pensNowNet(v, Y)).reduce((a, b) => a + (b || 0), 0);
+      const last = ws.map(v => pensPerson(v, Y).aow).filter(Boolean).sort((a, b) => b - a)[0];
+      h += row(Y > THIS_YEAR ? `Samen in ${Y}` : 'Samen nu', eur(nowT), ' sep') + row(`Samen na pensioen${sub(last ? 'vanaf ' + maandJaar(last.getTime()) : 'als jullie allebei met pensioen zijn')}`, eur(both), ' total');
     }
   } else {
     // op je rekening: nu het gewone maandsalaris plus de uitkeringen in mei en december; straks ABP en AOW plus de aanslag achteraf
-    const r = DATA.bn[w] ? calcNet(DATA.bn[w], bnP(THIS_YEAR)) : null, F = pensFlows(pp.exp, Q);
+    const r = DATA.bn[w] ? calcNet(DATA.bn[w], bnP(Y)) : null, F = pensFlows(pp.exp, Q);
     if (r && now != null) {
-      h += `<div class="ct-h">Nu (huidig salaris)</div>` + row('Salaris per maand', eur(r.netto)) +
+      h += `<div class="ct-h">${Y > THIS_YEAR ? `In ${Y} (huidig salaris)` : 'Nu (huidig salaris)'}</div>` + row('Salaris per maand', eur(r.netto)) +
         row(`Vakantiegeld en eindejaarsuitkering${sub('in mei en december, samen per jaar')}`, eur(r.jaarNet - r.netto * 12)) +
         row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(r.jaarNet / 12), ' total');
     }
@@ -4333,9 +4340,10 @@ function renderPens() {
   $('#pensCalc').innerHTML = row('ABP-pensioen (verwacht)', eur(N.abp)) + row('AOW, inclusief vakantiegeld', eur(N.aow)) + row('Bruto per jaar', eur(N.bruto), ' sum') +
     row('Inkomstenbelasting', eurS0(-N.tax)) + row('Algemene heffingskorting', eurS0(N.ahk)) + (N.ok ? row('Ouderenkorting', eurS0(N.ok)) : '') +
     row('Bijdrage Zorgverzekeringswet', eurS0(-N.zvw)) + row('Netto per jaar', eur(N.net), ' total') +
-    `<div class="tiny muted" style="margin-top:4px">Regels van ${THIS_YEAR}: eerste schijf ${(Q.schijf1_tarief_aow * 100).toLocaleString('nl-NL', { minimumFractionDigits: 2 })}% tot ${eur(Q.b1)}, AOW ${eur2(Q.aow_bruto_maand)} bruto per maand plus ${eur2(Q.aow_vakantiegeld_maand)} vakantiegeld. Op je rekening: het ABP houdt belasting in alsof het pensioen je enige inkomen is en de SVB verrekent de heffingskortingen bij de AOW; omdat jullie samen meer verdienen, volgt er achteraf een aanslag.</div>`;
+    `<div class="tiny muted" style="margin-top:4px">Regels van ${Y}: eerste schijf ${(Q.schijf1_tarief_aow * 100).toLocaleString('nl-NL', { minimumFractionDigits: 2 })}% tot ${eur(Q.b1)}, AOW ${eur2(Q.aow_bruto_maand)} bruto per maand plus ${eur2(Q.aow_vakantiegeld_maand)} vakantiegeld. Op je rekening: het ABP houdt belasting in alsof het pensioen je enige inkomen is en de SVB verrekent de heffingskortingen bij de AOW; omdat jullie samen meer verdienen, volgt er achteraf een aanslag.</div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pu]'); if (!b) return; PENS_U = b.dataset.pu; renderPens(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-py]'); if (!b) return; PENS_Y = +b.dataset.py; renderPens(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pw]'); if (!b) return; PENS_W = b.dataset.pw; renderPens(); });
 function renderCharts() {
   if (!DATA) return;
@@ -4425,7 +4433,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 16:40';
+const APP_VERSION = '2026-12-13 16:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
