@@ -739,8 +739,14 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
 
       <div class="card" id="sec-pens" style="display:none">
-      <div class="card-head"><h2>Inkomen na pensioen</h2><span class="tiny">netto per maand, in prijzen van nu</span></div>
-      <div class="controls"><div class="seg" role="group" aria-label="Persoon" id="pensWho"></div></div>
+      <div class="card-head"><h2>Inkomen na pensioen</h2><span class="tiny">netto, in prijzen van nu</span></div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Weergave" data-joinrg>
+          <button type="button" data-pu="jaar" aria-pressed="true">Per jaar</button>
+          <button type="button" data-pu="maand" aria-pressed="false">Op je rekening</button>
+        </div>
+        <div class="seg" role="group" aria-label="Persoon" id="pensWho"></div>
+      </div>
       <div class="rows" id="pensRows"></div>
       <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
       <div class="note">Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: het netto jaarinkomen van dit jaar (zoals onder Bruto-netto), inclusief vakantiegeld en eindejaarsuitkering, gedeeld door 12. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
@@ -4272,6 +4278,20 @@ function pensNowNet(w) {
   try { const I = ibBest(THIS_YEAR).I, p = I && I.p[w]; if (p) return p.werk - p.lh + r.verg * 12; } catch (e) { }
   return r.jaarNet;
 }
+// belasting voor AOW-gerechtigden over een bedrag, zonder heffingskortingen
+function pensTax(y, Q) { return Math.min(y, Q.b1) * Q.schijf1_tarief_aow + Math.max(0, Math.min(y, Q.b2) - Q.b1) * Q.r2 + Math.max(0, y - Q.b2) * Q.r3; }
+// wat er per maand gestort wordt: het ABP houdt loonheffing in alsof het pensioen je enige inkomen is (zonder heffingskortingen),
+// de SVB past de heffingskortingen toe op de AOW; het verschil met de echte belasting volgt via de aanslag
+function pensFlows(abp, Q) {
+  const zv = v => Math.min(v, Q.zvw_max) * Q.zvw_pct;
+  const abpNet = abp - pensTax(abp, Q) - zv(abp);
+  const aowY = Q.aow_bruto_maand * 12, vgY = Q.aow_vakantiegeld_maand * 12, a = aowY + vgY;
+  const kort = (a <= Q.ahkStart ? Q.ahk_max_aow : Math.max(0, Q.ahk_max_aow - Q.ahk_afbouw_pct_aow * (a - Q.ahkStart))) + (a <= Q.ouderenkorting_grens ? Q.ouderenkorting_max : 0);
+  const svbNet = a - Math.max(0, pensTax(a, Q) - kort) - zv(a);
+  const N = pensNet(abp, Q);
+  return { abpM: abpNet / 12, aowM: svbNet * aowY / a / 12, vg: svbNet * vgY / a, aanslag: abpNet + svbNet - N.net, net: N.net };
+}
+let PENS_U = 'jaar';
 function renderPens() {
   const card = $('#sec-pens'); if (!card) return;
   const ws = ['S', 'E'].filter(w => pensPerson(w, THIS_YEAR));
@@ -4280,27 +4300,45 @@ function renderPens() {
   if (!ws.includes(PENS_W)) PENS_W = ws[0];
   const name = { S: 'Sander', E: 'Ellen' };
   $('#pensWho').innerHTML = ws.length > 1 ? ws.map(w => `<button type="button" data-pw="${w}" aria-pressed="${w === PENS_W}">${name[w]}</button>`).join('') : '';
-  $('#pensWho').parentElement.style.display = ws.length > 1 ? '' : 'none';
+  $('#pensWho').style.display = ws.length > 1 ? '' : 'none';
+  for (const b of $$('[data-pu]')) b.setAttribute('aria-pressed', String(b.dataset.pu === PENS_U));
   const w = PENS_W, pp = pensPerson(w, THIS_YEAR), Q = pensParams(THIS_YEAR);
   const now = pensNowNet(w), N = pensNet(pp.exp, Q), lo = pp.lo != null ? pensNet(pp.lo, Q) : null, hi = pp.hi != null ? pensNet(pp.hi, Q) : null;
-  const mnd = v => eur(v / 12), row = (a, b, cls = '') => `<div class="r${cls}"><span>${a}</span><span>${b}</span></div>`;
-  const d = N.net - (now || 0);
+  const row = (a, b, cls = '') => `<div class="r${cls}"><span>${a}</span><span>${b}</span></div>`, sub = t => `<span class="tiny muted" style="display:block">${t}</span>`;
   const when = pp.aow ? `vanaf ${maandJaar(pp.aow.getTime())}` : 'vanaf je AOW-leeftijd';
-  let h = (now != null ? row(`Nu (${THIS_YEAR})`, mnd(now)) : '') + row(`Na pensioen<span class="tiny muted" style="display:block">${when}</span>`, mnd(N.net), ' total');
-  if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d / 12)} (${signedPct(d / now)})</span>`);
-  if (lo || hi) h += row('Als het heel erg tegenzit', lo ? mnd(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? mnd(hi.net) : '–', ' sub');
-  // samen: als allebei een verwacht pensioen hebben, het huishouden zodra jullie allebei met pensioen zijn
-  if (ws.length > 1) {
-    const both = ws.map(v => pensNet(pensPerson(v, THIS_YEAR).exp, Q).net).reduce((a, b) => a + b, 0), nowT = ws.map(pensNowNet).reduce((a, b) => a + (b || 0), 0);
-    const last = ws.map(v => pensPerson(v, THIS_YEAR).aow).filter(Boolean).sort((a, b) => b - a)[0];
-    h += row(`Samen nu`, mnd(nowT), ' sep') + row(`Samen na pensioen<span class="tiny muted" style="display:block">${last ? 'vanaf ' + maandJaar(last.getTime()) : 'als jullie allebei met pensioen zijn'}</span>`, mnd(both), ' total');
+  let h = '';
+  if (PENS_U === 'jaar') {
+    const d = N.net - (now || 0);
+    h = (now != null ? row(`Nu (${THIS_YEAR})${sub('inclusief vakantiegeld en eindejaarsuitkering')}`, eur(now)) : '') + row(`Na pensioen${sub(when + ', ABP en AOW')}`, eur(N.net), ' total');
+    if (now != null) h += row('Verschil', `<span class="${d < 0 ? 'neg' : 'pos'}">${signed(d)} (${signedPct(d / now)})</span>`);
+    if (lo || hi) h += row('Als het heel erg tegenzit', lo ? eur(lo.net) : '–', ' sub') + row('Als het heel erg meezit', hi ? eur(hi.net) : '–', ' sub');
+    if (ws.length > 1) {
+      const both = ws.map(v => pensNet(pensPerson(v, THIS_YEAR).exp, Q).net).reduce((a, b) => a + b, 0), nowT = ws.map(pensNowNet).reduce((a, b) => a + (b || 0), 0);
+      const last = ws.map(v => pensPerson(v, THIS_YEAR).aow).filter(Boolean).sort((a, b) => b - a)[0];
+      h += row('Samen nu', eur(nowT), ' sep') + row(`Samen na pensioen${sub(last ? 'vanaf ' + maandJaar(last.getTime()) : 'als jullie allebei met pensioen zijn')}`, eur(both), ' total');
+    }
+  } else {
+    // op je rekening: nu het gewone maandsalaris plus de uitkeringen in mei en december; straks ABP en AOW plus de aanslag achteraf
+    const r = DATA.bn[w] ? calcNet(DATA.bn[w], bnP(THIS_YEAR)) : null, F = pensFlows(pp.exp, Q);
+    if (r && now != null) {
+      h += `<div class="ct-h">Nu (${THIS_YEAR})</div>` + row('Salaris per maand', eur(r.netto)) +
+        row(`Vakantiegeld en eindejaarsuitkering${sub('in mei en december, samen per jaar')}`, eur(r.jaarNet - r.netto * 12)) +
+        (Math.abs(now - r.jaarNet) >= 50 ? row(`Inkomstenbelasting ${now < r.jaarNet ? 'bij' : 'terug'}${sub('per jaar, verschil tussen aangifte en loonheffing')}`, eurS0(now - r.jaarNet)) : '') +
+        row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(now / 12), ' total');
+    }
+    h += `<div class="ct-h" style="margin-top:14px">Na pensioen (${when})</div>` +
+      row('ABP per maand', eur(F.abpM)) + row('AOW per maand', eur(F.aowM)) + row('Samen per maand', eur(F.abpM + F.aowM), ' sum') +
+      row(`AOW-vakantiegeld${sub('in mei, per jaar')}`, eur(F.vg)) +
+      row(`Inkomstenbelasting achteraf${sub(`per jaar, via de aanslag; met een voorlopige aanslag ${eur(F.aanslag / 12)} per maand`)}`, eurS0(-F.aanslag)) +
+      row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(F.net / 12), ' total');
   }
   $('#pensRows').innerHTML = h;
   $('#pensCalc').innerHTML = row('ABP-pensioen (verwacht)', eur(N.abp)) + row('AOW, inclusief vakantiegeld', eur(N.aow)) + row('Bruto per jaar', eur(N.bruto), ' sum') +
     row('Inkomstenbelasting', eurS0(-N.tax)) + row('Algemene heffingskorting', eurS0(N.ahk)) + (N.ok ? row('Ouderenkorting', eurS0(N.ok)) : '') +
     row('Bijdrage Zorgverzekeringswet', eurS0(-N.zvw)) + row('Netto per jaar', eur(N.net), ' total') +
-    `<div class="tiny muted" style="margin-top:4px">Regels van ${THIS_YEAR}: eerste schijf ${(Q.schijf1_tarief_aow * 100).toLocaleString('nl-NL', { minimumFractionDigits: 2 })}% tot ${eur(Q.b1)}, AOW ${eur2(Q.aow_bruto_maand)} bruto per maand plus ${eur2(Q.aow_vakantiegeld_maand)} vakantiegeld.</div>`;
+    `<div class="tiny muted" style="margin-top:4px">Regels van ${THIS_YEAR}: eerste schijf ${(Q.schijf1_tarief_aow * 100).toLocaleString('nl-NL', { minimumFractionDigits: 2 })}% tot ${eur(Q.b1)}, AOW ${eur2(Q.aow_bruto_maand)} bruto per maand plus ${eur2(Q.aow_vakantiegeld_maand)} vakantiegeld. Op je rekening: het ABP houdt belasting in alsof het pensioen je enige inkomen is en de SVB verrekent de heffingskortingen bij de AOW; omdat jullie samen meer verdienen, volgt er achteraf een aanslag.</div>`;
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-pu]'); if (!b) return; PENS_U = b.dataset.pu; renderPens(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pw]'); if (!b) return; PENS_W = b.dataset.pw; renderPens(); });
 function renderCharts() {
   if (!DATA) return;
@@ -4390,7 +4428,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 16:00';
+const APP_VERSION = '2026-12-13 16:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
