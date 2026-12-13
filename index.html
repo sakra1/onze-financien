@@ -4335,10 +4335,10 @@ function renderPens() {
       row(`AOW-vakantiegeld${sub('in mei, per jaar')}`, eur(F.vg)) +
       row(`Inkomstenbelasting achteraf${sub(`per jaar, via de aanslag; met een voorlopige aanslag ${eur(F.aanslag / 12)} per maand`)}`, eurS0(-F.aanslag)) +
       row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(F.net / 12), ' total');
-    // mee- en tegenvallers: alleen het ABP-pensioen verandert; per regel wat het ABP stort en wat je gemiddeld overhoudt
+    // mee- en tegenvallers: wat je gemiddeld per maand overhoudt (alleen het ABP-pensioen verandert)
     for (const [lab, v] of [['Als het heel erg tegenzit', pp.lo], ['Als het heel erg meezit', pp.hi]]) {
       if (v == null) continue; const G = pensFlows(v, Q);
-      h += row(`${lab}${sub(`ABP ${eur(G.abpM)} per maand op je rekening, achteraf ${eur(G.aanslag)} belasting per jaar`)}`, eur(G.net / 12), ' sub');
+      h += row(lab, eur(G.net / 12), ' sub');
     }
   }
   $('#pensRows').innerHTML = h;
@@ -4438,7 +4438,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 17:05';
+const APP_VERSION = '2026-12-13 17:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
