@@ -1085,16 +1085,6 @@ function parseBN(aoa, hist) {
 
 // ABP-grondslag per fte: het salaris van januari gedeeld door de fte (verschillen met het ABP vangt de extra looncomponent op)
 const abpGrond = (sal, f) => f ? sal / f : sal;
-// datum uit het tabblad parameters: Excel-datum, of tekst als 1-1-2026 of 2026-01-01
-function paramDate(v) {
-  if (typeof v === 'number' && isFinite(v)) return serialToDate(v);
-  if (v instanceof Date) return v;
-  if (typeof v === 'string') {
-    const t = v.trim().match(/^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{4})$/), u = v.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (t) return new Date(Date.UTC(+t[3], +t[2] - 1, +t[1])); if (u) return new Date(Date.UTC(+u[1], +u[2] - 1, +u[3]));
-  }
-  return null;
-}
 // ===== gegevens per persoon: uit salaris geschiedenis en parameters (het tabblad bruto-netto alleen nog als reserve) =====
 function deriveBN() {
   if (!DATA || !DATA.bn) return;
@@ -1112,10 +1102,6 @@ function deriveBN() {
       const jan = rows.find(r => { const d = new Date(r.d); return d.getUTCFullYear() === THIS_YEAR && d.getUTCMonth() === 0; });
       x.grondFull = jan ? abpGrond(jan[k.b], jan[k.f]) : abpGrond(x.full * x.f, x.f);
       x.toelGrond = jan ? (jan[k.t] || 0) : x.toelage;
-      // toelage met terugwerkende kracht (toelage_vanaf_naam in parameters): ingegaan op of vóór 1 januari, dan telt hij mee in het jaarinkomen ABP van dit jaar
-      const tv = paramDate(Q[`toelage_vanaf_${name[w]}`]);
-      x.toelVanaf = tv ? tv.getTime() : null;
-      if (tv && tv.getTime() <= Date.UTC(THIS_YEAR, 0, 1) && x.toelage > (x.toelGrond || 0)) { x.toelPaid = x.toelGrond || 0; x.toelGrond = x.toelage; }
       // controle: de laatste gewone maand (zonder vakantiegeld of eindejaarsuitkering) van de salarisstrook
       const norm = rows.slice().reverse().find(r => r[k.n] > 0 && r[k.tot] != null && r[k.tot] - r[k.b] - (r[k.t] || 0) < 0.15 * r[k.b]);
       x.check = norm ? { d: norm.d, net: norm[k.n], full: norm[k.b] / norm[k.f], f: norm[k.f], toelage: norm[k.t] || 0 } : null;
@@ -1189,21 +1175,17 @@ function calcNet(x, P) {
   const tG = P.abpMaand ? x.toelage : (x.toelGrond ?? x.toelage);
   // extra looncomponent: het variabele inkomen van vorig jaar telde tot en met 2026 mee in het jaarinkomen ABP;
   // vanaf 2027 telt variabel inkomen in de maand waarin je het krijgt, en het variabele inkomen van 2026 telt niet meer mee
-  const jaarOf = t => gF * 12 * (1 + P.vu + P.eju) + tP * (t / f) * 12 * (1 + tV * P.vu + tE * P.eju) + (P.abpMaand ? 0 : (x.extra || 0));
-  // pensioengevend jaarinkomen (jaarABP) en het jaarinkomen waarover de premie tot nu toe is ingehouden (jaarPrem):
-  // een toelage die met terugwerkende kracht per 1 januari is ingegaan (toelPaid = toelage op de loonstrook van januari) is wel pensioengevend,
-  // maar de premie daarover houdt het ABP pas achteraf in (premOwedM per maand, samen eenmalig)
-  const jaarABP = jaarOf(tG), late = !P.abpMaand && x.toelPaid != null && x.toelPaid < tG;
-  const jaarPrem = late ? jaarOf(x.toelPaid) : jaarABP;
+  const jaarABP = gF * 12 * (1 + P.vu + P.eju) + tP * (tG / f) * 12 * (1 + tV * P.vu + tE * P.eju) + (P.abpMaand ? 0 : (x.extra || 0));
   // ABP: spaarpremie (+ risicopremie) en nabestaandenpensioen gaan over het inkomen tot de aftoppingsgrens (abp_aftoppingsgrens, optioneel);
-  // het arbeidsongeschiktheidspensioen heeft geen aftoppingsgrens; vanaf 2027 nabestaandenpensioen zonder franchise; AOV (Loyalis) zonder franchise
-  const premOf = J => {
-    const cap = typeof P.abpCap === 'number' && P.abpCap > 0 ? Math.min(J, P.abpCap) : J;
-    const op = Math.max(0, cap - P.frOP) * P.pOP * f / 12, aaop = Math.max(0, J - P.frAOP) * P.pAOP * f / 12, np = cap * f * (P.pNP || 0) / 12, ipap = J * f * P.pAOV / 12;
-    return { op, aaop, np, ipap, tot: op + aaop + np + ipap };
-  };
-  const pr = premOf(jaarPrem), { op, aaop, np, ipap } = pr, premies = pr.tot;
-  const premOwedM = late ? premOf(jaarABP).tot - premies : 0;
+  // het arbeidsongeschiktheidspensioen heeft geen aftoppingsgrens
+  const capABP = typeof P.abpCap === 'number' && P.abpCap > 0 ? Math.min(jaarABP, P.abpCap) : jaarABP;
+  const op = Math.max(0, capABP - P.frOP) * P.pOP * f / 12;
+  const aaop = Math.max(0, jaarABP - P.frAOP) * P.pAOP * f / 12;
+  // vanaf 2027 (nieuw ABP-stelsel): risicopremie nabestaandenpensioen, zonder franchise (abp_premie_np)
+  const np = capABP * f * (P.pNP || 0) / 12;
+  // AOV (Loyalis, IPAP), zonder franchise
+  const ipap = jaarABP * f * P.pAOV / 12;
+  const premies = op + aaop + np + ipap;
   const hlM = bruto + x.toelage - premies;
   const hlY = hlM * 12;
   const lhM = heffing(hlY, P) / 12;
@@ -1221,8 +1203,8 @@ function calcNet(x, P) {
     : (heffing(yTot + 100, P) - heffing(yTot, P)) / 100;
   const k = 1 - marg;
   return {
-    jaarABP, jaarPrem, premOwedM,
-    bruto, toelage: x.toelage, op, aaop, np, ipap, premies, hlM, lhM, verg, netto,
+    jaarABP,
+    bruto, toelage: x.toelage, op, aaop, np, ipap, premies, hlM, lhM, verg, netto, jaarABP,
     vuB, ejuB, dcaB, vuN: vuB * k, ejuN: ejuB * k, dcaN: dcaB * k, marg,
     jaarNet: netto * 12 + (vuB + ejuB + dcaB) * k,
     jaarBruto: (bruto + x.toelage) * 12 + vuB + ejuB + dcaB + verg * 12
@@ -2111,8 +2093,7 @@ function xForYear(w, Y) {
   if (Y < THIS_YEAR) {
     // vorig jaar (tot de aangifte): salaris van de laatste maand, maar de ABP-grondslag en toelage van januari van dát jaar
     const j0 = (DATA.hist || []).find(r => new Date(r.d).getUTCFullYear() === Y && new Date(r.d).getUTCMonth() === 0 && r[k.b] > 0 && r[k.f] > 0);
-    const tg = j0 ? (j0[k.t] || 0) : 0, tvOk = x.toelVanaf != null && x.toelVanaf <= Date.UTC(Y, 0, 1);
-    return j0 ? { ...x, grondFull: abpGrond(j0[k.b], j0[k.f]), toelGrond: tvOk ? Math.max(tg, x.toelage || 0) : tg, toelPaid: tvOk && (x.toelage || 0) > tg ? tg : undefined } : { ...x };
+    return j0 ? { ...x, grondFull: abpGrond(j0[k.b], j0[k.f]), toelGrond: j0[k.t] || 0 } : { ...x };
   }
   // situatie per januari van dat jaar uit de salarisprognose (cao_nu, fte); ABP-grondslag = salaris per 1 januari
   const jan = (DATA.hist || []).find(r => new Date(r.d).getUTCFullYear() === Y && r[k.b] > 0 && r[k.f] > 0);
@@ -2174,8 +2155,7 @@ function renderBN() {
     $('#bnRows').innerHTML = [
       ['Bruto salaris', r.bruto], ['Toelage', r.toelage], [r.np ? 'Pensioen (spaar- en risicopremie)' : 'Pensioen (OP/NP)', -r.op], ['Nabestaandenpensioen', -(r.np || 0)], ['Arbeidsongeschiktheidspensioen', -r.aaop],
       ['AOV (Loyalis)', -r.ipap], ['Loonheffing', -r.lhM], ['Onbelaste vergoedingen', r.verg]
-    ].filter(([n, v]) => (n !== 'Toelage' && n !== 'Nabestaandenpensioen') || Math.abs(v) >= 0.005).map(([n, v]) => row(/^Pensioen \(/.test(n) ? `${n}<span class="tiny muted" style="display:block">over jaarinkomen ABP ${eur2(r.jaarPrem)}${r.premOwedM > 0.005 ? ` (zonder de toelage met terugwerkende kracht; pensioengevend ${eur2(r.jaarABP)})` : ''}</span>` : n, eurS(v))).join('') + row('Netto', eur2(r.netto), ' total') +
-      (r.premOwedM > 0.005 ? row(`Nog in te houden<span class="tiny muted" style="display:block">eenmalig: pensioenpremie over de toelage met terugwerkende kracht, over het hele jaar; netto ongeveer ${eur(r.premOwedM * 12 * (1 - r.marg))} omdat de premie aftrekbaar is</span>`, eurS(-r.premOwedM * 12), ' sub') : '');
+    ].filter(([n, v]) => (n !== 'Toelage' && n !== 'Nabestaandenpensioen') || Math.abs(v) >= 0.005).map(([n, v]) => row(/^Pensioen \(/.test(n) ? `${n}<span class="tiny muted" style="display:block">over jaarinkomen ABP ${eur2(r.jaarABP)}</span>` : n, eurS(v))).join('') + row('Netto', eur2(r.netto), ' total');
   } else {
     // jaarinkomens van de gekozen persoon, van bruto naar netto; maand voor maand zoals bij de inkomstenbelasting
     const Y = yearFigures(who, r, r0, changed);
@@ -2193,7 +2173,6 @@ function renderBN() {
       row('Loonheffing', eurS0(-Y.lh), '', D('lh')) +
       row('Onbelaste vergoedingen', eur(Y.verg), '', D('verg')) +
       row('Netto jaarinkomen', eur(Y.net), ' total', D('net')) +
-      (r.premOwedM > 0.005 ? row(`Nog in te houden${sub(`eenmalig: pensioenpremie over de toelage met terugwerkende kracht, netto ongeveer ${eur(r.premOwedM * 12 * (1 - r.marg))}; nog niet in het netto hierboven, dat je loonstroken volgt`)}`, eurS(-r.premOwedM * 12), ' sub') : '') +
       row('waarvan netto salaris', eur(Y.net - netParts), ' sub') +
       row('waarvan vakantiegeld', eur(r.vuN), ' sub') +
       row('waarvan eindejaarsuitkering', eur(r.ejuN), ' sub') +
@@ -2238,7 +2217,7 @@ function renderBN() {
     }
     expl.push(['Jaarinkomen ABP', bnP(BN_YEAR).abpMaand
       ? '12 × het salaris van deze maand (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de toelage van deze maand. Vanaf 2027 stelt het ABP dit iedere maand opnieuw vast; gaat je salaris of toelage omhoog, dan gaat de premie direct mee. De extra looncomponent (het variabele inkomen van vorig jaar) telt niet meer mee: variabel inkomen telt voortaan in de maand waarin je het krijgt, en dat van 2026 wordt niet meer pensioengevend.'
-      : '12 × het salaris van januari (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de vaste toelage van januari (of een toelage die met terugwerkende kracht op of vóór 1 januari is ingegaan: toelage_vanaf_ met de naam erachter in parameters) en de extra looncomponent uit bruto-netto. Tot en met 2026 legt het ABP dit vast per 1 januari; een verhoging later in het jaar telt pas vanaf het volgende jaar mee.']);
+      : '12 × het salaris van januari (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de vaste toelage van januari en de extra looncomponent uit bruto-netto. Tot en met 2026 legt het ABP dit vast per 1 januari; een verhoging later in het jaar telt pas vanaf het volgende jaar mee.']);
     { const pe = premExpl(bnP(BN_YEAR)); if (pe) expl.push(pe); }
   }
   const nEl = $('#bnNote'), wasOpen = !!nEl.querySelector('details[open]'); nEl.dataset.fold = '1';
@@ -4472,7 +4451,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-16 09:25';
+const APP_VERSION = '2026-12-16 10:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
