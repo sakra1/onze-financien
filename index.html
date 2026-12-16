@@ -1173,7 +1173,9 @@ function calcNet(x, P) {
   // vanaf 2027 (vernieuwde regeling) stelt het ABP het pensioengevend inkomen iedere maand opnieuw vast: salaris en toelage van die maand
   const gF = P.abpMaand ? x.full : x.grondFull;
   const tG = P.abpMaand ? x.toelage : (x.toelGrond ?? x.toelage);
-  const jaarABP = gF * 12 * (1 + P.vu + P.eju) + tP * (tG / f) * 12 * (1 + tV * P.vu + tE * P.eju) + x.extra;
+  // extra looncomponent: het variabele inkomen van vorig jaar telde tot en met 2026 mee in het jaarinkomen ABP;
+  // vanaf 2027 telt variabel inkomen in de maand waarin je het krijgt, en het variabele inkomen van 2026 telt niet meer mee
+  const jaarABP = gF * 12 * (1 + P.vu + P.eju) + tP * (tG / f) * 12 * (1 + tV * P.vu + tE * P.eju) + (P.abpMaand ? 0 : (x.extra || 0));
   // ABP: spaarpremie (+ risicopremie) en nabestaandenpensioen gaan over het inkomen tot de aftoppingsgrens (abp_aftoppingsgrens, optioneel);
   // het arbeidsongeschiktheidspensioen heeft geen aftoppingsgrens
   const capABP = typeof P.abpCap === 'number' && P.abpCap > 0 ? Math.min(jaarABP, P.abpCap) : jaarABP;
@@ -2214,7 +2216,7 @@ function renderBN() {
       if (Math.abs(diff) >= 1) expl.push(['Verschil met de strook', 'kleine verschillen komen door vergoedingen of inhoudingen die per maand wisselen, zoals reiskosten.']);
     }
     expl.push(['Jaarinkomen ABP', bnP(BN_YEAR).abpMaand
-      ? '12 × het salaris van deze maand (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de toelage van deze maand en de extra looncomponent uit bruto-netto. Vanaf 2027 stelt het ABP dit iedere maand opnieuw vast; gaat je salaris of toelage omhoog, dan gaat de premie direct mee.'
+      ? '12 × het salaris van deze maand (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de toelage van deze maand. Vanaf 2027 stelt het ABP dit iedere maand opnieuw vast; gaat je salaris of toelage omhoog, dan gaat de premie direct mee. De extra looncomponent (het variabele inkomen van vorig jaar) telt niet meer mee: variabel inkomen telt voortaan in de maand waarin je het krijgt, en dat van 2026 wordt niet meer pensioengevend.'
       : '12 × het salaris van januari (omgerekend naar voltijd) × (1 + vakantiegeld + eindejaarsuitkering), plus de vaste toelage van januari en de extra looncomponent uit bruto-netto. Tot en met 2026 legt het ABP dit vast per 1 januari; een verhoging later in het jaar telt pas vanaf het volgende jaar mee.']);
     { const pe = premExpl(bnP(BN_YEAR)); if (pe) expl.push(pe); }
   }
@@ -4449,7 +4451,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-13 20:15';
+const APP_VERSION = '2026-12-16 08:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
