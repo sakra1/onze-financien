@@ -1965,7 +1965,8 @@ function vermNu(at) {
   const pct = h ? woz / h.woz - 1 : 0;
   // groei per dag van elk onderdeel (voor de tellers): huis met de jaarstijging, hypotheek met de aflossing, spaargeld met het spaarvermogen
   const pdWoz = h && H && H.g != null ? woz * Math.log(1 + H.g) / 365.25 : 0;
-  const pdSp = sv != null ? (sv - (raw.invest || 0) + (raw.giften || 0)) / 365.25 : 0;
+  // per dag met dezelfde jaarlengte als de stand hierboven (kalenderjaar), zodat de teller niet wegloopt van een herberekening
+  const pdSp = sv != null ? (sv - (raw.invest || 0) + (raw.giften || 0)) * 864e5 / (Date.UTC(Y + 1, 0, 1) - y0) : 0;
   const pd = { woz: pdWoz, hyp: -pdHyp, ow: pdWoz + pdHyp, sp: pdSp, net: pdWoz + pdHyp + pdSp };
   pd.how = `waarde huis = de huizenprijsstijging van ${h && H && H.g != null ? `${PCT1.format(H.g)} per jaar (CBS-index)` : '0% (nog geen CBS-index)'}; aflossing = de gewone maandaflossing (${eur(Math.round(pdHyp * 365.25 / 12))}) omgerekend naar een dag; spaargeld = het verwachte spaarvermogen voor ${Y} (${eur(sv || 0)}${raw.svOwn ? `, uit het ingevulde spaargeld per 1-1-${Y + 1}` : ''})${raw.invest ? ` min de investeringen (${eur(raw.invest)})` : ''}${raw.giften ? ` plus giften (${eur(raw.giften)})` : ''}, gedeeld door 365. Eenmalige verschuivingen, zoals een extra aflossing, tellen niet mee`;
   return { t: now, pd, woz, hyp, spaar, net: woz - hyp + spaar, v0, wozHow: h ? `WOZ ${eur(h.woz)} (1 jan ${h.year}) ${pct >= 0 ? '+' : '−'}${PCT1.format(Math.abs(pct))} via CBS-index${ext ? ', doorgetrokken tot vandaag' : ''}` : 'WOZ per 1 januari', hypHow, spHow };
@@ -4451,7 +4452,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-16 10:00';
+const APP_VERSION = '2026-12-17 16:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
