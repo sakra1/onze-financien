@@ -1189,7 +1189,8 @@ function calcNet(x, P) {
   const hlM = bruto + x.toelage - premies;
   const hlY = hlM * 12;
   const lhM = heffing(hlY, P) / 12;
-  const verg = x.internet + x.reis * P.km * P.kmRate + x.thuis * P.thuisRate;
+  const vergNet = x.internet, vergReis = x.reis * P.km * P.kmRate, vergThuis = x.thuis * P.thuisRate;
+  const verg = vergNet + vergReis + vergThuis;
   const netto = hlM - lhM + verg;
   // vakantiegeld en eindejaarsuitkering: over de werkelijke maandsalarissen als die bekend zijn (x.vuSum, x.ejuSum), anders 12 × dit maandsalaris
   const vuB = (x.vuSum != null ? x.vuSum : (bruto + tV * x.toelage) * 12) * P.vu;
@@ -1204,7 +1205,7 @@ function calcNet(x, P) {
   const k = 1 - marg;
   return {
     jaarABP,
-    bruto, toelage: x.toelage, op, aaop, np, ipap, premies, hlM, lhM, verg, netto, jaarABP,
+    bruto, toelage: x.toelage, op, aaop, np, ipap, premies, hlM, lhM, verg, vergNet, vergReis, vergThuis, netto, jaarABP,
     vuB, ejuB, dcaB, vuN: vuB * k, ejuN: ejuB * k, dcaN: dcaB * k, marg,
     jaarNet: netto * 12 + (vuB + ejuB + dcaB) * k,
     jaarBruto: (bruto + x.toelage) * 12 + vuB + ejuB + dcaB + verg * 12
@@ -2155,8 +2156,8 @@ function renderBN() {
   if (!J) {
     $('#bnRows').innerHTML = [
       ['Bruto salaris', r.bruto], ['Toelage', r.toelage], [r.np ? 'Pensioen (spaar- en risicopremie)' : 'Pensioen (OP/NP)', -r.op], ['Nabestaandenpensioen', -(r.np || 0)], ['Arbeidsongeschiktheidspensioen', -r.aaop],
-      ['AOV (Loyalis)', -r.ipap], ['Loonheffing', -r.lhM], ['Onbelaste vergoedingen', r.verg]
-    ].filter(([n, v]) => (n !== 'Toelage' && n !== 'Nabestaandenpensioen') || Math.abs(v) >= 0.005).map(([n, v]) => row(/^Pensioen \(/.test(n) ? `${n}<span class="tiny muted" style="display:block">over jaarinkomen ABP ${eur2(r.jaarABP)}</span>` : n, eurS(v))).join('') + row('Netto', eur2(r.netto), ' total');
+      ['AOV (Loyalis)', -r.ipap], ['Loonheffing', -r.lhM], ['Internetvergoeding', r.vergNet], ['Reiskosten<span class="tiny muted" style="display:block">gemiddeld per maand, uitbetaald na declaratie</span>', r.vergReis], ['Thuiswerkvergoeding', r.vergThuis]
+    ].filter(([n, v]) => !['Toelage', 'Nabestaandenpensioen', 'Internetvergoeding', 'Thuiswerkvergoeding'].includes(n) && !/^Reiskosten/.test(n) || Math.abs(v) >= 0.005).map(([n, v]) => row(/^Pensioen \(/.test(n) ? `${n}<span class="tiny muted" style="display:block">over jaarinkomen ABP ${eur2(r.jaarABP)}</span>` : n, eurS(v))).join('') + row('Netto', eur2(r.netto), ' total');
   } else {
     // jaarinkomens van de gekozen persoon, van bruto naar netto; maand voor maand zoals bij de inkomstenbelasting
     const Y = yearFigures(who, r, r0, changed);
@@ -2172,7 +2173,13 @@ function renderBN() {
       row('Pensioen-, AOP- en AOV-premie', eurS0(-Y.prem), '', D('prem')) +
       row('Fiscaal loon', eur(Y.werk), ' sum', D('werk')) +
       row('Loonheffing', eurS0(-Y.lh), '', D('lh')) +
-      row('Onbelaste vergoedingen', eur(Y.verg), '', D('verg')) +
+      (() => { // onbelaste vergoedingen, gesplitst naar verhouding van deze maand
+        const t = r.verg || 0, part = v => t ? Y.verg * v / t : 0, out = [];
+        if (r.vergNet) out.push(row('Internetvergoeding', eur(part(r.vergNet))));
+        if (r.vergReis) out.push(row(`Reiskosten${sub('gemiddeld, uitbetaald na declaratie')}`, eur(part(r.vergReis))));
+        if (r.vergThuis) out.push(row('Thuiswerkvergoeding', eur(part(r.vergThuis))));
+        return out.length ? out.join('') : row('Onbelaste vergoedingen', eur(Y.verg), '', D('verg'));
+      })() +
       row('Netto jaarinkomen', eur(Y.net), ' total', D('net')) +
       row('waarvan netto salaris', eur(Y.net - netParts), ' sub') +
       row('waarvan vakantiegeld', eur(r.vuN), ' sub') +
@@ -4452,7 +4459,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-17 16:20';
+const APP_VERSION = '2026-12-18 13:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
