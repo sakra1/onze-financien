@@ -630,10 +630,14 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
     <div class="card" id="sec-opbouw">
         <div class="card-head"><h2>Van bruto naar netto per jaar</h2></div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Euro of procent" data-joinrg>
+            <button type="button" data-op-unit="eur" aria-pressed="true">€</button>
+            <button type="button" data-op-unit="pct" aria-pressed="false">%</button>
+          </div>
+        </div>
         <div class="legend" id="opLegend"></div>
         <div class="chart" id="opChart"></div>
-        <div class="ct-h" style="margin-top:14px">Als deel van het bruto inkomen</div>
-        <div class="chart" id="opChartPct"></div>
         <div class="note" id="opNote">Loonheffing = bruto − netto − ouderdomspensioenpremie, dus inclusief de premies voor arbeidsongeschiktheid en AOV (zoals in het notebook). Pensioenpremies uit het tabblad pensioen.</div>
       </div>
     </div>
@@ -3295,27 +3299,24 @@ function renderModaal() {
 function renderOpbouw() {
   const A = yearAgg(), P = DATA.pens || {};
   const ys = Object.keys(A).map(Number).filter(y => A[y].ok && P[y]).sort((a, b) => a - b);
-  if (!ys.length) { $('#opChart').innerHTML = '<div class="note">Geen gegevens uit het tabblad pensioen gevonden. Kies financieel_overzicht.xlsx opnieuw.</div>'; $('#opChartPct').innerHTML = ''; $('#opLegend').innerHTML = ''; return; }
-  const who = UI.person || 'S';
+  if (!ys.length) { $('#opChart').innerHTML = '<div class="note">Geen gegevens uit het tabblad pensioen gevonden. Kies financieel_overzicht.xlsx opnieuw.</div>'; $('#opLegend').innerHTML = ''; return; }
+  const who = UI.person || 'S', pct = GUI.opUnit === 'pct';
+  const parts = { n: {}, p: {}, b: {} };
+  for (const y of ys) {
+    const br = who === 'S' ? A[y].sb : who === 'E' ? A[y].eb : A[y].tb;
+    const ne = who === 'S' ? A[y].sn : who === 'E' ? A[y].en : A[y].tn;
+    const op = who === 'S' ? P[y].S : who === 'E' ? P[y].E : P[y].S + P[y].E;
+    if (!br) continue;
+    const f = pct ? 100 / br : 1;
+    parts.n[y] = ne * f; parts.p[y] = op * f; parts.b[y] = (br - ne - op) * f;
+  }
+  const cats = ys.filter(y => parts.n[y] != null);
   const defs = [['n', 'Netto', '--s3'], ['p', 'Pensioenpremie', '--s1'], ['b', 'Loonheffing en overige premies', '--s4']];
   $('#opLegend').innerHTML = defs.map(([, n, c]) => `<span style="--c:var(${c})">${n}</span>`).join('');
-  // twee grafieken: in euro's en geschaald naar 100% van het bruto, zodat het aandeel belasting en pensioen per jaar te vergelijken is
-  for (const pct of [false, true]) {
-    const parts = { n: {}, p: {}, b: {} };
-    for (const y of ys) {
-      const br = who === 'S' ? A[y].sb : who === 'E' ? A[y].eb : A[y].tb;
-      const ne = who === 'S' ? A[y].sn : who === 'E' ? A[y].en : A[y].tn;
-      const op = who === 'S' ? P[y].S : who === 'E' ? P[y].E : P[y].S + P[y].E;
-      if (!br) continue;
-      const f = pct ? 100 / br : 1;
-      parts.n[y] = ne * f; parts.p[y] = op * f; parts.b[y] = (br - ne - op) * f;
-    }
-    const cats = ys.filter(y => parts.n[y] != null);
-    barChart($(pct ? '#opChartPct' : '#opChart'), cats, defs.map(([k, name, color]) => ({ name, color, on: true, values: parts[k] })), {
-      stack: true, label: pct ? 'opbouw bruto inkomen in procenten' : 'opbouw bruto inkomen', progCat: y => A[y].prog, ticksFix: pct ? [0, 25, 50, 75, 100] : null,
-      fmt: pct ? (v => PCT1.format(v / 100)) : eur, yFmt: pct ? (v => NUM2.format(v) + '%') : compactEur,
-      tipExtra: y => `<div class="r"><span>Bruto</span><span>${pct ? '100%' : eur(parts.n[y] + parts.p[y] + parts.b[y])}</span></div>` });
-  }
+  barChart($('#opChart'), cats, defs.map(([k, name, color]) => ({ name, color, on: true, values: parts[k] })), {
+    stack: true, label: 'opbouw bruto inkomen', progCat: y => A[y].prog, ticksFix: pct ? [0, 25, 50, 75, 100] : null,
+    fmt: pct ? (v => PCT1.format(v / 100)) : eur, yFmt: pct ? (v => NUM2.format(v) + '%') : compactEur,
+    tipExtra: y => `<div class="r"><span>Bruto</span><span>${pct ? '100%' : eur(parts.n[y] + parts.p[y] + parts.b[y])}</span></div>` });
 }
 
 function renderFte() {
@@ -4463,7 +4464,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-18 14:40';
+const APP_VERSION = '2026-12-18 14:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
