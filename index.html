@@ -2367,7 +2367,7 @@ function ibCalc(Y, shOverride) {
     // nabetalingen en eenmalige uitkeringen: de kolom other in salaris geschiedenis (ingevulde maanden), min de internetvergoeding;
     // de DCA staat daar ook in en zit hierboven al in dcaB (herkend als een maand met precies dat bedrag)
     let oth = 0, dcaSeen = false;
-    for (const m of ms) { if (m.proj) continue; const v = (m[k.o] || 0) - (DATA.bn[w].internet || 0); if (v <= 0.005) continue; if (!dcaSeen && dcaB > 0 && Math.abs(v - dcaB) < 1) { dcaSeen = true; continue; } oth += v; }
+    for (const m of ms) { if (m.proj) continue; const v = (m[k.o] || 0) - (DATA.bn[w].internet || 0); if (v <= 0.005) continue; if (!dcaSeen && dcaB > 0 && Math.abs(v - dcaB) < Math.max(5, 0.02 * dcaB)) { dcaSeen = true; continue; } oth += v; }
     const werk = hl + vuB + ejuB + dcaB + oth;
     const marg = P.verr2 != null && P.verr3 != null ? (werk < P.b2 ? P.r2 + P.verr2 : P.r3 + P.verr3) : (heffing(werk + 100, P) - heffing(werk, P)) / 100;
     const lhTot = lh + (vuB + ejuB + dcaB + oth) * marg;
@@ -4464,7 +4464,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-18 13:40';
+const APP_VERSION = '2026-12-18 13:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
