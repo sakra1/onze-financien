@@ -886,7 +886,7 @@ function parseHist(aoa) {
   const col = name => head.indexOf(name);
   const c = {
     d: col('datum'), sb: col('sander bruto'), sn: col('sander netto'), eb: col('ellen bruto'), en: col('ellen netto'),
-    fs: col('fte_s'), fe: col('fte_e'), ts: col('toelage_s'), te: col('toelage_e'), bs: col('bruto_s'), be: col('bruto_e')
+    fs: col('fte_s'), fe: col('fte_e'), ts: col('toelage_s'), te: col('toelage_e'), bs: col('bruto_s'), be: col('bruto_e'), os: col('other_s') >= 0 ? col('other_s') : col('overig_s'), oe: col('other_e') >= 0 ? col('other_e') : col('overig_e')
   };
   if (c.d < 0) throw new Error('In het tabblad "salaris geschiedenis" ontbreekt de kolom "datum".');
   const out = [];
@@ -895,7 +895,7 @@ function parseHist(aoa) {
     const d = num(r[c.d]);
     if (d == null || d < 20000) continue;
     const g = k => (c[k] >= 0 ? num(r[c[k]]) : null);
-    out.push({ d: serialToDate(d).getTime(), sb: g('sb'), sn: g('sn'), eb: g('eb'), en: g('en'), fs: g('fs'), fe: g('fe'), ts: g('ts'), te: g('te'), bs: g('bs'), be: g('be') });
+    out.push({ d: serialToDate(d).getTime(), sb: g('sb'), sn: g('sn'), eb: g('eb'), en: g('en'), fs: g('fs'), fe: g('fe'), ts: g('ts'), te: g('te'), bs: g('bs'), be: g('be'), os: g('os'), oe: g('oe') });
   }
   out.sort((a, b) => a.d - b.d);
   return out;
@@ -2118,7 +2118,7 @@ function yearFigures(who, r, r0, changed) {
   const histNet = rs.length === 12 && rs.some(q => !q.proj) ? rs.reduce((a, q) => a + q[k], 0) : null;
   const fromCalc = c => { const werk = c.hlM * 12 + c.vuB + c.ejuB + c.dcaB; return { bruto: (c.bruto + c.toelage) * 12 + c.vuB + c.ejuB + c.dcaB, prem: c.premies * 12, abp: c.jaarABP, werk, lh: c.lhM * 12 + (c.vuB + c.ejuB + c.dcaB) * c.marg, bel: werk + ewr, verz: werk + ewr + b3, verg: c.verg * 12, net: c.jaarNet }; };
   // alles berekend: fiscaal loon min loonheffing plus de onbelaste vergoedingen uit de parameters
-  const M = p ? { bruto: p.bruto, prem: p.premies, abp: p.abp, werk: p.werk, lh: p.lh, bel: p.bel, verz: p.bel + b3, verg: r0.verg * 12, net: p.werk - p.lh + r0.verg * 12 } : fromCalc(r0);
+  const M = p ? { oth: p.oth || 0, othN: p.othN || 0, bruto: p.bruto, prem: p.premies, abp: p.abp, werk: p.werk, lh: p.lh, bel: p.bel, verz: p.bel + b3, verg: r0.verg * 12, net: p.werk - p.lh + r0.verg * 12 } : fromCalc(r0);
   M.hist = histNet;
   if (!changed) return { ...M, d: null };
   // Wat als: de basis maand voor maand, plus wat de aanpassing over een heel jaar verandert
@@ -2181,7 +2181,8 @@ function renderBN() {
         return out.length ? out.join('') : row('Onbelaste vergoedingen', eur(Y.verg), '', D('verg'));
       })() +
       row('Netto jaarinkomen', eur(Y.net), ' total', D('net')) +
-      row('waarvan netto salaris', eur(Y.net - netParts), ' sub') +
+      row('waarvan netto salaris', eur(Y.net - netParts - (Y.othN || 0)), ' sub') +
+      (Y.othN ? row(`waarvan nabetalingen en eenmalige uitkeringen${sub(`bruto ${eur(Y.oth)}, uit de kolom other in salaris geschiedenis`)}`, eur(Y.othN), ' sub') : '') +
       row('waarvan vakantiegeld', eur(r.vuN), ' sub') +
       row('waarvan eindejaarsuitkering', eur(r.ejuN), ' sub') +
       (r.dcaN ? row('waarvan DCA', eur(r.dcaN), ' sub') : '') +
@@ -2348,7 +2349,7 @@ function ibCalc(Y, shOverride) {
   // voor het kiezen van de verdeling: zonder marge (bij de aangifte kies je de verdeling zelf)
   const effO = effR;
   for (const w of ['S', 'E']) {
-    const k = w === 'S' ? { b: 'bs', f: 'fs', t: 'ts' } : { b: 'be', f: 'fe', t: 'te' };
+    const k = w === 'S' ? { b: 'bs', f: 'fs', t: 'ts', o: 'os' } : { b: 'be', f: 'fe', t: 'te', o: 'oe' };
     const ms = DATA.hist.filter(h => new Date(h.d).getUTCFullYear() === Y && h[k.b] > 0 && h[k.f] > 0);
     if (!ms.length || !DATA.bn[w]) continue;
     const xF = xForYear(w, Y), gF = xF.grondFull, tGF = xF.toelGrond;
@@ -2363,16 +2364,20 @@ function ibCalc(Y, shOverride) {
     const sc = 12 / ms.length; hl *= sc; lh *= sc; vuBase *= sc; ejuBase *= sc; brM *= sc; prM *= sc;
     { const U = uitkSums(w, Y); if (U.vuSum != null) vuBase = U.vuSum; if (U.ejuSum != null) ejuBase = U.ejuSum; }
     const vuB = vuBase * P.vu, ejuB = ejuBase * P.eju, dcaB = (P.dca + P.dcaSport) * fSum / ms.length;
-    const werk = hl + vuB + ejuB + dcaB;
+    // nabetalingen en eenmalige uitkeringen: de kolom other in salaris geschiedenis (ingevulde maanden), min de internetvergoeding;
+    // de DCA staat daar ook in en zit hierboven al in dcaB (herkend als een maand met precies dat bedrag)
+    let oth = 0, dcaSeen = false;
+    for (const m of ms) { if (m.proj) continue; const v = (m[k.o] || 0) - (DATA.bn[w].internet || 0); if (v <= 0.005) continue; if (!dcaSeen && dcaB > 0 && Math.abs(v - dcaB) < 1) { dcaSeen = true; continue; } oth += v; }
+    const werk = hl + vuB + ejuB + dcaB + oth;
     const marg = P.verr2 != null && P.verr3 != null ? (werk < P.b2 ? P.r2 + P.verr2 : P.r3 + P.verr3) : (heffing(werk + 100, P) - heffing(werk, P)) / 100;
-    const lhTot = lh + (vuB + ejuB + dcaB) * marg;
+    const lhTot = lh + (vuB + ejuB + dcaB + oth) * marg;
     const sh = w === 'S' ? shS : 1 - shS, ewfW = ewf * sh, rW = rente * sh;
     const hil = ewfW > rW ? hillen * (ewfW - rW) : 0;
     const bel = werk + ewfW - rW - hil;
     const b1 = box1(bel, P), ahkV = Math.min(b1, ahk(bel, P)), akV = Math.min(b1 - ahkV, ak(werk, P));
     const ta = (P.r3 - P.r2) * Math.min(rW, Math.max(0, werk + ewfW - P.b2));
     const due = b1 - ahkV - akV + ta;
-    out.p[w] = { bruto: brM + vuB + ejuB + dcaB, premies: prM, abp: abpY, months: ms.length, proj, werk, ewf: ewfW, rente: rW, hil, bel, b1, ahk: ahkV, ak: akV, ta, due, lh: lhTot, res: lhTot - due, eff: effR(lhTot - due), opt: effO(lhTot - due) };
+    out.p[w] = { bruto: brM + vuB + ejuB + dcaB + oth, oth, othN: oth * (1 - marg), premies: prM, abp: abpY, months: ms.length, proj, werk, ewf: ewfW, rente: rW, hil, bel, b1, ahk: ahkV, ak: akV, ta, due, lh: lhTot, res: lhTot - due, eff: effR(lhTot - due), opt: effO(lhTot - due) };
   }
   // box 3: spaargeld op 1 januari (banktegoeden), heffingvrij vermogen samen
   const sp = raw.spaar, vrij = nm(Q.box3_vrijstelling), tar = nm(Q.box3_tarief), fr = nm(Q.box3_forfait_bank);
@@ -3592,7 +3597,7 @@ for (const row of $$('.controls.jump')) {
 
 /* ================= loading & storage ================= */
 // versie van de manier van inlezen: wijzigt die, dan haalt de app de Excel opnieuw op (bijvoorbeeld voor nieuwe bewerkmogelijkheden)
-const DATA_FMT = 3;
+const DATA_FMT = 4;
 function wsOf(wb, name) { const key = (wb.SheetNames || []).find(n => n.trim().toLowerCase() === name); return key && wb.Sheets ? wb.Sheets[key] : null; }
 function aoaOf(wb, name) {
   const key = wb.SheetNames.find(n => n.trim().toLowerCase() === name);
@@ -4459,7 +4464,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-18 13:10';
+const APP_VERSION = '2026-12-18 13:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
