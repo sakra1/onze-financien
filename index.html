@@ -3523,17 +3523,16 @@ function renderPercentiel() {
   const mk = k => ys.filter(y => v(y, k)).map(y => ({ x: y, y: pos ? pctPos(v(y, k), PX[y]) : v(y, k), prog: A[y].prog || !!PX[y].est }));
   const ser = [['S', 'Sander', '--s1'], ['E', 'Ellen', '--s2'], ['T', 'Samen', '--s3'], ['M', 'Modaal', '--s4']];
   const bandDefs = [[10, 90, 0.12], [20, 80, 0.12], [30, 70, 0.12], [40, 60, 0.12]];
-  // één set banden voor alle jaren; de geschatte jaren herken je aan de stippellijn en de gestreepte lijnen
+  // één set banden voor alle jaren; de geschatte jaren herken je aan de lichtere, gestreepte lijnen
   const bands = bandDefs.map(([lo, hi, opacity]) => ({ lo: new Map(ys.map(y => [y, pos ? lo : PX[y]['p' + lo]])), hi: new Map(ys.map(y => [y, pos ? hi : PX[y]['p' + hi]])), opacity }));
   lineChart($('#pctChart'), ser.map(([k, name, color]) => ({ name, color, points: GUI.pctOn[k] ? mk(k) : [] })), {
     label: 'inkomenspercentielen', xFmt: String, tipTitle: String, bands,
     yFmt: pos ? (q => 'p' + q) : compactEur, tipFmt: pos ? (q => 'p' + Math.round(q)) : eur,
     refLine: pos ? 50 : null, yMinFix: pos ? 0 : null, yMaxFix: pos ? 100 : null,
-    divider: ys.some(y => PX[y].est) ? { x: lastP, label: 'geschat' } : null,
     tipExtra: y => PX[y] && PX[y].est ? `<div class="tiny muted" style="white-space:normal;max-width:170px;margin-top:4px">geschat: CBS ${PX[y].from} ${signedPct(PX[y].f - 1)} (${PX[y].how === 'modaal' ? 'modaal' : 'inflatie'})</div>` : '' });
   chips($('#pctChips'), ser, GUI.pctOn, renderPercentiel);
   const est = ys.filter(y => PX[y].est);
-  $('#pctEst').textContent = est.length ? `CBS heeft de percentielen t/m ${lastP}. Voor ${est.length > 1 ? `${est[0]}–${est[est.length - 1]}` : est[0]} zijn ze geschat: de verdeling van ${lastP} opgeschaald met de groei van het modale inkomen (CPB), dus alsof alle inkomens even hard stegen. Rechts van de stippellijn; zodra CBS nieuwe cijfers publiceert, gebruikt de app die.${ys.includes(THIS_YEAR + 1) ? ` ${THIS_YEAR + 1} rekent ook met jullie verwachte inkomen.` : ''}` : '';
+  $('#pctEst').textContent = est.length ? `CBS heeft de percentielen t/m ${lastP}. Voor ${est.length > 1 ? `${est[0]}–${est[est.length - 1]}` : est[0]} zijn ze geschat: de verdeling van ${lastP} opgeschaald met de groei van het modale inkomen (CPB), dus alsof alle inkomens even hard stegen (lichter weergegeven); zodra CBS nieuwe cijfers publiceert, gebruikt de app die.${ys.includes(THIS_YEAR + 1) ? ` ${THIS_YEAR + 1} rekent ook met jullie verwachte inkomen.` : ''}` : '';
 }
 GUI.cmp = 'keer';
 function renderCmp() {
@@ -4479,7 +4478,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-18 18:00';
+const APP_VERSION = '2026-12-19 07:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
