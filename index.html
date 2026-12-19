@@ -743,7 +743,7 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
 
       <div class="card" id="sec-pens" style="display:none">
-      <div class="card-head"><h2>Inkomen na pensioen</h2><span class="tiny" id="pensSub">netto, in prijzen van nu</span><div class="seg" role="group" aria-label="Persoon" id="pensWho"></div></div>
+      <div class="card-head"><h2>Inkomen na pensioen</h2><div class="seg" role="group" aria-label="Persoon" id="pensWho"></div></div>
       <div class="controls pens-ctl">
         <div class="seg" role="group" aria-label="Weergave" data-joinrg>
           <button type="button" data-pu="jaar" aria-pressed="true">Per jaar</button>
@@ -4344,7 +4344,6 @@ function renderPens() {
   const name = { S: 'Sander', E: 'Ellen' };
   $('#pensWho').innerHTML = ws.length > 1 ? ws.map(w => `<button type="button" data-pw="${w}" aria-pressed="${w === PENS_W}">${name[w]}</button>`).join('') : '';
   $('#pensWho').style.display = ws.length > 1 ? '' : 'none';
-  $('#pensSub').style.display = ws.length > 1 ? 'none' : '';
   for (const b of $$('[data-pu]')) b.setAttribute('aria-pressed', String(b.dataset.pu === PENS_U));
   const w = PENS_W, pp = pensPerson(w, Y), Q = pensParams(Y);
   const now = pensNowNet(w, Y), N = pensNet(pp.exp, Q), lo = pp.lo != null ? pensNet(pp.lo, Q) : null, hi = pp.hi != null ? pensNet(pp.hi, Q) : null;
@@ -4366,12 +4365,12 @@ function renderPens() {
     // op je rekening: nu het gewone maandsalaris plus de uitkeringen in mei en december; straks ABP en AOW plus de aanslag achteraf
     const r = DATA.bn[w] ? calcNet(DATA.bn[w], bnP(Y)) : null, F = pensFlows(pp.exp, Q);
     if (r && now != null) {
-      h += `<div class="pens-h">${Y > THIS_YEAR ? `In ${Y} (huidig salaris)` : 'Nu (huidig salaris)'}</div>` + row('Salaris per maand', eur(r.netto)) +
+      h += `<div class="pens-h">${Y > THIS_YEAR ? `In ${Y} (huidig salaris)` : 'Nu (huidig salaris)'}</div>` + row('Netto salaris per maand', eur(r.netto)) +
         row(`Vakantiegeld en eindejaarsuitkering${sub('in mei en december, samen per jaar')}`, eur(r.jaarNet - r.netto * 12)) +
         row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(r.jaarNet / 12), ' total');
     }
     h += `<div class="pens-h">Na pensioen (${when})</div>` +
-      row('ABP per maand', eur(F.abpM)) + row('AOW per maand', eur(F.aowM)) + row('Samen per maand', eur(F.abpM + F.aowM), ' sum') +
+      row(`ABP per maand${sub('netto, zonder heffingskorting')}`, eur(F.abpM)) + row(`AOW per maand${sub('netto, met heffingskorting')}`, eur(F.aowM)) + row('Samen per maand', eur(F.abpM + F.aowM), ' sum') +
       row(`AOW-vakantiegeld${sub('in mei, per jaar')}`, eur(F.vg)) +
       row(`Inkomstenbelasting achteraf${sub(`per jaar, via de aanslag; met een voorlopige aanslag ${eur(F.aanslag / 12)} per maand`)}`, eurS0(-F.aanslag)) +
       row(`Wat je per maand overhoudt${sub('gemiddeld, alles meegerekend')}`, eur(F.net / 12), ' total');
@@ -4381,7 +4380,7 @@ function renderPens() {
       h += row(lab, eur(G.net / 12), ' sub');
     }
   }
-  $('#pensRows').innerHTML = h;
+  $('#pensRows').innerHTML = `<div class="tiny muted" style="margin:2px 0 6px">Alle bedragen netto, in prijzen van nu</div>` + h;
   $('#pensCalc').innerHTML = row('ABP-pensioen (verwacht)', eur(N.abp)) + row('AOW, inclusief vakantiegeld', eur(N.aow)) + row('Bruto per jaar', eur(N.bruto), ' sum') +
     row('Inkomstenbelasting', eurS0(-N.tax)) + row('Algemene heffingskorting', eurS0(N.ahk)) + (N.ok ? row('Ouderenkorting', eurS0(N.ok)) : '') +
     row('Bijdrage Zorgverzekeringswet', eurS0(-N.zvw)) + row('Netto per jaar', eur(N.net), ' total') +
@@ -4478,7 +4477,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-19 07:05';
+const APP_VERSION = '2026-12-19 15:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
