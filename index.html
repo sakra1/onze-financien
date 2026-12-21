@@ -99,6 +99,7 @@ section[data-view].swiping, section[data-view].peek { will-change: transform; ba
 .muted { color: var(--ink-2); }
 .small { font-size: 13px; }
 .tiny { font-size: 12px; color: var(--ink-3); }
+.tablewrap .fte { display: block; font-weight: normal; }
 
 .banner { border-radius: var(--radius); padding: 12px 14px; background: var(--soft); border: 1px dashed var(--ink-3); display: grid; gap: 8px; }
 .banner strong { font-family: var(--font-display); }
@@ -1454,11 +1455,19 @@ function renderIncome() {
   const savedMode = UI.incMode; UI.incMode = 'jaar';
   const on = UI.incOn; UI.incOn = { S: true, E: true, T: true };
   const t = incomeSeries(); UI.incMode = savedMode; UI.incOn = on;
+  // gemiddelde fte per jaar (maanden met inkomen), om te zien of een stijging of daling door de fte komt
+  const fteY = {};
+  for (const r of DATA.hist) {
+    const y = new Date(r.d).getUTCFullYear(), o = fteY[y] || (fteY[y] = { S: [0, 0], E: [0, 0] });
+    if (r.sb > 0 && r.fs > 0) { o.S[0] += r.fs; o.S[1]++; }
+    if (r.eb > 0 && r.fe > 0) { o.E[0] += r.fe; o.E[1]++; }
+  }
+  const fteTxt = (y, w) => { const a = fteY[y] && fteY[y][w]; return a && a[1] ? `<span class="tiny fte">${(a[0] / a[1]).toFixed(2).replace('.', ',')} fte</span>` : ''; };
   const rows = t[2].points.map(p => {
     const s = t[0].points.find(q => q.x === p.x), e = t[1].points.find(q => q.x === p.x);
-    return `<tr><td>${p.x}${p.prog ? '*' : ''}</td><td>${eur(s?.y)}</td><td>${eur(e?.y)}</td><td>${eur(p.y)}</td></tr>`;
+    return `<tr><td>${p.x}${p.prog ? '*' : ''}</td><td>${eur(s?.y)}${s ? fteTxt(p.x, 'S') : ''}</td><td>${eur(e?.y)}${e ? fteTxt(p.x, 'E') : ''}</td><td>${eur(p.y)}</td></tr>`;
   }).reverse().join('');
-  $('#incTable').innerHTML = `<table><thead><tr><th>Jaar</th><th>Sander</th><th>Ellen</th><th>Samen</th></tr></thead><tbody>${rows}</tbody></table><div class="tiny">${UI.incKind} per jaar · * = (deels) prognose</div>`;
+  $('#incTable').innerHTML = `<table><thead><tr><th>Jaar</th><th>Sander</th><th>Ellen</th><th>Samen</th></tr></thead><tbody>${rows}</tbody></table><div class="tiny">${UI.incKind} per jaar · onder het bedrag de gemiddelde fte · * = (deels) prognose · loon per fte: zie Carrière</div>`;
 }
 // ===== Salarisprognose: maanden na de laatste rij in "salaris geschiedenis" =====
 // Zelfde maandloon, toelagen en vaste vergoedingen als de laatste gewone maand; cao-verhogingen uit cao_nu op hun datum;
@@ -4498,7 +4507,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-20 09:50';
+const APP_VERSION = '2026-12-21 15:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
