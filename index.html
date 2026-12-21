@@ -689,7 +689,7 @@ section.swiping .pinned-row { visibility: hidden; }
         </details></div>
       <h3>Groeifactoren sinds het startjaar</h3>
       <div class="tiles" id="k7Tiles"></div>
-      <div class="legend" id="k7Legend"></div>
+      <div class="controls sq" id="k7Legend"></div>
       <div class="controls" id="k7Chips"></div>
       <div class="chart" id="k7Chart"></div>
       <div class="note">Hetzelfde maandloon als vermenigvuldiging, op een logaritmische as: elke factor krijgt zijn eigen, eerlijke hoogte.
@@ -3035,7 +3035,7 @@ function barChart(host, cats, series, opts) {
   host._hide = hideB;
 }
 
-const KUI = { k4: { st: true, pr: true, ca: true, ej: true, vu: true, inf: true }, k1: { S: true, E: true, I: true, M: true }, k2: { I: true, S: true, E: false }, k3: { S: true, E: true, M: true, K: true }, k5: { S: true, E: true, T: true, K: true }, k6: { c: true, p: true }, k7: { p: true, n: true, r: true, c: true }, range: 10, person: 'S', eju: true };
+const KUI = { k4: { st: true, pr: true, ca: true, ej: true, vu: true, inf: true }, k1: { S: true, E: true, I: true, M: true }, k2: { I: true, S: true, E: false }, k3: { S: true, E: true, M: true, K: true }, k5: { S: true, E: true, T: true, K: true }, k6: { c: true, p: true }, k7: { p: true, n: true, r: true, c: true }, k7b: { p: true, c: true, e: true, i: true }, range: 10, person: 'S', eju: true };
 /* ===== carrière-analyse, zoals in het notebook (cel "COMPUTE PROMOTION FACTOR") ===== */
 function careerSeries(who, noToel) {
   const H = DATA.hist;
@@ -3157,20 +3157,22 @@ function renderCareer() {
   ];
   const yrs = rows.map(r => r.year);
   const mk = fn => new Map(yrs.map(y => [y, fn(by[y])]).filter(([, v]) => v != null && isFinite(v)));
-  const lv = { one: mk(() => 1), infl: mk(r => r.I ? 1 / r.I : null), p: mk(r => r.P), pc: mk(r => r.P * r.C), pce: mk(r => r.P * r.C * r.E) };
+  // vlakken: de aangezette factoren op elkaar gestapeld (op de log-as is elk vlak zo hoog als zijn factor); weggeklikte delen vallen eruit
+  const B = KUI.k7b, gP = r => B.p ? r.P : 1, gC = r => B.c ? r.C : 1, gE = r => B.e ? r.E : 1;
+  const lv = { one: mk(() => 1), infl: mk(r => r.I ? 1 / r.I : null), p: mk(gP), pc: mk(r => gP(r) * gC(r)), pce: mk(r => gP(r) * gC(r) * gE(r)) };
   const lowF = Math.min(1, ...lv.infl.values()) * 0.9;
   const k7Bands = [
     // geen overlap; lichte tinten van de staafkleuren, met een dunne witte rand, zodat de lijnen erboven goed leesbaar zijn
-    { lo: lv.infl, hi: mk(r => r.I ? 1 : null), color: '--bad', opacity: 0.4 },
-    { lo: lv.one, hi: lv.p, color: '--s3', opacity: 0.45 },
-    { lo: lv.p, hi: lv.pc, color: '--s1', opacity: 0.4 },
-    { lo: lv.pc, hi: lv.pce, color: '--s5', opacity: 0.5 }
-  ];
+    B.i && { lo: lv.infl, hi: mk(r => r.I ? 1 : null), color: '--bad', opacity: 0.4 },
+    B.p && { lo: lv.one, hi: lv.p, color: '--s3', opacity: 0.45 },
+    B.c && { lo: lv.p, hi: lv.pc, color: '--s1', opacity: 0.4 },
+    B.e && { lo: lv.pc, hi: lv.pce, color: '--s5', opacity: 0.5 }
+  ].filter(Boolean);
   const fx = v => NUM2.format(Math.round(v * 100) / 100) + '×';
   lineChart($('#k7Chart'), defs.map(([k, name, color, fn, dash]) => ({ name, color, dashedAll: dash, points: KUI.k7[k] ? f(k, fn) : [] })), {
     label: 'groeifactoren', progX: (rows.find(r => r.prog) || {}).year, log: true, yMinFix: lowF, refLine: 1, bands: k7Bands, bandSep: true, halo: true, noDots: true, height: 260, yFmt: v => NUM2.format(v) + '×', tipFmt: fx, xFmt: String, tipTitle: String,
     tipExtra: y => { const r = by[y]; return r ? `<div class="r"><span>promotie P</span><span>${fx(r.P)}</span></div><div class="r"><span>cao C</span><span>${fx(r.C)}</span></div><div class="r"><span>eju E</span><span>${fx(r.E)}</span></div>` + (r.I ? `<div class="r"><span>inflatie</span><span>${fx(r.I)}</span></div>` : '') : ''; } });
-  $('#k7Legend').innerHTML = [['Promotie P', '--s3'], ['Cao maandloon C', '--s1'], ['Cao eju E', '--s5'], ['Inflatie (onder de 1)', '--bad']].map(([n, c]) => `<span style="--c:var(${c})">${n}</span>`).join('');
+  chips($('#k7Legend'), [['p', 'Promotie P', '--s3'], ['c', 'Cao maandloon C', '--s1'], ['e', 'Cao eju E', '--s5'], ['i', 'Inflatie (onder de 1)', '--bad']], KUI.k7b, renderKoopkracht);
   chips($('#k7Chips'), defs.map(([k, n, c, , d]) => [k, n, c, d]), KUI.k7, renderKoopkracht);
 
   // jaar-op-jaar: promotie en cao (cel 24 van het notebook)
@@ -4509,7 +4511,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-21 15:45';
+const APP_VERSION = '2026-12-21 15:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
