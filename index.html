@@ -406,6 +406,8 @@ details.group > summary .name { flex: 1; }
 
 nav.tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line);
+  /* eigen laag, net als de kop: anders schuift de tabbalk op de iPhone soms mee tijdens het scrollen */
+  transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden;
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px max(4px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
 }
@@ -4507,7 +4509,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-21 15:35';
+const APP_VERSION = '2026-12-21 15:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
