@@ -233,7 +233,7 @@ b.ctr .odo-s > span { display: block; height: 1.15em; }
 .tile.ringt em.row { display: block; }
 .tile.ringt em.row .exp { font-weight: 500; color: var(--ink-2); }
 .sp-t { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
-.sp-t .spsub { display: block; padding-left: 12px; color: var(--ink-3); font-size: 12px; }
+.sp-t .spsub { display: block; padding-left: 12px; color: var(--ink-3); font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
 .sp-t td:first-child, .sp-t th:first-child { width: 46%; }
 .sp-t td, .sp-t th { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; }
 .sp-t th { font-size: 12px; color: var(--ink-3); font-weight: 600; border-top: 0; }
@@ -794,8 +794,6 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="legend" id="spLegend"></div>
       <div class="chart" id="spChart"></div>
       <div class="note">Spaarvermogen = verandering van het spaarsaldo + extra aflossing + investeringen in het huis − incidentele meevallers (giften, erfenis).</div>
-      <h3 id="svProjH">Verwacht sparen</h3>
-      <div id="svProj"></div>
       <h3>Basisuitgaven</h3>
       <div class="controls">
         <div class="seg" role="group" aria-label="Bedragen">
@@ -3509,21 +3507,15 @@ function renderSparen() {
   // opbouw van het verwachte spaarvermogen voor de jaren die de app zelf schat (zie de schatting bij vermogen IB)
   const pj = (DATA.vermRaw || []).filter(r => r.svEst != null && !r.svOwn).slice(0, 3), anc = DATA.proj && DATA.proj.anchor;
   const bY = (DATA.proj && DATA.proj.bases || []).map(b => b.year), ancTxt = bY.length > 1 ? `gemiddeld ${bY[0]}–${bY[bY.length - 1]}` : String(anc);
-  $('#svProjH').hidden = !pj.length;
-  if (pj.length) {
-    const fmtV = (v, mode) => v == null ? '' : mode === '-' ? (Math.round(v) ? '−' : '') + eur(v) : mode === '±' ? (Math.round(v) ? signed(v) : eur(0)) : eur(v);
-    const row = (lbl, f, mode, show = true) => show ? `<tr><td>${lbl}</td>${pj.map(r => `<td class="num">${fmtV(f(r), mode)}</td>`).join('')}</tr>` : '';
-    const anyKb = pj.some(r => Math.round(r.svKb || 0)), anyP = pj.some(r => Math.round(r.svPosts || 0));
-    $('#svProj').innerHTML = `<table class="sp-t"><tr class="h"><th></th>${pj.map(r => `<th class="num">${r.year}</th>`).join('')}</tr>`
-      + row('Netto inkomen samen', r => r.svTn)
-      + row('Basisuitgaven', r => r.svTn - r.svEst, '-')
-      + row(`<span class="spsub">gewone uitgaven (${ancTxt} + inflatie)</span>`, r => r.svBase)
-      + row('<span class="spsub">kinderen: studie, zakgeld e.d.</span>', r => r.svPosts || 0, null, anyP)
-      + row('<span class="spsub">hypotheek: rente en aflossing</span>', r => (r.rente || 0) + (r.aflossing || 0))
-      + row('<span class="spsub">min kinderbijslag</span>', r => r.svKb || 0, '-', anyKb)
-      + `<tr class="tot"><td>Verwacht sparen</td>${pj.map(r => `<td class="num">${eur(r.svEst)}</td>`).join('')}</tr></table>`
-      + `<div class="note">Basisuitgaven zoals in de grafiek hieronder (netto inkomen − spaarvermogen). Gewone uitgaven: wat jullie ${bY.length > 1 ? `gemiddeld in ${bY.join(', ')}` : `in ${anc}`} werkelijk uitgaven, zonder hypotheek en zonder de posten met een begin- of einddatum (kolommen vanaf en tot en met in in_uit), omgerekend naar prijzen van ${anc} en daarna elk jaar met inflatie${bY.length > 1 ? ` (${DATA.proj.bases.map(b => `${b.year}: ${eur(b.b)}`).join(', ')})` : ''}. Die posten, de hypotheek en de kinderbijslag tellen per jaar mee met wat ze dan zijn. Een extra aflossing gaat niet van het sparen af, maar van het spaargeld.</div>`;
-  } else $('#svProj').innerHTML = '';
+  // uitleg bij de verwachte basisuitgaven (prognosejaren): uit welke delen ze bestaan
+  const projTxt = pj.map(r => {
+    const parts = [`overige uitgaven ${eur(r.svBase)} (${ancTxt} zonder kinderen, hypotheek en kinderbijslag, plus inflatie)`];
+    if (Math.round(r.svPosts || 0)) parts.push(`kinderen ${eur(r.svPosts)} (studie, zakgeld e.d. volgens in_uit)`);
+    parts.push(`hypotheek ${eur((r.rente || 0) + (r.aflossing || 0))} (rente en aflossing volgens het schema)`);
+    let t = `Verwacht ${r.year}: ${eur(r.svTn - r.svEst)} = ${parts.join(' + ')}`;
+    if (Math.round(r.svKb || 0)) t += ` − kinderbijslag ${eur(r.svKb)}`;
+    return t + '.';
+  }).join(' ');
   const sq = {}, sqc = [];
   for (const r of S) if (A[r.year] && A[r.year].ok && A[r.year].tn) { sq[r.year] = r.total / A[r.year].tn * 100; sqc.push(r.year); }
   barChart($('#sqChart'), sqc, [{ name: 'Spaarquote', color: '--s3', on: true, values: sq }], { label: 'spaarquote', progCat: y => by[y].prog, fmt: v => PCT1.format(v / 100) });
@@ -3556,7 +3548,7 @@ function renderSparen() {
     { name: 'Trend', color: '--s1', points: GUI.baseOn.t ? trend : [], dashedAll: true }
   ], { label: 'basisuitgaven', xFmt: String, tipTitle: y => isReal ? `${y}, in prijzen van ${realY}` : String(y) });
   chips($('#baseChips'), [['n', 'Netto samen', '--s3'], ['b', 'Basisuitgaven', '--s1'], ['t', 'Trend', '--s1', true]], GUI.baseOn, renderSparen);
-  $('#baseNote').textContent = 'Basisuitgaven = netto inkomen samen − spaarvermogen: wat jullie uitgeven aan het gewone leven.' +
+  $('#baseNote').textContent = 'Basisuitgaven = netto inkomen samen − spaarvermogen: alles wat jullie uitgeven, ook de hypotheek.' + (projTxt ? ' ' + projTxt : '') +
     (isReal ? ` Inkomen en uitgaven zijn allebei omgerekend naar prijzen van ${realY}, met de jaarinflatie (CBS).` : '') +
     (gN ? ` In bedragen van toen stijgen de uitgaven gemiddeld ${PCT1.format(gN.g)} per jaar (${nomFit[0].x}–${nomFit[nomFit.length - 1].x}).` : '') +
     (gR ? ` Gecorrigeerd voor inflatie is dat ${PCT1.format(gR.g)} per jaar: ${gR.g > 0.005 ? 'jullie geven in werkelijkheid ook meer uit' : gR.g < -0.005 ? 'jullie geven in werkelijkheid minder uit' : 'de stijging komt vrijwel helemaal door hogere prijzen'}.` : '');
@@ -4547,7 +4539,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-24 12:40';
+const APP_VERSION = '2026-12-24 13:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
