@@ -233,7 +233,7 @@ b.ctr .odo-s > span { display: block; height: 1.15em; }
 .tile.ringt em.row { display: block; }
 .tile.ringt em.row .exp { font-weight: 500; color: var(--ink-2); }
 .sp-t { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
-.sp-t .sub { padding-left: 12px; color: var(--ink-3); font-size: 12px; }
+.sp-t .spsub { display: block; padding-left: 12px; color: var(--ink-3); font-size: 12px; }
 .sp-t td:first-child, .sp-t th:first-child { width: 46%; }
 .sp-t td, .sp-t th { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; }
 .sp-t th { font-size: 12px; color: var(--ink-3); font-weight: 600; border-top: 0; }
@@ -1032,6 +1032,11 @@ const datedPosts = () => ((DATA && DATA.inuit && DATA.inuit.uit) || []).filter(p
 // gedateerde inkomsten, behalve wat de app zelf berekent (salarissen, vakantiegeld, eindejaarsuitkering, kinderbijslag)
 const datedIncome = () => ((DATA && DATA.inuit && DATA.inuit.inn) || []).filter(p => (p.from != null || p.to != null) && !/salaris|vakantie|eindejaar|kinderbijslag/i.test(p.label));
 // extra uitgaven in jaar y tegenover jaar y0 door die posten, in prijzen van jaar y
+// posten met een begin- of einddatum in een jaar, absoluut (uitgaven min inkomsten), in bedragen van nu, vanaf volgend jaar met inflatie
+function postsYear(y, infl) {
+  return (datedPosts().reduce((a, p) => a + p.amount * PER[p.per] * postMonths(p, y), 0)
+    - datedIncome().reduce((a, p) => a + p.amount * PER[p.per] * postMonths(p, y), 0)) * Math.pow(1 + infl, Math.max(0, y - THIS_YEAR));
+}
 function postsDelta(y, y0, infl) {
   return (datedPosts().reduce((a, p) => a + p.amount * PER[p.per] * (postMonths(p, y) - postMonths(p, y0)), 0)
     - datedIncome().reduce((a, p) => a + p.amount * PER[p.per] * (postMonths(p, y) - postMonths(p, y0)), 0)) * Math.pow(1 + infl, Math.max(0, y - THIS_YEAR));
@@ -1728,11 +1733,11 @@ function fillProjections() {
   // Elk jaar wordt eerst omgerekend naar het ankerjaar: dezelfde kinderbijslag en dezelfde posten met een datum, en prijzen van het ankerjaar.
   const ancs = raw.filter(ancOk).slice(-3);
   const infUp = (y0, y1) => { let f = 1; for (let y = y0 + 1; y <= y1; y++) f *= 1 + (CPI[y] ?? (CPI_EST[y] && CPI_EST[y].v) ?? inflDefault() * 100) / 100; return f; };
-  const kbA = kbYear(anc.year);
+  // gewone uitgaven = netto − spaarvermogen − rente en aflossing + kinderbijslag − posten met een datum (die komen er per jaar apart bij)
   const bases = ancs.map(a => {
     const b = A[a.year].tn - tot(a.year) - (a.rente || 0) - (a.aflossing || 0);
-    const kb = kbYear(a.year), kbAdj = kb != null && kbA != null ? kb - kbA : 0;
-    return { year: a.year, b, adj: (b + kbAdj - postsDelta(a.year, anc.year, inflDefault())) * infUp(a.year, anc.year) };
+    const core = b + (kbYear(a.year) || 0) - postsYear(a.year, inflDefault());
+    return { year: a.year, b: core, adj: core * infUp(a.year, anc.year) };
   });
   const base0 = bases.reduce((t, x) => t + x.adj, 0) / bases.length;
   let base = base0;
@@ -1745,9 +1750,9 @@ function fillProjections() {
     // inflatie: CBS-jaarcijfer, anders de schatting uit de maandcijfers, anders de verwachte inflatie
     base *= 1 + (CPI[y] ?? (CPI_EST[y] && CPI_EST[y].v) ?? inflDefault() * 100) / 100;
     // de uitgaven zijn afgeleid uit het ankerjaar, inclusief de kinderbijslag van toen; neem het verschil met dat jaar mee
-    const kb0 = kbYear(anc.year), kbY = kbYear(y), kbD = kb0 != null && kbY != null ? kbY - kb0 : 0;
-    // posten in in_uit die beginnen of stoppen (kolommen vanaf / tot en met), tegenover het basisjaar
-    const pD = postsDelta(y, anc.year, inflDefault());
+    const kbD = kbYear(y) || 0;
+    // posten in in_uit die beginnen of stoppen (kolommen vanaf / tot en met): wat ze in dit jaar kosten
+    const pD = postsYear(y, inflDefault());
     const svModel = A[y].tn - base - r0.rente - (r0.aflossing || 0) + kbD - pD;
     const sv = own ? r1.spaar - r0.spaar + (r0.extra || 0) + (r0.invest || 0) - (r0.giften || 0) : svModel;
     if (!own) { r1.spaar = r0.spaar + sv - (r0.extra || 0) - (r0.invest || 0) + (r0.giften || 0); r1.est.spaar = true; }
@@ -3512,12 +3517,12 @@ function renderSparen() {
     $('#svProj').innerHTML = `<table class="sp-t"><tr class="h"><th></th>${pj.map(r => `<th class="num">${r.year}</th>`).join('')}</tr>`
       + row('Netto inkomen samen', r => r.svTn)
       + row('Basisuitgaven', r => r.svTn - r.svEst, '-')
-      + row(`<span class="sub">uitgaven ${ancTxt} + inflatie</span>`, r => r.svBase)
-      + row('<span class="sub">hypotheek: rente en aflossing</span>', r => (r.rente || 0) + (r.aflossing || 0))
-      + row(`<span class="sub">minder kinderbijslag dan in ${anc}</span>`, r => -(r.svKb || 0), '±', anyKb)
-      + row('<span class="sub">posten met begin- of einddatum</span>', r => r.svPosts || 0, '±', anyP)
+      + row(`<span class="spsub">gewone uitgaven (${ancTxt} + inflatie)</span>`, r => r.svBase)
+      + row('<span class="spsub">kinderen: studie, zakgeld e.d.</span>', r => r.svPosts || 0, null, anyP)
+      + row('<span class="spsub">hypotheek: rente en aflossing</span>', r => (r.rente || 0) + (r.aflossing || 0))
+      + row('<span class="spsub">min kinderbijslag</span>', r => r.svKb || 0, '-', anyKb)
       + `<tr class="tot"><td>Verwacht sparen</td>${pj.map(r => `<td class="num">${eur(r.svEst)}</td>`).join('')}</tr></table>`
-      + `<div class="note">Basisuitgaven zoals in de grafiek hieronder (netto inkomen − spaarvermogen), opgebouwd uit: wat jullie ${bY.length > 1 ? `gemiddeld in ${bY.join(', ')}` : `in ${anc}`} werkelijk uitgaven buiten de hypotheek${bY.length > 1 ? ` (${(DATA.proj.bases).map(b => `${b.year}: ${eur(b.b)}`).join(', ')}; elk jaar eerst omgerekend naar ${anc}: prijzen, kinderbijslag en posten met een datum)` : ''}, opgehoogd met de inflatie; de hypotheek volgens het schema; en de verschillen in kinderbijslag en in posten met een begin- of einddatum (kolommen vanaf en tot en met in in_uit). Een extra aflossing gaat niet van het sparen af, maar van het spaargeld.</div>`;
+      + `<div class="note">Basisuitgaven zoals in de grafiek hieronder (netto inkomen − spaarvermogen). Gewone uitgaven: wat jullie ${bY.length > 1 ? `gemiddeld in ${bY.join(', ')}` : `in ${anc}`} werkelijk uitgaven, zonder hypotheek en zonder de posten met een begin- of einddatum (kolommen vanaf en tot en met in in_uit), omgerekend naar prijzen van ${anc} en daarna elk jaar met inflatie${bY.length > 1 ? ` (${DATA.proj.bases.map(b => `${b.year}: ${eur(b.b)}`).join(', ')})` : ''}. Die posten, de hypotheek en de kinderbijslag tellen per jaar mee met wat ze dan zijn. Een extra aflossing gaat niet van het sparen af, maar van het spaargeld.</div>`;
   } else $('#svProj').innerHTML = '';
   const sq = {}, sqc = [];
   for (const r of S) if (A[r.year] && A[r.year].ok && A[r.year].tn) { sq[r.year] = r.total / A[r.year].tn * 100; sqc.push(r.year); }
@@ -4542,7 +4547,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-24 12:30';
+const APP_VERSION = '2026-12-24 12:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
