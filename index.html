@@ -4478,7 +4478,10 @@ function renderPens() {
   }).filter(Boolean);
   if (mr.length) {
     // schaal ingezoomd op het interessante deel (in stappen van 10%), met een lijn bij elke 10%
-    const bot = Math.min(50, ...mr.map(m => Math.floor(((m.lo ?? m.e) - 5) / 10) * 10)), top = Math.max(100, ...mr.map(m => Math.ceil(((m.hi ?? m.e) + 5) / 10) * 10));
+    // dezelfde schaal voor alle getoonde jaren, zodat de balken bij het wisselen van jaar niet verspringen
+    const all = yrs.flatMap(yy => { const QQ = pensParams(yy); return ws.map(v => { const q = pensPerson(v, yy), nw = pensNowNet(v, yy); if (!q || !nw) return null;
+      const f = a => a == null ? null : pensNet(a, QQ).net / nw * 100; return { e: f(q.exp), lo: f(q.lo), hi: f(q.hi) }; }); }).filter(Boolean).concat(mr);
+    const bot = Math.min(50, ...all.map(m => Math.floor(((m.lo ?? m.e) - 5) / 10) * 10)), top = Math.max(100, ...all.map(m => Math.ceil(((m.hi ?? m.e) + 5) / 10) * 10));
     const X = v => Math.max(0, Math.min(100, (v - bot) / (top - bot) * 100)), tk = []; for (let t = bot; t <= top; t += 10) tk.push(t);
     const col = v => v >= 70 ? 'var(--good)' : v >= 60 ? '#c27c0e' : 'var(--bad)';
     const zones = `<div class="pm-z low" style="left:0;width:${X(60)}%"></div><div class="pm-z mid" style="left:${X(60)}%;width:${X(70) - X(60)}%"></div><div class="pm-z ok" style="left:${X(70)}%;width:${100 - X(70)}%"></div>` + tk.map(t => `<i class="pm-g" style="left:${X(t)}%"></i>`).join('');
@@ -4591,7 +4594,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-24 16:40';
+const APP_VERSION = '2026-12-24 16:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
