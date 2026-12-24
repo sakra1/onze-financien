@@ -793,6 +793,8 @@ section.swiping .pinned-row { visibility: hidden; }
       <div class="legend" id="spLegend"></div>
       <div class="chart" id="spChart"></div>
       <div class="note">Spaarvermogen = verandering van het spaarsaldo + extra aflossing + investeringen in het huis − incidentele meevallers (giften, erfenis).</div>
+      <h3 id="svProjH">Verwacht sparen</h3>
+      <div id="svProj"></div>
       <h3>Basisuitgaven</h3>
       <div class="controls">
         <div class="seg" role="group" aria-label="Bedragen">
@@ -3488,6 +3490,22 @@ function renderSparen() {
   const cur = S.find(r => r.prog && r.year === THIS_YEAR);
   $('#spTotNote').textContent = cur ? `${cur.year} telt hier mee zodra het spaargeld van 1 januari ${cur.year + 1} bekend is${cur.extra ? `, dus ook de extra aflossing van ${eur(cur.extra)}` : ''}.` : '';
 
+  // opbouw van het verwachte spaarvermogen voor de jaren die de app zelf schat (zie de schatting bij vermogen IB)
+  const pj = (DATA.vermRaw || []).filter(r => r.svEst != null && !r.svOwn).slice(0, 3), anc = DATA.proj && DATA.proj.anchor;
+  $('#svProjH').hidden = !pj.length;
+  if (pj.length) {
+    const fmtV = (v, mode) => v == null ? '' : mode === '-' ? (Math.round(v) ? '−' : '') + eur(v) : mode === '±' ? (Math.round(v) ? signed(v) : eur(0)) : eur(v);
+    const row = (lbl, f, mode, show = true) => show ? `<tr><td>${lbl}</td>${pj.map(r => `<td class="num">${fmtV(f(r), mode)}</td>`).join('')}</tr>` : '';
+    const anyKb = pj.some(r => Math.round(r.svKb || 0)), anyP = pj.some(r => Math.round(r.svPosts || 0));
+    $('#svProj').innerHTML = `<table class="sp-t"><tr class="h"><th></th>${pj.map(r => `<th class="num">${r.year}</th>`).join('')}</tr>`
+      + row('Netto inkomen samen', r => r.svTn)
+      + row(`Basisuitgaven (${anc} + inflatie)`, r => r.svBase, '-')
+      + row('Hypotheek: rente en aflossing', r => (r.rente || 0) + (r.aflossing || 0), '-')
+      + row(`Kinderbijslag (verschil met ${anc})`, r => r.svKb || 0, '±', anyKb)
+      + row('Posten met begin- of einddatum', r => -(r.svPosts || 0), '±', anyP)
+      + `<tr class="tot"><td>Verwacht sparen</td>${pj.map(r => `<td class="num">${eur(r.svEst)}</td>`).join('')}</tr></table>`
+      + `<div class="note">Basisuitgaven: wat jullie in ${anc} werkelijk uitgaven (netto inkomen − spaarvermogen − rente en aflossing), elk jaar opgehoogd met de inflatie. Kinderbijslag en posten in in_uit met een begin- of einddatum (kolommen vanaf en tot en met) komen er apart bij of af. Een extra aflossing gaat niet van het sparen af, maar van het spaargeld.</div>`;
+  } else $('#svProj').innerHTML = '';
   const sq = {}, sqc = [];
   for (const r of S) if (A[r.year] && A[r.year].ok && A[r.year].tn) { sq[r.year] = r.total / A[r.year].tn * 100; sqc.push(r.year); }
   barChart($('#sqChart'), sqc, [{ name: 'Spaarquote', color: '--s3', on: true, values: sq }], { label: 'spaarquote', progCat: y => by[y].prog, fmt: v => PCT1.format(v / 100) });
@@ -4511,7 +4529,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-21 15:55';
+const APP_VERSION = '2026-12-24 12:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
