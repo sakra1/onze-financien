@@ -354,6 +354,8 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm { margin: 4px 0 14px; }
 .pm-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; margin-top: 6px; }
 .pm-name { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.pm-row { cursor: pointer; border-radius: 8px; padding: 2px 4px; margin-left: -4px; margin-right: -4px; }
+.pm-row.sel { background: var(--chip, rgba(0,0,0,.05)); }
 .pm-name small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); }
 .pm-bar { position: relative; height: 40px; }
 .pm-z { position: absolute; top: 6px; height: 12px; }
@@ -676,7 +678,7 @@ section.swiping .pinned-row { visibility: hidden; }
       <button type="button" class="chip" data-jump="sec-carriere">Loopbaan</button>
       <button type="button" class="chip" data-jump="sec-fte">Aanstelling</button>
       <button type="button" class="chip" data-jump="sec-cao">Cao</button>
-      <button type="button" class="chip" data-jump="sec-pens">Pensioen</button>
+      <button type="button" class="chip" data-jump="sec-pensm">Pensioen</button>
     </div>
     <div class="banner" id="caoBanner" style="display:none">
       <strong>Cao-gegevens ontbreken</strong>
@@ -772,13 +774,12 @@ section.swiping .pinned-row { visibility: hidden; }
       <div id="pensMeter"></div>
       </div>
       <div class="card" id="sec-pens" style="display:none">
-      <div class="card-head"><h2>Inkomen na pensioen</h2><div class="seg" role="group" aria-label="Persoon" id="pensWho"></div></div>
+      <div class="card-head"><h2 id="pensTitle">Inkomen na pensioen</h2></div>
       <div class="controls pens-ctl">
         <div class="seg" role="group" aria-label="Weergave" data-joinrg>
           <button type="button" data-pu="jaar" aria-pressed="true">Per jaar</button>
           <button type="button" data-pu="maand" aria-pressed="false">Op je rekening</button>
         </div>
-        <div class="seg" role="group" aria-label="Jaar" id="pensYear"></div>
       </div>
       <div class="rows" id="pensRows"></div>
       <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
@@ -3662,8 +3663,9 @@ function mergeCardNotes() {
 function syncMerged() { for (const { n, home } of MERGED) { const off = !!home.closest('[hidden]'); if (n.style.display !== (off ? 'none' : '')) n.style.display = off ? 'none' : ''; } }
 mergeCardNotes();
 // secties als tabbladen: per keer één sectie in beeld; de keuzeregel blijft bovenaan staan (pinRow)
-const SEC_KEY = 'of-secties', SEC_EXTRA = { 'sec-vermogen': ['sec-schat'] };
+const SEC_KEY = 'of-secties', SEC_EXTRA = { 'sec-pensm': ['sec-pens'], 'sec-vermogen': ['sec-schat'] };
 var SECS = {}; try { SECS = JSON.parse(localStorage.getItem(SEC_KEY) || '{}') || {}; } catch (e) { }
+for (const k in SECS) if (SECS[k] === 'sec-pens') SECS[k] = 'sec-pensm'; // pensioen begint nu met de meter
 function applySecs(row, scroll) {
   const btns = [...row.querySelectorAll('[data-jump]')], gid = btns[0].dataset.jump;
   const card = id => document.getElementById(id);
@@ -4415,23 +4417,23 @@ function pensFlows(abp, Q) {
   const N = pensNet(abp, Q);
   return { abpM: abpNet / 12, aowM: svbNet * aowY / a / 12, vg: svbNet * vgY / a, aanslag: abpNet + svbNet - N.net, net: N.net };
 }
-let PENS_U = 'jaar', PENS_Y = null;
+let PENS_U = 'jaar', PENS_Y = null, PENS_OPEN = null;
 function renderPens() {
   const card = $('#sec-pens'); if (!card) return;
   // jaar: dit jaar en volgend jaar (met de regels en pensioenbedragen uit die kolom van de parameters)
   const yrs = [THIS_YEAR, THIS_YEAR + 1].filter(y => ['S', 'E'].some(w => pensPerson(w, y)));
   if (!yrs.includes(PENS_Y)) PENS_Y = yrs[0] ?? THIS_YEAR;
   const Y = PENS_Y;
-  $('#pensYear').innerHTML = yrs.length > 1 ? yrs.map(y => `<button type="button" data-py="${y}" aria-pressed="${y === Y}">${y}</button>`).join('') : '';
-  $('#pensYear').style.display = yrs.length > 1 ? '' : 'none';
-  $('#pensYear2').innerHTML = $('#pensYear').innerHTML; $('#pensYear2').style.display = $('#pensYear').style.display;
+  $('#pensYear2').innerHTML = yrs.length > 1 ? yrs.map(y => `<button type="button" data-py="${y}" aria-pressed="${y === Y}">${y}</button>`).join('') : '';
+  $('#pensYear2').style.display = yrs.length > 1 ? '' : 'none';
   const ws = ['S', 'E'].filter(w => pensPerson(w, Y));
-  card.style.display = ws.length ? '' : 'none';
+  // de detailkaart verschijnt pas als je in de meter op een persoon tikt (nog een keer tikken: weer weg)
+  if (PENS_OPEN && !ws.includes(PENS_OPEN)) PENS_OPEN = null;
+  card.style.display = ws.length && PENS_OPEN ? '' : 'none';
   if (!ws.length) { $('#sec-pensm').style.display = 'none'; return; }
-  if (!ws.includes(PENS_W)) PENS_W = ws[0];
+  PENS_W = PENS_OPEN || ws[0];
   const name = { S: 'Sander', E: 'Ellen' };
-  $('#pensWho').innerHTML = ws.length > 1 ? ws.map(w => `<button type="button" data-pw="${w}" aria-pressed="${w === PENS_W}">${name[w]}</button>`).join('') : '';
-  $('#pensWho').style.display = ws.length > 1 ? '' : 'none';
+  $('#pensTitle').textContent = `Inkomen na pensioen: ${name[PENS_W]}`;
   for (const b of $$('[data-pu]')) b.setAttribute('aria-pressed', String(b.dataset.pu === PENS_U));
   const w = PENS_W, pp = pensPerson(w, Y), Q = pensParams(Y);
   const now = pensNowNet(w, Y), N = pensNet(pp.exp, Q), lo = pp.lo != null ? pensNet(pp.lo, Q) : null, hi = pp.hi != null ? pensNet(pp.hi, Q) : null;
@@ -4480,11 +4482,11 @@ function renderPens() {
     const X = v => Math.max(0, Math.min(100, (v - bot) / (top - bot) * 100)), tk = []; for (let t = bot; t <= top; t += 10) tk.push(t);
     const col = v => v >= 70 ? 'var(--good)' : v >= 60 ? '#c27c0e' : 'var(--bad)';
     const zones = `<div class="pm-z low" style="left:0;width:${X(60)}%"></div><div class="pm-z mid" style="left:${X(60)}%;width:${X(70) - X(60)}%"></div><div class="pm-z ok" style="left:${X(70)}%;width:${100 - X(70)}%"></div>` + tk.map(t => `<i class="pm-g" style="left:${X(t)}%"></i>`).join('');
-    const rowsM = mr.map(m => `<div class="pm-row" role="img" aria-label="${name[m.w]}: verwacht ${Math.round(m.e)}% van het huidige netto inkomen${m.lo != null ? `, tegenwind ${Math.round(m.lo)}%` : ''}${m.hi != null ? `, meewind ${Math.round(m.hi)}%` : ''}"><span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${Math.round(m.lo)}–${Math.round(m.hi)}%</small>` : ''}</span><div class="pm-bar">${zones}` +
+    const rowsM = mr.map(m => `<div class="pm-row${PENS_OPEN === m.w ? ' sel' : ''}" data-pmw="${m.w}" role="button" tabindex="0" aria-expanded="${PENS_OPEN === m.w}" aria-label="${name[m.w]}: verwacht ${Math.round(m.e)}% van het huidige netto inkomen${m.lo != null ? `, tegenwind ${Math.round(m.lo)}%` : ''}${m.hi != null ? `, meewind ${Math.round(m.hi)}%` : ''}"><span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${Math.round(m.lo)}–${Math.round(m.hi)}%</small>` : ''}</span><div class="pm-bar">${zones}` +
       (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
       `<div class="pm-dot" style="left:${X(m.e)}%;background:${col(m.e)}"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span></div></div>`).join('');
     const ticks = tk.map(t => `<span style="left:${X(t)}%">${t}%</span>`).join('');
-    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Stip: verwacht · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
+    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Stip: verwacht · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
     $('#sec-pensm').style.display = '';
   } else { $('#pensMeter').innerHTML = ''; $('#sec-pensm').style.display = 'none'; }
   $('#pensRows').innerHTML = `<div class="tiny muted" style="margin:2px 0 6px">Alle bedragen netto, in prijzen van nu</div>` + h;
@@ -4495,7 +4497,12 @@ function renderPens() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pu]'); if (!b) return; PENS_U = b.dataset.pu; renderPens(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-py]'); if (!b) return; PENS_Y = +b.dataset.py; renderPens(); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-pw]'); if (!b) return; PENS_W = b.dataset.pw; renderPens(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pmw]'); if (!b) return;
+  PENS_OPEN = PENS_OPEN === b.dataset.pmw ? null : b.dataset.pmw; renderPens();
+  if (PENS_OPEN) $('#sec-pens').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-pmw]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); b.click(); } });
 function renderCharts() {
   if (!DATA) return;
   const v = $('section[data-view].active')?.dataset.view;
@@ -4584,7 +4591,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-24 16:25';
+const APP_VERSION = '2026-12-24 16:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
