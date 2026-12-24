@@ -3643,11 +3643,13 @@ function mergeCardNotes() {
   for (const card of cards) {
     const notes = $$('.note', card).filter(n => !n.closest('.chart, .tablewrap, details, .tiles'));
     const view = card.closest('section[data-view]').dataset.view, hasSrc = (view === 'inkomen' || view === 'carriere') && card.id !== 'sec-pens' && card.id !== 'sec-pensm'; // pensioen: eigen bronnen in de toelichting
-    if (!notes.length && !TAB_NOTE[view] && !hasSrc) continue;
+    // de pensioenkaarten rekenen netto; de algemene tabopmerking (alle lonen bruto) geldt daar niet
+    const tabNote = /^sec-pens/.test(card.id) ? null : TAB_NOTE[view];
+    if (!notes.length && !tabNote && !hasSrc) continue;
     const h3s = $$('h3', card), headOf = n => { let h = null; for (const x of h3s) if (x.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) h = x; return h; };
     const multi = new Set(notes.map(headOf)).size > 1;
     const d = document.createElement('details'); d.className = 'dp-more toel cardtoel'; d.innerHTML = '<summary>Toelichting</summary>';
-    if (TAB_NOTE[view]) { const t = document.createElement('div'); t.className = 'note'; t.textContent = TAB_NOTE[view]; d.appendChild(t); }
+    if (tabNote) { const t = document.createElement('div'); t.className = 'note'; t.textContent = tabNote; d.appendChild(t); }
     let last;
     for (const n of notes) {
       const h = headOf(n), home = n.parentElement;
@@ -4594,7 +4596,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-24 16:50';
+const APP_VERSION = '2026-12-24 17:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
