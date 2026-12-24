@@ -350,6 +350,26 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .rows .r.sub { color: var(--ink-3); }
 .pens-ctl { flex-wrap: nowrap; gap: 6px; }
 .pens-ok { color: var(--good); } .pens-mid { color: #c27c0e; } .pens-low { color: var(--bad); }
+/* meter: deel van het huidige netto inkomen na pensioen, per persoon, met bandbreedte */
+.pm { margin: 4px 0 14px; }
+.pm-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; margin-top: 6px; }
+.pm-name { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.pm-name small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); }
+.pm-bar { position: relative; height: 40px; }
+.pm-z { position: absolute; top: 6px; height: 12px; }
+.pm-z.low { background: var(--bad); opacity: .16; border-radius: 6px 0 0 6px; }
+.pm-z.mid { background: #c27c0e; opacity: .2; }
+.pm-z.ok { background: var(--good); opacity: .2; border-radius: 0 6px 6px 0; }
+.pm-rng { position: absolute; top: 11px; height: 2px; background: var(--ink); }
+.pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--ink); }
+.pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
+.pm-dot { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--ink); }
+.pm-lbl { position: absolute; top: 22px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
+.pm-lbl.main { font-weight: 700; font-size: 12px; }
+.pm-axis { display: grid; grid-template-columns: 64px 1fr; gap: 8px; margin-top: 6px; }
+.pm-axis div { position: relative; height: 14px; }
+.pm-axis > div > span { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--ink-3); }
+
 .pens-h { font-weight: 700; font-size: 15px; color: var(--ink); background: var(--soft); border-radius: 8px; padding: 7px 10px; margin: 18px 0 4px; }
 .pens-h:first-child { margin-top: 4px; }
 /* Face ID-slot: niets van de app zichtbaar zolang hij vergrendeld is */
@@ -755,6 +775,7 @@ section.swiping .pinned-row { visibility: hidden; }
         </div>
         <div class="seg" role="group" aria-label="Jaar" id="pensYear"></div>
       </div>
+      <div id="pensMeter"></div>
       <div class="rows" id="pensRows"></div>
       <details class="dp-more toel" id="pensCalcWrap"><summary>Berekening</summary><div class="rows" id="pensCalc"></div></details>
       <div class="note">Alle bedragen zijn netto en in prijzen van nu. Na je pensioen: het verwachte ABP-pensioen uit je (voorlopig) pensioenoverzicht plus de AOW voor gehuwden en samenwonenden, met de belasting- en premieregels voor AOW-gerechtigden van dit jaar (eerste schijf zonder AOW-premie, lagere algemene heffingskorting, ouderenkorting en de bijdrage Zorgverzekeringswet). De ABP-bedragen zijn al omgerekend naar prijzen van nu; ze gaan ervan uit dat je tot je AOW-leeftijd blijft werken zoals nu en dat jullie bij pensionering kiezen voor het standaard partnerpensioen. Nu: je netto jaarinkomen bij je huidige salaris (zoals op je laatste loonstrook), inclusief vakantiegeld en eindejaarsuitkering; net als het pensioen in prijzen van nu. Dat kan iets afwijken van het netto over heel dit jaar onder Bruto-netto, omdat je salaris in de loop van het jaar is gestegen. De kleur van het percentage: groen vanaf 70% van je huidige netto inkomen (een gangbare vuistregel), oranje tussen 60% en 70%, rood daaronder. Bedragen in het tabblad parameters: abp_verwacht_, abp_tegen_ en abp_mee_ met de naam erachter; per jaar de kolom van dat jaar (2026: huidige regeling, 2027: vernieuwde regeling).</div>
@@ -4442,6 +4463,26 @@ function renderPens() {
       h += row(lab, eur(G.net / 12), ' sub');
     }
   }
+  // meter voor beide personen: verwacht (stip) met de bandbreedte van heel erg tegenzitten tot heel erg meezitten
+  const mr = ws.map(v => {
+    const q = pensPerson(v, Y), nw = pensNowNet(v, Y); if (!q || !nw) return null;
+    const f = a => a == null ? null : pensNet(a, Q).net / nw * 100;
+    return { w: v, e: f(q.exp), lo: f(q.lo), hi: f(q.hi) };
+  }).filter(Boolean);
+  if (mr.length) {
+    const top = Math.max(100, ...mr.map(m => Math.ceil(((m.hi ?? m.e) + 5) / 10) * 10)), X = v => Math.max(0, Math.min(100, v / top * 100));
+    const col = v => v >= 70 ? 'var(--good)' : v >= 60 ? '#c27c0e' : 'var(--bad)';
+    const zones = `<div class="pm-z low" style="left:0;width:${X(60)}%"></div><div class="pm-z mid" style="left:${X(60)}%;width:${X(70) - X(60)}%"></div><div class="pm-z ok" style="left:${X(70)}%;width:${100 - X(70)}%"></div>`;
+    const lbl = (v, c = '') => `<span class="pm-lbl${c}" style="left:${X(v)}%">${Math.round(v)}%</span>`;
+    const rowsM = mr.map(m => {
+      return `<div class="pm-row" role="img" aria-label="${name[m.w]}: verwacht ${Math.round(m.e)}% van het huidige netto inkomen${m.lo != null ? `, tegenwind ${Math.round(m.lo)}%` : ''}${m.hi != null ? `, meewind ${Math.round(m.hi)}%` : ''}"><span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${Math.round(m.lo)}–${Math.round(m.hi)}%</small>` : ''}</span><div class="pm-bar">${zones}` +
+        (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
+        `<div class="pm-dot" style="left:${X(m.e)}%;background:${col(m.e)}"></div>` +
+        lbl(m.e, ' main') + `</div></div>`;
+    }).join('');
+    const ticks = [0, 60, 70, 100].filter(t => t <= top).map(t => `<span style="left:${X(t)}%">${t}%</span>`).join('');
+    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Na pensioen, als deel van jullie huidige netto inkomen (${Y})</div><div class="pm-axis"><div></div><div>${ticks}</div></div>${rowsM}<div class="tiny muted" style="margin-top:2px">Stip: verwacht · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · groen vanaf 70%</div></div>`;
+  } else $('#pensMeter').innerHTML = '';
   $('#pensRows').innerHTML = `<div class="tiny muted" style="margin:2px 0 6px">Alle bedragen netto, in prijzen van nu</div>` + h;
   $('#pensCalc').innerHTML = row('ABP-pensioen (verwacht)', eur(N.abp)) + row('AOW, inclusief vakantiegeld', eur(N.aow)) + row('Bruto per jaar', eur(N.bruto), ' sum') +
     row('Inkomstenbelasting', eurS0(-N.tax)) + row('Algemene heffingskorting', eurS0(N.ahk)) + (N.ok ? row('Ouderenkorting', eurS0(N.ok)) : '') +
@@ -4539,7 +4580,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-24 13:10';
+const APP_VERSION = '2026-12-24 16:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
