@@ -370,6 +370,7 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-dot { position: absolute; z-index: 3; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--ink); background: var(--card) !important; }
 .pm-lbl { position: absolute; top: 22px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
 .pm-lbl.main { font-weight: 700; font-size: 12px; }
+.pm-split { position: absolute; top: 23px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
 .pm-axis { display: grid; grid-template-columns: 64px 1fr; gap: 8px; margin-top: 6px; }
 .pm-axis div { position: relative; height: 14px; }
 .pm-axis > div > span { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--ink-3); }
@@ -4477,7 +4478,9 @@ function renderPens() {
   const mr = ws.map(v => {
     const q = pensPerson(v, Y), nw = pensNowNet(v, Y); if (!q || !nw) return null;
     const f = a => a == null ? null : pensNet(a, Q).net / nw * 100;
-    return { w: v, e: f(q.exp), lo: f(q.lo), hi: f(q.hi) };
+    // verdeling van het verwachte netto: de AOW zoals die alleen netto oplevert (met de heffingskortingen), de rest komt door het ABP-pensioen
+    const aow = pensNet(0, Q).net / nw * 100;
+    return { w: v, e: f(q.exp), lo: f(q.lo), hi: f(q.hi), aow };
   }).filter(Boolean);
   if (mr.length) {
     // schaal ingezoomd op het interessante deel (in stappen van 10%), met een lijn bij elke 10%
@@ -4490,9 +4493,10 @@ function renderPens() {
     const zones = `<div class="pm-z low" style="left:0;width:${X(60)}%"></div><div class="pm-z mid" style="left:${X(60)}%;width:${X(70) - X(60)}%"></div><div class="pm-z ok" style="left:${X(70)}%;width:${100 - X(70)}%"></div>` + tk.map(t => `<i class="pm-g" style="left:${X(t)}%"></i>`).join('');
     const rowsM = mr.map(m => `<div class="pm-row${PENS_OPEN === m.w ? ' sel' : ''}" data-pmw="${m.w}" role="button" tabindex="0" aria-expanded="${PENS_OPEN === m.w}" aria-label="${name[m.w]}: verwacht ${Math.round(m.e)}% van het huidige netto inkomen${m.lo != null ? `, tegenwind ${Math.round(m.lo)}%` : ''}${m.hi != null ? `, meewind ${Math.round(m.hi)}%` : ''}"><span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${Math.round(m.lo)}–${Math.round(m.hi)}%</small>` : ''}</span><div class="pm-bar">${zones}` +
       (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
-      `<div class="pm-dot" style="left:${X(m.e)}%;background:${col(m.e)}"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span></div></div>`).join('');
+      `<div class="pm-dot" style="left:${X(m.e)}%;background:${col(m.e)}"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span>` +
+      `<span class="pm-split" style="${X(m.e) > 55 ? 'left:0' : 'right:0'}">AOW ${Math.round(m.aow)}% + ABP ${Math.round(m.e) - Math.round(m.aow)}%</span></div></div>`).join('');
     const ticks = tk.map(t => `<span style="left:${X(t)}%">${t}%</span>`).join('');
-    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Stip: verwacht · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
+    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Stip: verwacht, met daarnaast hoeveel daarvan van de AOW en van het ABP komt · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
     $('#sec-pensm').style.display = '';
   } else { $('#pensMeter').innerHTML = ''; $('#sec-pensm').style.display = 'none'; }
   $('#pensRows').innerHTML = `<div class="tiny muted" style="margin:2px 0 6px">Alle bedragen netto, in prijzen van nu</div>` + h;
@@ -4597,7 +4601,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-25 16:10';
+const APP_VERSION = '2026-12-25 16:25';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
