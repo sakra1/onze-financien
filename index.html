@@ -357,18 +357,22 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-row { cursor: pointer; border-radius: 8px; padding: 2px 4px; margin-left: -4px; margin-right: -4px; }
 .pm-row.sel { background: var(--chip, rgba(0,0,0,.05)); }
 .pm-name small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); }
-.pm-bar { position: relative; height: 40px; }
-.pm-z { position: absolute; top: 6px; height: 12px; }
+.pm-bar { position: relative; height: 44px; }
+.pm-track { position: absolute; top: 4px; left: 0; right: 0; height: 16px; background: var(--soft); border-radius: 5px; }
+.pm-seg { position: absolute; top: 4px; height: 16px; line-height: 16px; font-size: 10px; font-weight: 600; color: #fff; text-align: center; overflow: hidden; white-space: nowrap; z-index: 1; }
+.pm-seg.aow { background: #8fb8e6; border-radius: 5px 0 0 5px; color: #1d3557; }
+.pm-seg.abp { background: #3f72b5; }
+.pm-z { position: absolute; top: 22px; height: 4px; }
 .pm-g { position: absolute; top: 2px; height: 20px; width: 1px; background: var(--line); }
-.pm-bar .pm-g { z-index: 1; background: rgba(255,255,255,.6); top: 6px; height: 12px; }
-.pm-z.low { background: #ef6b61; opacity: 1; border-radius: 6px 0 0 6px; }
+.pm-bar .pm-g { z-index: 2; background: rgba(255,255,255,.7); top: 4px; height: 16px; }
+.pm-z.low { background: #ef6b61; opacity: 1; border-radius: 2px 0 0 2px; }
 .pm-z.mid { background: #f6c76b; opacity: 1; }
-.pm-z.ok { background: #3ecf8e; opacity: 1; border-radius: 0 6px 6px 0; }
+.pm-z.ok { background: #3ecf8e; opacity: 1; border-radius: 0 2px 2px 0; }
 .pm-rng { position: absolute; z-index: 2; top: 11px; height: 2px; background: var(--ink); }
 .pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--ink); }
 .pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
 .pm-dot { position: absolute; z-index: 3; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--ink); background: var(--card) !important; }
-.pm-lbl { position: absolute; top: 22px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
+.pm-lbl { position: absolute; top: 27px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
 .pm-lbl.main { font-weight: 700; font-size: 12px; }
 .pm-split { position: absolute; top: 23px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
 .pm-axis { display: grid; grid-template-columns: 64px 1fr; gap: 8px; margin-top: 6px; }
@@ -4483,20 +4487,20 @@ function renderPens() {
     return { w: v, e: f(q.exp), lo: f(q.lo), hi: f(q.hi), aow };
   }).filter(Boolean);
   if (mr.length) {
-    // schaal ingezoomd op het interessante deel (in stappen van 10%), met een lijn bij elke 10%
+    // schaal vanaf 0%, zodat de balk het pensioen opgebouwd uit AOW en ABP kan laten zien; kleurstrook eronder: rood < 60%, oranje 60–70%, groen ≥ 70%
     // dezelfde schaal voor alle getoonde jaren, zodat de balken bij het wisselen van jaar niet verspringen
     const all = yrs.flatMap(yy => { const QQ = pensParams(yy); return ws.map(v => { const q = pensPerson(v, yy), nw = pensNowNet(v, yy); if (!q || !nw) return null;
       const f = a => a == null ? null : pensNet(a, QQ).net / nw * 100; return { e: f(q.exp), lo: f(q.lo), hi: f(q.hi) }; }); }).filter(Boolean).concat(mr);
-    const bot = Math.min(50, ...all.map(m => Math.floor(((m.lo ?? m.e) - 5) / 10) * 10)), top = Math.max(100, ...all.map(m => Math.ceil(((m.hi ?? m.e) + 5) / 10) * 10));
-    const X = v => Math.max(0, Math.min(100, (v - bot) / (top - bot) * 100)), tk = []; for (let t = bot; t <= top; t += 10) tk.push(t);
+    const bot = 0, top = Math.max(100, ...all.map(m => Math.ceil(((m.hi ?? m.e) + 5) / 20) * 20));
+    const X = v => Math.max(0, Math.min(100, (v - bot) / (top - bot) * 100)), tk = []; for (let t = bot; t <= top; t += 20) tk.push(t);
     const col = v => v >= 70 ? 'var(--good)' : v >= 60 ? '#c27c0e' : 'var(--bad)';
-    const zones = `<div class="pm-z low" style="left:0;width:${X(60)}%"></div><div class="pm-z mid" style="left:${X(60)}%;width:${X(70) - X(60)}%"></div><div class="pm-z ok" style="left:${X(70)}%;width:${100 - X(70)}%"></div>` + tk.map(t => `<i class="pm-g" style="left:${X(t)}%"></i>`).join('');
+    const zones = `<div class="pm-track"></div><div class="pm-z low" style="left:0;width:${X(60)}%"></div><div class="pm-z mid" style="left:${X(60)}%;width:${X(70) - X(60)}%"></div><div class="pm-z ok" style="left:${X(70)}%;width:${100 - X(70)}%"></div>`;
     const rowsM = mr.map(m => `<div class="pm-row${PENS_OPEN === m.w ? ' sel' : ''}" data-pmw="${m.w}" role="button" tabindex="0" aria-expanded="${PENS_OPEN === m.w}" aria-label="${name[m.w]}: verwacht ${Math.round(m.e)}% van het huidige netto inkomen${m.lo != null ? `, tegenwind ${Math.round(m.lo)}%` : ''}${m.hi != null ? `, meewind ${Math.round(m.hi)}%` : ''}"><span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${Math.round(m.lo)}–${Math.round(m.hi)}%</small>` : ''}</span><div class="pm-bar">${zones}` +
       (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
-      `<div class="pm-dot" style="left:${X(m.e)}%;background:${col(m.e)}"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span>` +
-      `<span class="pm-split" style="${X(m.e) > 55 ? 'left:0' : 'right:0'}">AOW ${Math.round(m.aow)}% + ABP ${Math.round(m.e) - Math.round(m.aow)}%</span></div></div>`).join('');
+      `<div class="pm-seg aow" style="left:0;width:${X(m.aow)}%">AOW ${Math.round(m.aow)}%</div><div class="pm-seg abp" style="left:${X(m.aow)}%;width:${X(m.e) - X(m.aow)}%">ABP ${Math.round(m.e) - Math.round(m.aow)}%</div>` +
+      `<div class="pm-dot" style="left:${X(m.e)}%"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span></div></div>`).join('');
     const ticks = tk.map(t => `<span style="left:${X(t)}%">${t}%</span>`).join('');
-    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Stip: verwacht, met daarnaast hoeveel daarvan van de AOW en van het ABP komt · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
+    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Balk: het verwachte pensioen, opgebouwd uit AOW (licht) en ABP (donker) · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · kleurstrook: groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
     $('#sec-pensm').style.display = '';
   } else { $('#pensMeter').innerHTML = ''; $('#sec-pensm').style.display = 'none'; }
   $('#pensRows').innerHTML = `<div class="tiny muted" style="margin:2px 0 6px">Alle bedragen netto, in prijzen van nu</div>` + h;
@@ -4601,7 +4605,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-25 16:25';
+const APP_VERSION = '2026-12-25 16:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
