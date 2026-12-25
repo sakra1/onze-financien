@@ -361,15 +361,15 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-track { position: absolute; top: 4px; left: 0; right: 0; height: 16px; background: var(--soft); border-radius: 5px; }
 .pm-seg { position: absolute; top: 4px; height: 16px; line-height: 16px; font-size: 10px; font-weight: 600; color: #fff; text-align: center; overflow: hidden; white-space: nowrap; z-index: 1; }
 .pm-seg.aow { background: #8fb8e6; border-radius: 5px 0 0 5px; color: #1d3557; }
-.pm-seg.abp { background: #3f72b5; }
+.pm-seg.abp { background: #3f72b5; border-radius: 0 3px 3px 0; }
 .pm-z { position: absolute; top: 22px; height: 4px; }
 .pm-g { position: absolute; top: 2px; height: 20px; width: 1px; background: var(--line); }
 .pm-bar .pm-g { z-index: 2; background: rgba(255,255,255,.7); top: 4px; height: 16px; }
 .pm-z.low { background: #ef6b61; opacity: 1; border-radius: 2px 0 0 2px; }
 .pm-z.mid { background: #f6c76b; opacity: 1; }
 .pm-z.ok { background: #3ecf8e; opacity: 1; border-radius: 0 2px 2px 0; }
-.pm-rng { position: absolute; z-index: 4; top: 11px; height: 2px; background: var(--ink); }
-.pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -9px; width: 2px; height: 20px; background: var(--ink); }
+.pm-rng { position: absolute; z-index: 4; top: 11px; height: 2px; background: var(--ink); opacity: .75; }
+.pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -5px; width: 2px; height: 12px; background: var(--ink); }
 .pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
 .pm-dot { position: absolute; z-index: 3; top: 6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--ink); background: var(--card) !important; }
 .pm-lbl { position: absolute; top: 27px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
@@ -4498,9 +4498,9 @@ function renderPens() {
     const rowsM = mr.map(m => `<div class="pm-row${PENS_OPEN === m.w ? ' sel' : ''}" data-pmw="${m.w}" role="button" tabindex="0" aria-expanded="${PENS_OPEN === m.w}" aria-label="${name[m.w]}: verwacht ${Math.round(m.e)}% van het huidige netto inkomen${m.lo != null ? `, tegenwind ${Math.round(m.lo)}%` : ''}${m.hi != null ? `, meewind ${Math.round(m.hi)}%` : ''}"><span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${Math.round(m.lo)}–${Math.round(m.hi)}%</small>` : ''}</span><div class="pm-bar">${zones}` +
       (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
       `<div class="pm-seg aow" style="left:0;width:${X(m.aow)}%">AOW ${Math.round(m.aow)}%</div><div class="pm-seg abp" style="left:${X(m.aow)}%;width:${X(m.e) - X(m.aow)}%">ABP ${Math.round(m.e) - Math.round(m.aow)}%</div>` +
-      `<div class="pm-dot" style="left:${X(m.e)}%"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span></div></div>`).join('');
+      `<span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span></div></div>`).join('');
     const ticks = tk.map(t => `<span style="left:${X(t)}%">${t}%</span>`).join('');
-    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Balk: het verwachte pensioen, opgebouwd uit AOW (licht) en ABP (donker) · streep en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · kleurstrook: groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
+    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Balk: het verwachte pensioen, opgebouwd uit AOW (licht) en ABP (donker) · streepje en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · kleurstrook: groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
     $('#sec-pensm').style.display = '';
   } else { $('#pensMeter').innerHTML = ''; $('#sec-pensm').style.display = 'none'; }
   $('#pensRows').innerHTML = `<div class="tiny muted" style="margin:2px 0 6px">Alle bedragen netto, in prijzen van nu</div>` + h;
@@ -4605,7 +4605,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-25 17:00';
+const APP_VERSION = '2026-12-25 17:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
