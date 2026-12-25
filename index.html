@@ -368,10 +368,10 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-z.low { background: #ef6b61; opacity: 1; border-radius: 2px 0 0 2px; }
 .pm-z.mid { background: #f6c76b; opacity: 1; }
 .pm-z.ok { background: #3ecf8e; opacity: 1; border-radius: 0 2px 2px 0; }
-.pm-rng { position: absolute; z-index: 2; top: 11px; height: 2px; background: var(--ink); }
-.pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--ink); }
+.pm-rng { position: absolute; z-index: 4; top: 11px; height: 2px; background: var(--ink); }
+.pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -9px; width: 2px; height: 20px; background: var(--ink); }
 .pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
-.pm-dot { position: absolute; z-index: 3; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--ink); background: var(--card) !important; }
+.pm-dot { position: absolute; z-index: 3; top: 6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--ink); background: var(--card) !important; }
 .pm-lbl { position: absolute; top: 27px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
 .pm-lbl.main { font-weight: 700; font-size: 12px; }
 .pm-split { position: absolute; top: 23px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
@@ -4605,7 +4605,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-25 16:45';
+const APP_VERSION = '2026-12-25 17:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
