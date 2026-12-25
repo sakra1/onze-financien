@@ -359,14 +359,15 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-name small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); }
 .pm-bar { position: relative; height: 40px; }
 .pm-z { position: absolute; top: 6px; height: 12px; }
-.pm-g { position: absolute; top: 2px; height: 20px; width: 1px; background: var(--line); opacity: .8; }
-.pm-z.low { background: var(--bad); opacity: .42; border-radius: 6px 0 0 6px; }
-.pm-z.mid { background: #e0a02a; opacity: .5; }
-.pm-z.ok { background: var(--good); opacity: .42; border-radius: 0 6px 6px 0; }
-.pm-rng { position: absolute; top: 11px; height: 2px; background: var(--ink); }
+.pm-g { position: absolute; top: 2px; height: 20px; width: 1px; background: var(--line); }
+.pm-bar .pm-g { z-index: 1; background: rgba(255,255,255,.6); top: 6px; height: 12px; }
+.pm-z.low { background: var(--bad); opacity: 1; border-radius: 6px 0 0 6px; }
+.pm-z.mid { background: #e0a02a; opacity: 1; }
+.pm-z.ok { background: var(--good); opacity: 1; border-radius: 0 6px 6px 0; }
+.pm-rng { position: absolute; z-index: 2; top: 11px; height: 2px; background: var(--ink); }
 .pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--ink); }
 .pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
-.pm-dot { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--ink); }
+.pm-dot { position: absolute; z-index: 3; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--ink); background: var(--card) !important; }
 .pm-lbl { position: absolute; top: 22px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
 .pm-lbl.main { font-weight: 700; font-size: 12px; }
 .pm-axis { display: grid; grid-template-columns: 64px 1fr; gap: 8px; margin-top: 6px; }
@@ -4596,7 +4597,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-25 15:50';
+const APP_VERSION = '2026-12-25 16:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
