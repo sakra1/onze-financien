@@ -4519,7 +4519,7 @@ function renderPens() {
         (pct ? '' : `<i class="pm-now" style="left:${X(m.now)}%" title="huidig netto per maand"></i>`) +
         (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
         `<div class="pm-dot" style="left:${X(m.e)}%"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${fm(m.e)}</span>` +
-        `<span class="pm-split" style="left:${X(m.aow)}%">AOW ${fm(m.aow)}</span></div></div>`;
+        `<span class="pm-split" style="left:${X(m.aow)}%">${fm(m.aow)}</span></div></div>`;
     }).join('');
     const ticks = tk.filter((t, n) => pct || tk.length <= 7 || n % 2 === 0).map(t => `<span style="left:${X(t)}%">${fmK(t)}</span>`).join('');
     const legend = `<div class="pm-leg"><span><i class="aow"></i>AOW</span><span><i class="abp"></i>ABP</span><span><i class="rng"></i>tegenwind – meewind</span>${pct ? '' : '<span><i class="now"></i>huidig netto</span>'}</div>`;
@@ -4629,7 +4629,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-26 14:30';
+const APP_VERSION = '2026-12-26 14:35';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
