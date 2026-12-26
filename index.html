@@ -364,7 +364,7 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-seg.abp { background: #3f72b5; border-radius: 0 3px 3px 0; }
 .pm-z { position: absolute; top: 22px; height: 4px; }
 .pm-g { position: absolute; top: 2px; height: 20px; width: 1px; background: var(--line); }
-.pm-bar .pm-g { z-index: 2; background: rgba(255,255,255,.7); top: 4px; height: 16px; }
+.pm-bar .pm-g { z-index: 2; background: rgba(27,42,58,.13); top: 4px; height: 16px; }
 .pm-z.low { background: #ef6b61; opacity: 1; border-radius: 2px 0 0 2px; }
 .pm-z.mid { background: #f6c76b; opacity: 1; }
 .pm-z.ok { background: #3ecf8e; opacity: 1; border-radius: 0 2px 2px 0; }
@@ -4502,6 +4502,8 @@ function renderPens() {
     const step = pct ? 20 : 1000, top = Math.max(...all.map(m => Math.ceil(Math.max(m.hi ?? m.e, pct ? 100 : m.now) * 1.04 / step) * step));
     const X = v => Math.max(0, Math.min(100, v / top * 100)), tk = []; for (let t = 0; t <= top; t += step) tk.push(t);
     const fm = v => pct ? `${Math.round(v)}%` : eur(Math.round(v / 10) * 10), fmK = v => pct ? `${v}%` : v ? `€ ${v / 1000}k` : '€ 0';
+    // subtiele schaalverdeling in de balk: om de 10% (of € 500)
+    const gStep = pct ? 10 : 500, grid = (() => { let g = ''; for (let t = gStep; t < top; t += gStep) g += `<i class="pm-g" style="left:${X(t)}%"></i>`; return g; })();
     const rowsM = mr.map(m => {
       const z60 = pct ? 60 : m.now * 0.6, z70 = pct ? 70 : m.now * 0.7;
       const zones = `<div class="pm-z low" style="left:0;width:${X(z60)}%"></div><div class="pm-z mid" style="left:${X(z60)}%;width:${X(z70) - X(z60)}%"></div><div class="pm-z ok" style="left:${X(z70)}%;width:${100 - X(z70)}%"></div>`;
@@ -4510,6 +4512,7 @@ function renderPens() {
         `<span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${pct ? `${Math.round(m.lo)}–${Math.round(m.hi)}%` : `€ ${(m.lo / 1000).toFixed(1).replace('.', ',')}–${(m.hi / 1000).toFixed(1).replace('.', ',')}k`}</small>` : ''}</span>` +
         `<div class="pm-bar"><div class="pm-track"></div>${zones}` +
         `<div class="pm-seg aow" style="left:0;width:${X(m.aow)}%"></div><div class="pm-seg abp" style="left:${X(m.aow)}%;width:${X(m.e) - X(m.aow)}%"></div>` +
+        grid +
         (pct ? '' : `<i class="pm-now" style="left:${X(m.now)}%" title="huidig netto per maand"></i>`) +
         (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
         `<div class="pm-dot" style="left:${X(m.e)}%"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${fm(m.e)}</span>` +
@@ -4623,7 +4626,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-26 07:00';
+const APP_VERSION = '2026-12-26 07:10';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
