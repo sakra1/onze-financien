@@ -373,13 +373,13 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-z.ok { background: #3ecf8e; opacity: 1; border-radius: 0 2px 2px 0; }
 .pm-rng { position: absolute; z-index: 3; top: 11px; height: 2px; background: var(--pm-mark); box-shadow: 0 0 0 1px var(--pm-halo); }
 .pm-dot { position: absolute; z-index: 4; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--pm-dot); border: 3px solid var(--pm-mark); box-sizing: border-box; }
-.pm-now { position: absolute; z-index: 2; top: 2px; height: 20px; width: 2px; margin-left: -1px; background: var(--ink-3); }
+.pm-now { position: absolute; z-index: 2; top: 1px; height: 22px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--s5); }
 .pm-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 2px; font-size: 11px; color: var(--ink-3); }
 .pm-leg span { display: inline-flex; align-items: center; gap: 5px; }
 .pm-leg i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; }
 .pm-leg i.aow { background: #8fb8e6; } .pm-leg i.abp { background: #3f72b5; }
 .pm-leg i.rng { height: 2px; background: var(--pm-mark); border-left: 2px solid var(--pm-mark); border-right: 2px solid var(--pm-mark); box-shadow: 0 -3px 0 -1px transparent; }
-.pm-leg i.now { width: 2px; height: 12px; background: var(--ink-3); border-radius: 0; }
+.pm-leg i.now { width: 3px; height: 12px; background: var(--s5); border-radius: 2px; }
 .pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -5px; width: 2px; height: 12px; background: var(--pm-mark); box-shadow: 0 0 0 1px var(--pm-halo); }
 .pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
 .pm-lbl { position: absolute; top: 27px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
@@ -4629,7 +4629,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-26 07:20';
+const APP_VERSION = '2026-12-26 07:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
