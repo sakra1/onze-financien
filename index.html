@@ -4512,7 +4512,7 @@ function renderPens() {
       const zones = `<div class="pm-z low" style="left:0;width:${X(z60)}%"></div><div class="pm-z mid" style="left:${X(z60)}%;width:${X(z70) - X(z60)}%"></div><div class="pm-z ok" style="left:${X(z70)}%;width:${100 - X(z70)}%"></div>`;
       const abp = m.e - m.aow, lbl = `${name[m.w]}: verwacht ${fm(m.e)}${pct ? ' van het huidige netto inkomen' : ' netto per maand'} (AOW ${fm(m.aow)}, ABP ${fm(abp)})${m.lo != null ? `, tegenwind ${fm(m.lo)}` : ''}${m.hi != null ? `, meewind ${fm(m.hi)}` : ''}`;
       return `<div class="pm-row${PENS_OPEN === m.w ? ' sel' : ''}" data-pmw="${m.w}" role="button" tabindex="0" aria-expanded="${PENS_OPEN === m.w}" aria-label="${lbl}">` +
-        `<span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${pct ? `${Math.round(m.lo)}–${Math.round(m.hi)}%` : `€ ${(m.lo / 1000).toFixed(1).replace('.', ',')}–${(m.hi / 1000).toFixed(1).replace('.', ',')}k`}</small>` : ''}</span>` +
+        `<span class="pm-name">${name[m.w]}</span>` +
         `<div class="pm-bar"><div class="pm-track"></div>${zones}` +
         `<div class="pm-seg aow" style="left:0;width:${X(m.aow)}%"></div><div class="pm-seg abp" style="left:${X(m.aow)}%;width:${X(m.e) - X(m.aow)}%"></div>` +
         grid +
@@ -4629,7 +4629,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-26 14:45';
+const APP_VERSION = '2026-12-26 14:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
