@@ -4516,13 +4516,13 @@ function renderPens() {
         `<div class="pm-bar"><div class="pm-track"></div>${zones}` +
         `<div class="pm-seg aow" style="left:0;width:${X(m.aow)}%"></div><div class="pm-seg abp" style="left:${X(m.aow)}%;width:${X(m.e) - X(m.aow)}%"></div>` +
         grid +
-        (pct ? '' : `<i class="pm-now" style="left:${X(m.now)}%" title="huidig netto per maand"></i>`) +
+        `<i class="pm-now" style="left:${X(pct ? 100 : m.now)}%" title="huidig netto"></i>` +
         (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
         `<div class="pm-dot" style="left:${X(m.e)}%"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${fm(m.e)}</span>` +
         `<span class="pm-split" style="left:${X(m.aow)}%">${fm(m.aow)}</span></div></div>`;
     }).join('');
     const ticks = tk.filter((t, n) => pct || tk.length <= 7 || n % 2 === 0).map(t => `<span style="left:${X(t)}%">${fmK(t)}</span>`).join('');
-    const legend = `<div class="pm-leg"><span><i class="aow"></i>AOW</span><span><i class="abp"></i>ABP</span><span><i class="rng"></i>tegenwind – meewind</span>${pct ? '' : '<span><i class="now"></i>huidig netto</span>'}</div>`;
+    const legend = `<div class="pm-leg"><span><i class="aow"></i>AOW</span><span><i class="abp"></i>ABP</span><span><i class="rng"></i>tegenwind – meewind</span><span><i class="now"></i>huidig netto</span></div>`;
     $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">${pct ? 'Netto na pensioen als deel van het huidige netto inkomen' : 'Netto na pensioen per maand'}, in prijzen van nu</div>${legend}${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Kleurstrook: groen vanaf 70% van het huidige netto inkomen (gangbare vuistregel), oranje 60–70%, rood daaronder.</div></div>`;
     $('#sec-pensm').style.display = '';
   } else { $('#pensMeter').innerHTML = ''; $('#sec-pensm').style.display = 'none'; }
@@ -4629,7 +4629,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-26 14:35';
+const APP_VERSION = '2026-12-26 14:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
