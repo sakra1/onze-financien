@@ -384,7 +384,7 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
 .pm-lbl { position: absolute; top: 27px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
 .pm-lbl.main { font-weight: 700; font-size: 12px; }
-.pm-split { position: absolute; top: 28px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+.pm-split { position: absolute; top: 28px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; transform: translateX(-50%); }
 .pm-axis { display: grid; grid-template-columns: 64px 1fr; gap: 8px; margin-top: 6px; }
 .pm-axis div { position: relative; height: 14px; }
 .pm-axis > div > span { white-space: nowrap; position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--ink-3); }
@@ -4519,7 +4519,7 @@ function renderPens() {
         (pct ? '' : `<i class="pm-now" style="left:${X(m.now)}%" title="huidig netto per maand"></i>`) +
         (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
         `<div class="pm-dot" style="left:${X(m.e)}%"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${fm(m.e)}</span>` +
-        `<span class="pm-split" style="${X(m.e) > 55 ? 'left:0' : 'right:0'}">${fm(m.aow)} + ${fm(abp)}</span></div></div>`;
+        `<span class="pm-split" style="left:${X(m.aow)}%">AOW ${fm(m.aow)}</span></div></div>`;
     }).join('');
     const ticks = tk.filter((t, n) => pct || tk.length <= 7 || n % 2 === 0).map(t => `<span style="left:${X(t)}%">${fmK(t)}</span>`).join('');
     const legend = `<div class="pm-leg"><span><i class="aow"></i>AOW</span><span><i class="abp"></i>ABP</span><span><i class="rng"></i>tegenwind – meewind</span>${pct ? '' : '<span><i class="now"></i>huidig netto</span>'}</div>`;
@@ -4629,7 +4629,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-26 07:30';
+const APP_VERSION = '2026-12-26 14:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
