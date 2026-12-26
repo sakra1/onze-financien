@@ -359,8 +359,8 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-name small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); }
 .pm-bar { position: relative; height: 44px; }
 .pm-track { position: absolute; top: 4px; left: 0; right: 0; height: 16px; background: var(--soft); border-radius: 5px; }
-.pm-seg { position: absolute; top: 4px; height: 16px; line-height: 16px; font-size: 10px; font-weight: 600; color: #fff; text-align: center; overflow: hidden; white-space: nowrap; z-index: 1; }
-.pm-seg.aow { background: #8fb8e6; border-radius: 5px 0 0 5px; color: #1d3557; }
+.pm-seg { position: absolute; top: 4px; height: 16px; z-index: 1; }
+.pm-seg.aow { background: #8fb8e6; border-radius: 5px 0 0 5px; }
 .pm-seg.abp { background: #3f72b5; border-radius: 0 3px 3px 0; }
 .pm-z { position: absolute; top: 22px; height: 4px; }
 .pm-g { position: absolute; top: 2px; height: 20px; width: 1px; background: var(--line); }
@@ -368,16 +368,23 @@ input[type="range"] { width: 100%; accent-color: var(--s1); height: 28px; }
 .pm-z.low { background: #ef6b61; opacity: 1; border-radius: 2px 0 0 2px; }
 .pm-z.mid { background: #f6c76b; opacity: 1; }
 .pm-z.ok { background: #3ecf8e; opacity: 1; border-radius: 0 2px 2px 0; }
-.pm-rng { position: absolute; z-index: 4; top: 11px; height: 2px; background: #1b2a3a; box-shadow: 0 0 0 1px rgba(255,255,255,.9); }
+.pm-rng { position: absolute; z-index: 3; top: 11px; height: 2px; background: #1b2a3a; box-shadow: 0 0 0 1px rgba(255,255,255,.9); }
+.pm-dot { position: absolute; z-index: 4; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; border: 3px solid #1b2a3a; box-sizing: border-box; }
+.pm-now { position: absolute; z-index: 2; top: 2px; height: 20px; width: 2px; margin-left: -1px; background: var(--ink-3); }
+.pm-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 2px; font-size: 11px; color: var(--ink-3); }
+.pm-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.pm-leg i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; }
+.pm-leg i.aow { background: #8fb8e6; } .pm-leg i.abp { background: #3f72b5; }
+.pm-leg i.rng { height: 2px; background: #1b2a3a; border-left: 2px solid #1b2a3a; border-right: 2px solid #1b2a3a; box-shadow: 0 -3px 0 -1px transparent; }
+.pm-leg i.now { width: 2px; height: 12px; background: var(--ink-3); border-radius: 0; }
 .pm-rng::before, .pm-rng::after { content: ''; position: absolute; top: -5px; width: 2px; height: 12px; background: #1b2a3a; box-shadow: 0 0 0 1px rgba(255,255,255,.9); }
 .pm-rng::before { left: 0; } .pm-rng::after { right: 0; }
-.pm-dot { position: absolute; z-index: 3; top: 6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--ink); background: var(--card) !important; }
 .pm-lbl { position: absolute; top: 27px; font-size: 11px; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); }
 .pm-lbl.main { font-weight: 700; font-size: 12px; }
-.pm-split { position: absolute; top: 23px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+.pm-split { position: absolute; top: 28px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
 .pm-axis { display: grid; grid-template-columns: 64px 1fr; gap: 8px; margin-top: 6px; }
 .pm-axis div { position: relative; height: 14px; }
-.pm-axis > div > span { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--ink-3); }
+.pm-axis > div > span { white-space: nowrap; position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--ink-3); }
 
 .pens-h { font-weight: 700; font-size: 15px; color: var(--ink); background: var(--soft); border-radius: 8px; padding: 7px 10px; margin: 18px 0 4px; }
 .pens-h:first-child { margin-top: 4px; }
@@ -776,7 +783,8 @@ section.swiping .pinned-row { visibility: hidden; }
     </div>
 
       <div class="card" id="sec-pensm" style="display:none">
-      <div class="card-head"><h2>Pensioen als deel van jullie inkomen</h2><div class="seg" role="group" aria-label="Jaar" id="pensYear2"></div></div>
+      <div class="card-head"><h2>Pensioen als deel van jullie inkomen</h2></div>
+      <div class="controls"><div class="seg" role="group" aria-label="Jaar" id="pensYear2"></div><div class="seg" role="group" aria-label="Eenheid"><button type="button" data-pmu="pct" aria-pressed="true">%</button><button type="button" data-pmu="eur" aria-pressed="false">€</button></div></div>
       <div id="pensMeter"></div>
       </div>
       <div class="card" id="sec-pens" style="display:none">
@@ -4425,7 +4433,7 @@ function pensFlows(abp, Q) {
   const N = pensNet(abp, Q);
   return { abpM: abpNet / 12, aowM: svbNet * aowY / a / 12, vg: svbNet * vgY / a, aanslag: abpNet + svbNet - N.net, net: N.net };
 }
-let PENS_U = 'jaar', PENS_Y = null, PENS_OPEN = null;
+let PENS_U = 'jaar', PENS_Y = null, PENS_OPEN = null, PENS_MU = 'pct';
 function renderPens() {
   const card = $('#sec-pens'); if (!card) return;
   // jaar: dit jaar en volgend jaar (met de regels en pensioenbedragen uit die kolom van de parameters)
@@ -4478,29 +4486,38 @@ function renderPens() {
       h += row(lab, eur(G.net / 12), ' sub');
     }
   }
-  // meter voor beide personen: verwacht (stip) met de bandbreedte van heel erg tegenzitten tot heel erg meezitten
-  const mr = ws.map(v => {
-    const q = pensPerson(v, Y), nw = pensNowNet(v, Y); if (!q || !nw) return null;
-    const f = a => a == null ? null : pensNet(a, Q).net / nw * 100;
-    // verdeling van het verwachte netto: de AOW zoals die alleen netto oplevert (met de heffingskortingen), de rest komt door het ABP-pensioen
-    const aow = pensNet(0, Q).net / nw * 100;
-    return { w: v, e: f(q.exp), lo: f(q.lo), hi: f(q.hi), aow };
-  }).filter(Boolean);
+  // meter voor beide personen: verwacht pensioen (balk = AOW + ABP, stip = einde) met de bandbreedte van heel erg tegenzitten tot heel erg meezitten.
+  // In procenten: als deel van het huidige netto inkomen. In euro's: netto per maand, met een streepje bij het huidige netto inkomen.
+  const pct = PENS_MU !== 'eur';
+  const meterData = (v, yy) => {
+    const QQ = pensParams(yy), q = pensPerson(v, yy), nw = pensNowNet(v, yy); if (!q || !nw) return null;
+    const k = pct ? 100 / nw : 1 / 12, f = a => a == null ? null : pensNet(a, QQ).net * k;
+    // AOW: wat de AOW alleen netto oplevert (met de heffingskortingen); ABP: wat het pensioen daar bovenop netto toevoegt
+    return { w: v, e: f(q.exp), lo: f(q.lo), hi: f(q.hi), aow: pensNet(0, QQ).net * k, now: nw * k };
+  };
+  const mr = ws.map(v => meterData(v, Y)).filter(Boolean);
   if (mr.length) {
-    // schaal vanaf 0%, zodat de balk het pensioen opgebouwd uit AOW en ABP kan laten zien; kleurstrook eronder: rood < 60%, oranje 60–70%, groen ≥ 70%
     // dezelfde schaal voor alle getoonde jaren, zodat de balken bij het wisselen van jaar niet verspringen
-    const all = yrs.flatMap(yy => { const QQ = pensParams(yy); return ws.map(v => { const q = pensPerson(v, yy), nw = pensNowNet(v, yy); if (!q || !nw) return null;
-      const f = a => a == null ? null : pensNet(a, QQ).net / nw * 100; return { e: f(q.exp), lo: f(q.lo), hi: f(q.hi) }; }); }).filter(Boolean).concat(mr);
-    const bot = 0, top = Math.max(100, ...all.map(m => Math.ceil(((m.hi ?? m.e) + 5) / 20) * 20));
-    const X = v => Math.max(0, Math.min(100, (v - bot) / (top - bot) * 100)), tk = []; for (let t = bot; t <= top; t += 20) tk.push(t);
-    const col = v => v >= 70 ? 'var(--good)' : v >= 60 ? '#c27c0e' : 'var(--bad)';
-    const zones = `<div class="pm-track"></div><div class="pm-z low" style="left:0;width:${X(60)}%"></div><div class="pm-z mid" style="left:${X(60)}%;width:${X(70) - X(60)}%"></div><div class="pm-z ok" style="left:${X(70)}%;width:${100 - X(70)}%"></div>`;
-    const rowsM = mr.map(m => `<div class="pm-row${PENS_OPEN === m.w ? ' sel' : ''}" data-pmw="${m.w}" role="button" tabindex="0" aria-expanded="${PENS_OPEN === m.w}" aria-label="${name[m.w]}: verwacht ${Math.round(m.e)}% van het huidige netto inkomen${m.lo != null ? `, tegenwind ${Math.round(m.lo)}%` : ''}${m.hi != null ? `, meewind ${Math.round(m.hi)}%` : ''}"><span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${Math.round(m.lo)}–${Math.round(m.hi)}%</small>` : ''}</span><div class="pm-bar">${zones}` +
-      (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
-      `<div class="pm-seg aow" style="left:0;width:${X(m.aow)}%">AOW ${Math.round(m.aow)}%</div><div class="pm-seg abp" style="left:${X(m.aow)}%;width:${X(m.e) - X(m.aow)}%">ABP ${Math.round(m.e) - Math.round(m.aow)}%</div>` +
-      `<span class="pm-lbl main" style="left:${X(m.e)}%">${Math.round(m.e)}%</span></div></div>`).join('');
-    const ticks = tk.map(t => `<span style="left:${X(t)}%">${t}%</span>`).join('');
-    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">Netto na pensioen (ABP en AOW) als deel van het huidige netto inkomen, in prijzen van nu</div>${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Balk: het verwachte pensioen, opgebouwd uit AOW (licht) en ABP (donker) · streepje en kleine cijfers: van heel erg tegenzitten tot heel erg meezitten · kleurstrook: groen vanaf 70% (gangbare vuistregel), oranje 60–70%, rood daaronder</div></div>`;
+    const all = yrs.flatMap(yy => ws.map(v => meterData(v, yy))).filter(Boolean);
+    const step = pct ? 20 : 1000, top = Math.max(...all.map(m => Math.ceil(Math.max(m.hi ?? m.e, pct ? 100 : m.now) * 1.04 / step) * step));
+    const X = v => Math.max(0, Math.min(100, v / top * 100)), tk = []; for (let t = 0; t <= top; t += step) tk.push(t);
+    const fm = v => pct ? `${Math.round(v)}%` : eur(Math.round(v / 10) * 10), fmK = v => pct ? `${v}%` : v ? `€ ${v / 1000}k` : '€ 0';
+    const rowsM = mr.map(m => {
+      const z60 = pct ? 60 : m.now * 0.6, z70 = pct ? 70 : m.now * 0.7;
+      const zones = `<div class="pm-z low" style="left:0;width:${X(z60)}%"></div><div class="pm-z mid" style="left:${X(z60)}%;width:${X(z70) - X(z60)}%"></div><div class="pm-z ok" style="left:${X(z70)}%;width:${100 - X(z70)}%"></div>`;
+      const abp = m.e - m.aow, lbl = `${name[m.w]}: verwacht ${fm(m.e)}${pct ? ' van het huidige netto inkomen' : ' netto per maand'} (AOW ${fm(m.aow)}, ABP ${fm(abp)})${m.lo != null ? `, tegenwind ${fm(m.lo)}` : ''}${m.hi != null ? `, meewind ${fm(m.hi)}` : ''}`;
+      return `<div class="pm-row${PENS_OPEN === m.w ? ' sel' : ''}" data-pmw="${m.w}" role="button" tabindex="0" aria-expanded="${PENS_OPEN === m.w}" aria-label="${lbl}">` +
+        `<span class="pm-name">${name[m.w]}${m.lo != null && m.hi != null ? `<small>${pct ? `${Math.round(m.lo)}–${Math.round(m.hi)}%` : `€ ${(m.lo / 1000).toFixed(1).replace('.', ',')}–${(m.hi / 1000).toFixed(1).replace('.', ',')}k`}</small>` : ''}</span>` +
+        `<div class="pm-bar"><div class="pm-track"></div>${zones}` +
+        `<div class="pm-seg aow" style="left:0;width:${X(m.aow)}%"></div><div class="pm-seg abp" style="left:${X(m.aow)}%;width:${X(m.e) - X(m.aow)}%"></div>` +
+        (pct ? '' : `<i class="pm-now" style="left:${X(m.now)}%" title="huidig netto per maand"></i>`) +
+        (m.lo != null && m.hi != null ? `<div class="pm-rng" style="left:${X(m.lo)}%;width:${X(m.hi) - X(m.lo)}%"></div>` : '') +
+        `<div class="pm-dot" style="left:${X(m.e)}%"></div><span class="pm-lbl main" style="left:${X(m.e)}%">${fm(m.e)}</span>` +
+        `<span class="pm-split" style="${X(m.e) > 55 ? 'left:0' : 'right:0'}">${fm(m.aow)} + ${fm(abp)}</span></div></div>`;
+    }).join('');
+    const ticks = tk.filter((t, n) => pct || tk.length <= 7 || n % 2 === 0).map(t => `<span style="left:${X(t)}%">${fmK(t)}</span>`).join('');
+    const legend = `<div class="pm-leg"><span><i class="aow"></i>AOW</span><span><i class="abp"></i>ABP</span><span><i class="rng"></i>tegenwind – meewind</span>${pct ? '' : '<span><i class="now"></i>huidig netto</span>'}</div>`;
+    $('#pensMeter').innerHTML = `<div class="pm"><div class="tiny muted">${pct ? 'Netto na pensioen als deel van het huidige netto inkomen' : 'Netto na pensioen per maand'}, in prijzen van nu</div>${legend}${rowsM}<div class="pm-axis"><div></div><div>${ticks}</div></div><div class="tiny muted" style="margin-top:6px">Tik op een naam of balk voor de bedragen. Kleurstrook: groen vanaf 70% van het huidige netto inkomen (gangbare vuistregel), oranje 60–70%, rood daaronder.</div></div>`;
     $('#sec-pensm').style.display = '';
   } else { $('#pensMeter').innerHTML = ''; $('#sec-pensm').style.display = 'none'; }
   $('#pensRows').innerHTML = `<div class="tiny muted" style="margin:2px 0 6px">Alle bedragen netto, in prijzen van nu</div>` + h;
@@ -4511,6 +4528,7 @@ function renderPens() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pu]'); if (!b) return; PENS_U = b.dataset.pu; renderPens(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-py]'); if (!b) return; PENS_Y = +b.dataset.py; renderPens(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pmu]'); if (!b) return; PENS_MU = b.dataset.pmu; document.querySelectorAll('[data-pmu]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pmu === PENS_MU)); renderPens(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pmw]'); if (!b) return;
   PENS_OPEN = PENS_OPEN === b.dataset.pmw ? null : b.dataset.pmw; renderPens();
@@ -4605,7 +4623,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-25 17:20';
+const APP_VERSION = '2026-12-26 07:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
