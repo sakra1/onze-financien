@@ -4042,7 +4042,8 @@ function parseParamsSheet(aoa) {
   const ycols = head.map((v, i) => [num(v), i]).filter(([y]) => y >= 1990 && y <= 2100);
   const cw = head.map(lc).indexOf('waarde');
   for (let i = h + 1; i < aoa.length; i++) {
-    const r = aoa[i] || [], k = lc(r[cn]); if (!k) continue;
+    // naam: koppelteken telt als liggend streepje (abp-aftoppingsgrens = abp_aftoppingsgrens)
+    const r = aoa[i] || [], k = lc(r[cn]).replace(/-/g, '_'); if (!k) continue;
     const val = v => num(v) ?? looseNum(v) ?? (typeof v === 'string' && v.trim() ? v.trim() : null);
     const o = {};
     for (const [y, c] of ycols) { const v = val(r[c]); if (v != null) o[y] = v; }
@@ -4659,7 +4660,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-27 20:55';
+const APP_VERSION = '2026-12-27 21:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
