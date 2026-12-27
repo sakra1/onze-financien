@@ -2132,7 +2132,8 @@ function renderKpis(onlyKpis) {
     if (!x || !x.full || !x.f) return '';
     const r = calcNet(x, P), uren = 165 * 12 * x.f;
     const bruto = (r.jaarBruto - r.verg * 12) / uren, netto = (r.jaarNet - r.verg * 12) / uren;
-    const cao = (x.full + (x.toelage || 0) / x.f) / 165;
+    // de toelage is een vast bedrag (groeit niet mee met de fte): per contractuur is dat toelage / (165 × fte)
+    const cao = x.full / 165 + (x.toelage || 0) / (165 * x.f);
     const v = { net: netto, bruto, cao }[UUR_MODE];
     const sub = { net: 'netto per uur', bruto: 'bruto per uur', cao: 'cao-uurloon' }[UUR_MODE];
     const mv = modUur ? modUur[UUR_MODE] : null;
@@ -2150,7 +2151,7 @@ function renderKpis(onlyKpis) {
   const uurNote = {
     net: 'Alles wat je per contractuur overhoudt: maandloon, vakantiegeld, eindejaarsuitkering, toelage en DCA, na loonheffing en pensioenpremie.',
     bruto: 'Alles wat je per contractuur verdient: maandloon, vakantiegeld, eindejaarsuitkering, toelage en DCA, vóór belasting en premies.',
-    cao: 'Zoals de cao het definieert: voltijd maandsalaris gedeeld door 165, hier plus de toelage. Zonder vakantiegeld en eindejaarsuitkering.'
+    cao: 'Zoals de cao het definieert: voltijd maandsalaris gedeeld door 165, hier plus de toelage per gewerkt contractuur (de vaste toelage gedeeld door je eigen uren). Zonder vakantiegeld en eindejaarsuitkering.'
   }[UUR_MODE];
   $('#kpis').innerHTML = (uurTiles ? `
     <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px 0;flex-wrap:wrap">
@@ -4629,7 +4630,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-26 14:55';
+const APP_VERSION = '2026-12-27 14:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
