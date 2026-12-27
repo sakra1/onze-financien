@@ -1054,7 +1054,7 @@ function parseInUit(aoa, ws) {
       } else {
         const ap = appPostPer(lab, 'uit'), per = PER[lc(r[u + 2])] ? lc(r[u + 2]) : (ap || ''), amt = num(r[u + 1]) ?? (ap ? 0 : null);
         if (PER[per] && amt != null) {
-          const p = { label: lab, amount: amt, per, cells: { row: i, lab: u, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1), fTxt: fArith(i, u + 1), fLab: isF(i, u) };
+          const p = { label: lab, amount: amt, per, xlsEmpty: num(r[u + 1]) == null, cells: { row: i, lab: u, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1), fTxt: fArith(i, u + 1), fLab: isF(i, u) };
           const f = cF >= 0 ? cellMonth(r[cF]) : null, t = cT >= 0 ? cellMonth(r[cT], true) : null;
           if (f != null) p.from = f; if (t != null) p.to = t;
           pending.push(p);
@@ -1065,7 +1065,7 @@ function parseInUit(aoa, ws) {
     if (il && !isTotalRow(il, lc(r[k + 2]))) {
       const ap = appPostPer(il, 'inn'), per = PER[lc(r[k + 2])] ? lc(r[k + 2]) : (ap || ''), amt = num(r[k + 1]) ?? (ap ? 0 : null);
       if (PER[per] && amt != null) {
-        const q = { label: il, amount: amt, per, cells: { row: i, lab: k, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1), fTxt: fArith(i, k + 1), fLab: isF(i, k) };
+        const q = { label: il, amount: amt, per, xlsEmpty: num(r[k + 1]) == null, cells: { row: i, lab: k, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1), fTxt: fArith(i, k + 1), fLab: isF(i, k) };
         const f = kF >= 0 ? cellMonth(r[kF]) : null, t = kT >= 0 ? cellMonth(r[kT], true) : null;
         if (f != null) q.from = f; if (t != null) q.to = t;
         inn.push(q);
@@ -2658,7 +2658,7 @@ function appInUit(item, kind) {
   return null;
 }
 function initInUit() {
-  const mk = kind => i => { const a = appInUit(i, kind); return a && isFinite(a.amount) ? { ...i, amount: a.amount, per: a.per, orig: a.amount, app: a.how, xls: i.amount, xlsPer: i.per } : { ...i, orig: i.amount }; };
+  const mk = kind => i => { const a = appInUit(i, kind); return a && isFinite(a.amount) ? { ...i, amount: a.amount, per: a.per, orig: a.amount, app: a.how, xls: i.xlsEmpty ? null : i.amount, xlsPer: i.per } : { ...i, orig: i.amount }; };
   UI.inuitEdits = { uit: DATA.inuit.uit.filter(p => postOn(p, nowMonth())).map(mk('uit')), inn: DATA.inuit.inn.filter(p => postOn(p, nowMonth())).map(mk('inn')) };
 }
 function inuitTotals() {
@@ -2890,7 +2890,7 @@ $('#mTiles').addEventListener('click', e => toggleDet(e.target.closest('[data-de
 $('#mTiles').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-det]')) { e.preventDefault(); toggleDet(e.target.closest('[data-det]')); } });
 function itemRow(item, idx, kind) {
   const pm = item.amount * PER[item.per];
-  const xd = item.app && Math.abs(item.xls * PER[item.xlsPer] - pm) >= 0.5 ? ` (Excel ${eur(item.xls)})` : '';
+  const xd = item.app && item.xls != null && Math.abs(item.xls * PER[item.xlsPer] - pm) >= 0.5 ? ` (Excel ${eur(item.xls)})` : '';
   const xm = item.app && item.app.match(/vanaf \w+ €\s?[\d.]+/), extra = xm ? ' · ' + xm[0] : '';
   // hoofdbedrag altijd per maand, recht onder elkaar; het oorspronkelijke jaar-/week-/kwartaalbedrag klein eronder
   const sub = [item.per !== 'maand' ? `${item.amount < 0 ? '−' : ''}${eur2(Math.abs(item.amount))} per ${item.per}` : '', item.app ? `berekend${xd}${extra}` : ''].filter(Boolean).join(' · ');
@@ -4659,7 +4659,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-27 20:40';
+const APP_VERSION = '2026-12-27 20:55';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
