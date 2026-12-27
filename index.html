@@ -1021,6 +1021,16 @@ const monthTxt = mi => `${MONTHS[mi % 12]} ${Math.floor(mi / 12)}`;
 // kolomletter(s) voor een kolomnummer (0 = A)
 const colName = c => { let n = c + 1, t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
 const cellRef = (r, c) => colName(c) + (r + 1);
+// posten waarvan de app het bedrag zelf uitrekent: in in_uit is de naam genoeg, het bedrag mag leeg zijn (de periode ook)
+function appPostPer(label, kind) {
+  const l = String(label || '').toLowerCase(), who = /sander|ellen/.test(l);
+  if (kind === 'uit') return EW_POST.test(l) ? 'jaar' : /^hypotheek/.test(l) ? 'maand' : null;
+  if (/kinderbijslag/.test(l)) return 'kwartaal';
+  if (/belasting\s*terug|teruggaa?f|teruggave/.test(l)) return 'jaar';
+  if (who && /netto\s*salaris/.test(l)) return 'maand';
+  if (who && /vakantie|eindejaar|dca/.test(l)) return 'jaar';
+  return null;
+}
 function parseInUit(aoa, ws) {
   const uit = [], inn = [];
   // per post onthouden in welke cellen hij staat (rij en kolommen), en of het bedrag een formule is: zo kan de app later precies die cellen aanpassen
@@ -1042,8 +1052,7 @@ function parseInUit(aoa, ws) {
       if (isTotalRow(lab, lc(r[u + 2]))) {
         if (pending.length) { const g = niceGroup(lab); pending.forEach(p => { p.group = g; uit.push(p); }); pending = []; }
       } else {
-        // de belasting eigen woning rekent de app zelf uit: een naam met 'jaar' is genoeg, het bedrag mag leeg zijn
-        const per = lc(r[u + 2]) || (EW_POST.test(lab) ? 'jaar' : ''), amt = num(r[u + 1]) ?? (EW_POST.test(lab) ? 0 : null);
+        const ap = appPostPer(lab, 'uit'), per = PER[lc(r[u + 2])] ? lc(r[u + 2]) : (ap || ''), amt = num(r[u + 1]) ?? (ap ? 0 : null);
         if (PER[per] && amt != null) {
           const p = { label: lab, amount: amt, per, cells: { row: i, lab: u, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1), fTxt: fArith(i, u + 1), fLab: isF(i, u) };
           const f = cF >= 0 ? cellMonth(r[cF]) : null, t = cT >= 0 ? cellMonth(r[cT], true) : null;
@@ -1054,7 +1063,7 @@ function parseInUit(aoa, ws) {
     }
     const il = typeof r[k] === 'string' ? r[k].trim() : '';
     if (il && !isTotalRow(il, lc(r[k + 2]))) {
-      const per = lc(r[k + 2]), amt = num(r[k + 1]);
+      const ap = appPostPer(il, 'inn'), per = PER[lc(r[k + 2])] ? lc(r[k + 2]) : (ap || ''), amt = num(r[k + 1]) ?? (ap ? 0 : null);
       if (PER[per] && amt != null) {
         const q = { label: il, amount: amt, per, cells: { row: i, lab: k, amt: k + 1, per: k + 2, from: kF, to: kT }, fAmt: isF(i, k + 1), fTxt: fArith(i, k + 1), fLab: isF(i, k) };
         const f = kF >= 0 ? cellMonth(r[kF]) : null, t = kT >= 0 ? cellMonth(r[kT], true) : null;
@@ -4650,7 +4659,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-27 20:20';
+const APP_VERSION = '2026-12-27 20:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
