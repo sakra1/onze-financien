@@ -3450,7 +3450,7 @@ function renderFte() {
 const WOON_NL_FALLBACK = { 2015: { wl: 783, wq: 22.1 }, 2016: { wl: 777, wq: 21.4 }, 2017: { wl: 755, wq: 20.6 }, 2018: { wl: 758, wq: 20.4 }, 2019: { wl: 771, wq: 19.9 },
   2020: { wl: 752, wq: 18.7 }, 2021: { wl: 763, wq: 18.3 }, 2022: { wl: 750, wq: 17.1 }, 2023: { wl: 822, wq: 17.4 }, 2024: { wl: 820, wq: 16.3, voorl: true } };
 // jullie woonlasten nu volgens de CBS-definitie: groep Wonen (hypotheek met aflossing, onderhoud, heffingen, energie, water)
-// plus de opstalverzekering, zonder lidmaatschappen, min het belastingvoordeel van de eigen woning; gedeeld door het netto inkomen
+// plus de opstalverzekering, zonder lidmaatschappen, min het belastingvoordeel van de eigen woning (of plus de belasting erover, als jullie minder rente aftrekken dan het forfait); gedeeld door het netto inkomen
 function woonCBS() {
   if (!DATA || !DATA.inuit) return null;
   const now = nowMonth(), act = DATA.inuit.uit.filter(p => postOn(p, now)), pm = p => p.amount * PER[p.per];
@@ -3460,7 +3460,7 @@ function woonCBS() {
   let wl = won.filter(p => !isLid(p)).reduce((a, p) => a + pm(p), 0) + opst.reduce((a, p) => a + pm(p), 0);
   let voordeel = 0;
   try { const r = (DATA.vermRaw || []).find(x => x.year === THIS_YEAR), V = (DATA.verm || []).find(x => x.year === THIS_YEAR);
-    if (TAX && DATA.bn && DATA.bn.P && r && V) voordeel = Math.max(0, -ewTax(r.rente || 0, (V.woz || 0) * TAX.ewf, THIS_YEAR)) / 12; } catch (e) { }
+    if (TAX && DATA.bn && DATA.bn.P && r && V) voordeel = -ewTax(r.rente || 0, (V.woz || 0) * TAX.ewf, THIS_YEAR) / 12; } catch (e) { }
   wl -= voordeel;
   const T = inuitTotals();
   // netto inkomen zonder de belastingteruggaaf (CBS rekent geen teruggaaf voor de eigen woning mee)
@@ -3475,12 +3475,13 @@ function renderWoonNL() {
   const n = NL[last];
   $('#wnRows').innerHTML = `<table style="width:100%"><thead><tr><th></th><th style="white-space:normal">Jullie<br><span class="tiny muted">${THIS_YEAR}</span></th><th style="white-space:normal">Nederland<br><span class="tiny muted">eigenaren ${last}</span></th></tr></thead><tbody>
     <tr><td>Woonlasten per maand</td><td>${eur(W.wl)}</td><td>${eur(n.wl)}</td></tr>
+    ${W.voordeel < -0.5 ? `<tr><td class="tiny muted">waarvan belasting eigen woning</td><td class="tiny muted">${eur(-W.voordeel)}</td><td></td></tr>` : ''}
     <tr><td>CBS-woonquote</td><td>${W.wq != null ? PCT1.format(W.wq / 100) : '–'}</td><td>${PCT1.format(n.wq / 100)}</td></tr></tbody></table>`;
   lineChart($('#wnChart'), [
     { name: 'Nederland, eigenaren (mediaan)', color: '--ink-3', points: ys.map(y => ({ x: y, y: NL[y].wq, prog: !!NL[y].voorl })) },
     { name: 'Jullie', color: '--s4', points: W.wq != null ? [{ x: THIS_YEAR, y: W.wq }] : [] }
   ], { label: 'CBS-woonquote vergeleken met Nederland', xFmt: String, yZero: true, yFmt: v => PCT1.format(v / 100), tipFmt: v => PCT1.format(v / 100), height: 150, xDomain: [ys[0], THIS_YEAR] });
-  $('#wnNote').textContent = `Alle woonlasten als deel van het netto inkomen, volgens de CBS-definitie: hypotheek (rente en aflossing), onderhoud, gemeentelijke en waterschapsheffingen, energie en water${W.opst ? ', opstalverzekering' : ''}, min het belastingvoordeel van de eigen woning${W.voordeel > 0.5 ? ` (${eur(W.voordeel)} per maand)` : ' (bij jullie nihil)'}; gedeeld door het netto inkomen (${eur(W.ink)} per maand, zonder belastingteruggaaf). Jullie: de groep Wonen uit in_uit, zonder lidmaatschappen. Nederland: de mediaan van alle eigenaren (CBS, ${last}${n.voorl ? ', voorlopig' : ''}); jullie onderhoud is een reservering, het CBS meet wat mensen echt uitgeven. Jullie woonquote is alleen voor nu uit te rekenen: van eerdere jaren staan de woonkosten niet in de Excel.`;
+  $('#wnNote').textContent = `Alle woonlasten als deel van het netto inkomen, volgens de CBS-definitie: hypotheek (rente en aflossing), onderhoud, gemeentelijke en waterschapsheffingen, energie en water${W.opst ? ', opstalverzekering' : ''}${W.voordeel > 0.5 ? `, min het belastingvoordeel van de eigen woning (${eur(W.voordeel)} per maand)` : W.voordeel < -0.5 ? `, plus de belasting over de eigen woning (${eur(-W.voordeel)} per maand: jullie trekken minder rente af dan het eigenwoningforfait, dus betalen jullie belasting over het forfait na de Hillen-aftrek, ${PCT1.format(hillenPct(THIS_YEAR))} in ${THIS_YEAR}; die aftrek verdwijnt stap voor stap tot 2041)` : ', plus of min het belastingeffect van de eigen woning (bij jullie nihil)'}; gedeeld door het netto inkomen (${eur(W.ink)} per maand, zonder belastingteruggaaf). Jullie: de groep Wonen uit in_uit, zonder lidmaatschappen. Nederland: de mediaan van alle eigenaren (CBS, ${last}${n.voorl ? ', voorlopig' : ''}); jullie onderhoud is een reservering, het CBS meet wat mensen echt uitgeven. Jullie woonquote is alleen voor nu uit te rekenen: van eerdere jaren staan de woonkosten niet in de Excel.`;
 }
 function renderWonen() {
   const V = DATA.verm, A = yearAgg();
@@ -4630,7 +4631,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-27 14:55';
+const APP_VERSION = '2026-12-27 20:05';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
