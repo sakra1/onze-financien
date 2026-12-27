@@ -1042,7 +1042,8 @@ function parseInUit(aoa, ws) {
       if (isTotalRow(lab, lc(r[u + 2]))) {
         if (pending.length) { const g = niceGroup(lab); pending.forEach(p => { p.group = g; uit.push(p); }); pending = []; }
       } else {
-        const per = lc(r[u + 2]), amt = num(r[u + 1]);
+        // de belasting eigen woning rekent de app zelf uit: een naam met 'jaar' is genoeg, het bedrag mag leeg zijn
+        const per = lc(r[u + 2]) || (EW_POST.test(lab) ? 'jaar' : ''), amt = num(r[u + 1]) ?? (EW_POST.test(lab) ? 0 : null);
         if (PER[per] && amt != null) {
           const p = { label: lab, amount: amt, per, cells: { row: i, lab: u, amt: u + 1, per: u + 2, from: cF, to: cT }, fAmt: isF(i, u + 1), fTxt: fArith(i, u + 1), fLab: isF(i, u) };
           const f = cF >= 0 ? cellMonth(r[cF]) : null, t = cT >= 0 ? cellMonth(r[cT], true) : null;
@@ -2419,6 +2420,8 @@ function paramChanges() {
   return { y0, y1, rows: shown, hidden, eff, filled };
 }
 /* ===== Inkomstenbelasting per jaar: zoals het tabblad inkomstenbelasting, maar maand voor maand ===== */
+// IB_NOEW: rekenen alsof er geen eigen woning is (geen forfait, geen rente), om het effect van de eigen woning apart te tonen
+let IB_NOEW = false;
 function ibCalc(Y, shOverride) {
   if (!DATA || !DATA.bn || !DATA.hist) return null;
   const P = bnP(Y), Q = paramsFor(Y), nm = v => num(v) ?? looseNum(v);
@@ -2426,8 +2429,8 @@ function ibCalc(Y, shOverride) {
   const vb = {}; (DATA.verm || []).forEach(r => vb[r.year] = r);
   const raw = by[Y] || {};
   // WOZ-beschikking van jaar Y (peildatum 1-1-(Y−1)) staat in Excelregel Y; anders de schatting per 1-1-(Y−1)
-  const wozOff = raw.woz != null, woz = wozOff ? raw.woz : vb[Y - 1] ? vb[Y - 1].woz : null;
-  const rente = raw.rente != null ? raw.rente : 0, renteEst = !!(raw.est && raw.est.rente);
+  const wozOff = raw.woz != null, woz = IB_NOEW ? 0 : wozOff ? raw.woz : vb[Y - 1] ? vb[Y - 1].woz : null;
+  const rente = IB_NOEW ? 0 : raw.rente != null ? raw.rente : 0, renteEst = !!(raw.est && raw.est.rente);
   const ewf = (woz || 0) * (nm(Q.ewf_pct) ?? 0.0035), hillen = nm(Q.hillen_pct) ?? 0;
   let shPar = nm(Q.eigen_woning_aandeel_sander); shPar = shPar == null ? null : shPar > 1 ? shPar / 100 : shPar;
   const shS = shOverride != null ? shOverride : shPar != null ? shPar : 1;
@@ -2506,6 +2509,14 @@ function ibNet(Y) {
   const { I } = ibBest(Y); if (!I || !Object.keys(I.p).length) return null;
   return Object.values(I.p).reduce((a, p) => a + p.eff, 0);
 }
+// wat de eigen woning per saldo aan belasting kost (+) of oplevert (−): de aangifte zonder eigen woning min die met
+function ibEwCost(Y) {
+  const a = ibNet(Y); let b = null;
+  IB_NOEW = true; try { b = ibNet(Y); } finally { IB_NOEW = false; }
+  return a == null || b == null ? null : b - a;
+}
+const EW_POST = /eigenwoningforfait|belasting\s*(over\s*de\s*)?eigen\s*woning/i;
+const hasEwPost = () => !!(DATA && DATA.inuit && DATA.inuit.uit.some(p => EW_POST.test(p.label) && postOn(p, nowMonth())));
 // eigen jaarkeuze voor de inkomstenbelasting: vorig jaar (als de parameters daarvoor er zijn), dit jaar en volgend jaar.
 // Van januari t/m april staat vorig jaar voorgeselecteerd: dan doe je de aangifte daarover.
 const ibHasPar = Y => !!(DATA && DATA.parY && Object.values(DATA.parY).some(o => o && o[Y] != null && o[Y] !== ''));
@@ -2609,13 +2620,19 @@ function appInUit(item, kind) {
   try {
     if (kind === 'inn') {
       if (/kinderbijslag/.test(l)) { const v = kbYear(THIS_YEAR); return v == null ? null : { amount: v / 4, per: 'kwartaal', how: `parameter kinderbijslag ${THIS_YEAR}: ${eur(v)} per jaar` }; }
-      if (/belasting\s*terug|teruggaa?f|teruggave/.test(l)) { const v = ibNet(THIS_YEAR); return v == null ? null : { amount: v, per: 'jaar', how: `aangifte ${THIS_YEAR} volgens Loon en belasting` }; }
+      if (/belasting\s*terug|teruggaa?f|teruggave/.test(l)) {
+        if (hasEwPost()) { const v = ibNet(THIS_YEAR), c = ibEwCost(THIS_YEAR); return v == null || c == null ? null : { amount: v + c, per: 'jaar', how: `aangifte ${THIS_YEAR} volgens Loon en belasting, zonder de eigen woning (die staat bij de uitgaven onder wonen); met de eigen woning ${eur(v)}` }; }
+        const v = ibNet(THIS_YEAR); return v == null ? null : { amount: v, per: 'jaar', how: `aangifte ${THIS_YEAR} volgens Loon en belasting` };
+      }
       if (!who || !DATA.bn || !DATA.bn[who]) return null;
       const r = calcNet(nowX(who), bnP(THIS_YEAR));
       if (/netto\s*salaris/.test(l)) return { amount: r.netto, per: 'maand', how: 'netto per maand volgens Loon en belasting' };
       if (/vakantie/.test(l)) return { amount: r.vuN, per: 'jaar', how: 'netto vakantiegeld bij het salaris van nu, over een heel jaar' };
       if (/eindejaar/.test(l)) return { amount: r.ejuN, per: 'jaar', how: 'netto eindejaarsuitkering bij het salaris van nu, over een heel jaar' };
       if (/dca/.test(l)) return { amount: r.dcaN, per: 'jaar', how: 'netto DCA bij het salaris van nu' };
+    } else if (EW_POST.test(l)) {
+      const c = ibEwCost(THIS_YEAR); if (c == null) return null;
+      return { amount: c, per: 'jaar', how: `aangifte ${THIS_YEAR}: eigenwoningforfait min hypotheekrente en Hillen-aftrek (${PCT1.format(hillenPct(THIS_YEAR))}, verdwijnt stap voor stap tot 2041). Negatief = de rente-aftrek levert meer op dan het forfait kost. Dit bedrag zit niet meer in de belastingteruggaaf bij de inkomsten` };
     } else if (/^hypotheek/.test(l)) {
       const raw = DATA.vermRaw || [], by = {}; raw.forEach(r => by[r.year] = r);
       const row = by[THIS_YEAR], prev = by[THIS_YEAR - 1], rente = DATA.hyp && DATA.hyp.rente, einde = DATA.hyp && DATA.hyp.einde;
@@ -3457,10 +3474,12 @@ function woonCBS() {
   const won = act.filter(p => /^wonen$/i.test(p.group || '')); if (!won.length) return null;
   const isLid = p => /vereniging eigen huis|lidmaatschap|contributie/i.test(p.label);
   const opst = act.filter(p => !/^wonen$/i.test(p.group || '') && /opstal/i.test(p.label));
-  let wl = won.filter(p => !isLid(p)).reduce((a, p) => a + pm(p), 0) + opst.reduce((a, p) => a + pm(p), 0);
+  // de belasting eigen woning (post of niet) rekent de app zelf uit, uit de aangifte; het bedrag in de Excel telt niet
+  let wl = won.filter(p => !isLid(p) && !EW_POST.test(p.label)).reduce((a, p) => a + pm(p), 0) + opst.reduce((a, p) => a + pm(p), 0);
   let voordeel = 0;
-  try { const r = (DATA.vermRaw || []).find(x => x.year === THIS_YEAR), V = (DATA.verm || []).find(x => x.year === THIS_YEAR);
-    if (TAX && DATA.bn && DATA.bn.P && r && V) voordeel = -ewTax(r.rente || 0, (V.woz || 0) * TAX.ewf, THIS_YEAR) / 12; } catch (e) { }
+  try { const c = ibEwCost(THIS_YEAR); if (c != null) voordeel = -c / 12;
+    else { const r = (DATA.vermRaw || []).find(x => x.year === THIS_YEAR), V = (DATA.verm || []).find(x => x.year === THIS_YEAR);
+      if (TAX && DATA.bn && DATA.bn.P && r && V) voordeel = -ewTax(r.rente || 0, (V.woz || 0) * TAX.ewf, THIS_YEAR) / 12; } } catch (e) { }
   wl -= voordeel;
   const T = inuitTotals();
   // netto inkomen zonder de belastingteruggaaf (CBS rekent geen teruggaaf voor de eigen woning mee)
@@ -4631,7 +4650,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-27 20:05';
+const APP_VERSION = '2026-12-27 20:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
