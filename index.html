@@ -507,6 +507,7 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="dp-row"><div><b>Samenvatting Ellen</b> <span class="small" id="stShare"></span></div><button class="btn sm" type="button" id="shareBtn">Bijwerken</button></div>
     <div class="small" id="loadMsg" role="status"></div>
     <div class="small" id="stWarn"></div>
+    <div class="dp-row"><div><b>Berekeningen</b> <span class="small muted">alle berekeningen als Excel-formules, om na te lopen</span></div><button class="btn sm" type="button" id="calcXlsBtn">Download</button></div>
     <div class="dp-row"><div class="small">App-versie <span id="appVer"></span> <span class="muted" id="updMsg"></span></div><button class="btn sm" type="button" id="updBtn">Zoek update</button></div>
     <details class="dp-more" id="dpEst"><summary>Werkelijk en geschat</summary><div class="small" id="stEst"></div></details>
     <details class="dp-more" id="dpSet"><summary>Instellingen</summary>
@@ -2481,7 +2482,7 @@ function ibCalc(Y, shOverride) {
     const b1 = box1(bel, P), ahkV = Math.min(b1, ahk(bel, P)), akV = Math.min(b1 - ahkV, ak(werk, P));
     const ta = (P.r3 - P.r2) * Math.min(rW, Math.max(0, werk + ewfW - P.b2));
     const due = b1 - ahkV - akV + ta;
-    out.p[w] = { bruto: brM + vuB + ejuB + dcaB + oth, oth, othN: oth * (1 - marg), premies: prM, abp: abpY, months: ms.length, proj, werk, ewf: ewfW, rente: rW, hil, bel, b1, ahk: ahkV, ak: akV, ta, due, lh: lhTot, res: lhTot - due, eff: effR(lhTot - due), opt: effO(lhTot - due) };
+    out.p[w] = { hl, lh0: lh, vuBase, ejuBase, fAvg: fSum / ms.length, bruto: brM + vuB + ejuB + dcaB + oth, oth, othN: oth * (1 - marg), premies: prM, abp: abpY, months: ms.length, proj, werk, ewf: ewfW, rente: rW, hil, bel, b1, ahk: ahkV, ak: akV, ta, due, lh: lhTot, res: lhTot - due, eff: effR(lhTot - due), opt: effO(lhTot - due) };
   }
   // box 3: spaargeld op 1 januari (banktegoeden), heffingvrij vermogen samen
   const sp = raw.spaar, vrij = nm(Q.box3_vrijstelling), tar = nm(Q.box3_tarief), fr = nm(Q.box3_forfait_bank);
@@ -4415,6 +4416,281 @@ function foldNotes() {
   }
 }
 { let t = 0; try { new MutationObserver(() => { if (!t) t = requestAnimationFrame(() => { t = 0; foldNotes(); syncMerged(); }); }).observe(document.querySelector('main'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { } }
+/* ================= Berekeningen naar Excel =================
+   Maakt een rekenblad met de berekeningen van de app als echte Excel-formules, met de getallen van nu.
+   Elke berekening eindigt met een controleregel: de uitkomst van de app en het verschil (hoort 0 te zijn). */
+function exportBerekening() {
+  if (!DATA || !DATA.bn || typeof XLSX === 'undefined') { alert('Kies eerst het financieel overzicht.'); return; }
+  const Y = THIS_YEAR, Y1 = THIS_YEAR + 1, YRS = [Y, Y1], enc = XLSX.utils.encode_cell;
+  const nm = v => num(v) ?? looseNum(v);
+  const FMT = { eur: '#,##0.00', eur0: '#,##0', pct: '0.000%', n: '0.####', int: '0' };
+  // ---- parameters: elke gebruikte waarde krijgt één regel, met een kolom per jaar ----
+  const REV = Object.fromEntries(Object.entries(PARAM_MAP).map(([k, v]) => [v, k]));
+  const parRows = [], parIdx = {};
+  const parVal = (src, key, y) => {
+    if (src === 'P') { const P = bnP(y); if (key === 'abpMaand') return P.abpMaand ? 1 : 0; const v = P[key]; return typeof v === 'number' && isFinite(v) ? v : (AK_OPBOUW[key] ?? null); }
+    if (src === 'Q') return nm(paramsFor(y)[key]);
+    if (src === 'A') { const v = pensParams(y)[key]; return typeof v === 'number' ? v : null; }
+    return null;
+  };
+  const parLabel = (src, key) => src === 'P' ? (key === 'abpMaand' ? 'ABP: pensioengevend inkomen per maand (1) of per 1 januari (0)' : REV[key] || (key in AK_OPBOUW ? `${key} (vaste opbouw arbeidskorting in de app)` : key)) : key;
+  const par = (src, key, y) => {
+    const id = src + ':' + key;
+    if (!(id in parIdx)) { parIdx[id] = parRows.length; parRows.push({ src, key }); }
+    return `Parameters!$${y === Y ? 'C' : 'D'}$${parIdx[id] + 2}`;
+  };
+  // ---- bladen als lijst van regels; formules met {naam} (regel in dezelfde kolom) en [naam] (parameter) ----
+  const sheets = [];
+  function Sheet(name, head, widths) { const s = { name, rows: [head.map(h => ({ v: h }))], idx: {}, widths, ncol: head.length - 2 }; sheets.push(s); return s; }
+  const fill = (tpl, s, col, y) => tpl
+    .replace(/\{([A-Za-z0-9_]+)\}/g, (_, k) => { if (!(k in s.idx)) throw new Error('onbekende regel ' + k); return enc({ r: s.idx[k], c: col }); })
+    .replace(/\[([A-Za-z0-9_]+)(?::([PQA]))?\]/g, (_, k, src) => par(src || 'P', k, y));
+  // regel: key, label, per kolom {v} of {f}, uitleg, opmaak
+  function row(s, key, label, cells, uitleg = '', z = FMT.eur) {
+    if (key) s.idx[key] = s.rows.length;
+    const cs = cells.slice(); while (cs.length < (s.ncol || cs.length)) cs.push(null);
+    s.rows.push([{ v: label }, ...cs.map(c => c == null ? null : { ...c, z: c.z || z }), { v: uitleg }]);
+  }
+  const blank = s => s.rows.push([]), title = (s, t) => s.rows.push([{ v: t, b: 1 }]);
+
+  // ======== Netto loon per maand ========
+  const NL = Sheet('Netto loon', ['', `Sander ${Y}`, `Ellen ${Y}`, `Sander ${Y1}`, `Ellen ${Y1}`, 'uitleg'], [34, 13, 13, 13, 13, 90]);
+  const cols = [['S', Y], ['E', Y], ['S', Y1], ['E', Y1]].map(([w, y]) => {
+    const x = y === Y ? nowX(w) : xForYear(w, y); if (!x) return null;
+    const P = bnP(y), r = calcNet(x, P);
+    return { w, y, x, P, r };
+  });
+  const NLin = (key, label, get, uitleg, z) => row(NL, key, label, cols.map(c => c ? { v: get(c) ?? 0 } : null), uitleg, z);
+  const NLf = (key, label, tpl, uitleg, z, val) => row(NL, key, label, cols.map((c, i) => c ? { f: fill(tpl, NL, i + 1, c.y), v: val ? val(c) : undefined } : null), uitleg, z);
+  title(NL, 'Invoer (uit de salarisgeschiedenis en de parameters)');
+  NLin('f', 'fte', c => c.x.f, 'deeltijdfactor', FMT.n);
+  NLin('full', 'salaris voltijd per maand', c => c.x.full, 'laatste maand in de salarisgeschiedenis, gedeeld door de fte');
+  NLin('grondFull', 'ABP-grondslag voltijd (1 januari)', c => c.x.grondFull, 'tot en met 2026 legt het ABP het salaris van januari vast');
+  NLin('toelage', 'toelage per maand', c => c.x.toelage || 0, 'vast bedrag, groeit niet mee met de fte');
+  NLin('toelGrond', 'toelage in de ABP-grondslag', c => c.x.toelGrond ?? c.x.toelage ?? 0, 'toelage van januari');
+  NLin('extra', 'extra looncomponent (per jaar)', c => c.x.extra || 0, 'variabel inkomen van vorig jaar; telt t/m 2026 mee voor het ABP');
+  NLin('internet', 'internetvergoeding per maand', c => c.x.internet || 0, 'parameter internetvergoeding');
+  NLin('reis', 'reisdagen per maand', c => c.x.reis || 0, 'parameter reisdagen', FMT.n);
+  NLin('thuis', 'thuiswerkdagen per maand', c => c.x.thuis || 0, 'afgeleid uit de reisdagen', FMT.n);
+  NLin('vuSum', 'grondslag vakantiegeld (per jaar)', c => c.x.vuSum ?? (c.r.bruto + (c.P.toelVu ?? 1) * c.x.toelage) * 12, '12 × (salaris + toelage als die meetelt)');
+  NLin('ejuSum', 'grondslag eindejaarsuitkering (per jaar)', c => c.x.ejuSum ?? (c.r.bruto + (c.P.toelEju ?? 0) * c.x.toelage) * 12, '12 × (salaris + toelage als die meetelt)');
+  blank(NL); title(NL, 'Pensioenpremies (ABP en AOV)');
+  NLf('bruto', 'bruto salaris', '{full}*{f}', 'voltijd salaris × fte');
+  NLf('gF', 'ABP: salaris voor de grondslag', 'IF([abpMaand]=1,{full},{grondFull})', 'vanaf 2027 het salaris van de maand zelf');
+  NLf('tG', 'ABP: toelage voor de grondslag', 'IF([abpMaand]=1,{toelage},{toelGrond})');
+  NLf('jaarABP', 'jaarinkomen ABP (voltijd)', '{gF}*12*(1+[vu]+[eju])+[toelPens]*({tG}/{f})*12*(1+[toelVu]*[vu]+[toelEju]*[eju])+IF([abpMaand]=1,0,{extra})', 'salaris met vakantiegeld en eindejaarsuitkering, plus de toelage omgerekend naar voltijd (zoals het ABP rekent)', FMT.eur, c => c.r.jaarABP);
+  NLf('capABP', 'idem, tot de aftoppingsgrens', 'IF([abpCap]>0,MIN({jaarABP},[abpCap]),{jaarABP})');
+  NLf('op', 'pensioenpremie (spaar en risico)', 'MAX(0,{capABP}-[frOP])*[pOP]*{f}/12', 'over het deel boven de franchise, naar rato van de fte');
+  NLf('aaop', 'arbeidsongeschiktheidspensioen', 'MAX(0,{jaarABP}-[frAOP])*[pAOP]*{f}/12', 'over het deel boven de franchise, zonder aftoppingsgrens');
+  NLf('np', 'nabestaandenpensioen (vanaf 2027)', '{capABP}*{f}*[pNP]/12', 'zonder franchise');
+  NLf('ipap', 'AOV (Loyalis)', '{jaarABP}*{f}*[pAOV]/12', 'over het hele bedrag');
+  NLf('premies', 'premies samen', '{op}+{aaop}+{np}+{ipap}', '', FMT.eur, c => c.r.premies);
+  blank(NL); title(NL, 'Loonheffing');
+  NLf('hlM', 'loon voor de loonheffing per maand', '{bruto}+{toelage}-{premies}', 'pensioenpremies gaan van het belaste loon af');
+  NLf('hlY', 'idem per jaar', '{hlM}*12');
+  NLf('box1', 'belasting volgens de schijven', 'IF({hlY}<=0,0,MIN({hlY},[b1])*[r1]+MAX(0,MIN({hlY},[b2])-[b1])*[r2]+MAX(0,{hlY}-[b2])*[r3])', 'schijf 1, 2 en 3');
+  NLf('ahk', 'algemene heffingskorting', 'IF({hlY}<=[ahkStart],[ahkMax],MAX(0,[ahkMax]-({hlY}-[ahkStart])*[ahkAfb]))', 'afbouw boven de startgrens');
+  NLf('ak', 'arbeidskorting', 'IF({hlY}<=0,0,IF({hlY}<[akG1],[akP1]*{hlY},IF({hlY}<[akG2],[akB2]+[akP2]*({hlY}-[akG1]),IF({hlY}<[akStart],MIN([akMax],[akB3]+[akP3]*({hlY}-[akG2])),MAX(0,[akMax]-({hlY}-[akStart])*[akAfb])))))', 'opbouw en afbouw volgens de Belastingdienst');
+  NLf('lhM', 'loonheffing per maand', 'MAX(0,{box1}-{ahk}-{ak})/12', '', FMT.eur, c => c.r.lhM);
+  blank(NL); title(NL, 'Netto');
+  NLf('vergReis', 'reiskostenvergoeding', '{reis}*[km]*[kmRate]', 'reisdagen × kilometers retour × vergoeding per km (onbelast)');
+  NLf('vergThuis', 'thuiswerkvergoeding', '{thuis}*[thuisRate]', 'onbelast');
+  NLf('verg', 'vergoedingen samen', '{internet}+{vergReis}+{vergThuis}');
+  NLf('netto', 'NETTO PER MAAND', '{hlM}-{lhM}+{verg}', 'wat er op je rekening komt', FMT.eur, c => c.r.netto);
+  NLin('nettoApp', 'controle: de app', c => c.r.netto);
+  NLf('nettoD', 'verschil', '{netto}-{nettoApp}', 'hoort 0 te zijn');
+  blank(NL); title(NL, 'Vakantiegeld, eindejaarsuitkering en DCA (netto)');
+  NLf('vuB', 'vakantiegeld bruto', '{vuSum}*[vu]');
+  NLf('ejuB', 'eindejaarsuitkering bruto', '{ejuSum}*[eju]');
+  NLf('dcaB', 'DCA bruto', '([dca]+[dcaSport])*{f}', 'DCA en DCA sport, naar rato van de fte');
+  NLf('yTot', 'jaarloon voor het bijzonder tarief', '{hlY}+{vuB}+{ejuB}+{dcaB}');
+  NLf('marg', 'bijzonder tarief', 'IF({yTot}<[b2],[r2]+[verr2],[r3]+[verr3])', 'schijftarief plus het percentage verrekening loonheffingskorting', FMT.pct);
+  NLf('vuN', 'vakantiegeld netto', '{vuB}*(1-{marg})', '', FMT.eur, c => c.r.vuN);
+  NLf('ejuN', 'eindejaarsuitkering netto', '{ejuB}*(1-{marg})', '', FMT.eur, c => c.r.ejuN);
+  NLf('dcaN', 'DCA netto', '{dcaB}*(1-{marg})', '', FMT.eur, c => c.r.dcaN);
+  NLf('jaarNet', 'netto per jaar', '{netto}*12+{vuN}+{ejuN}+{dcaN}', '', FMT.eur, c => c.r.jaarNet);
+  NLin('jaarNetApp', 'controle: de app', c => c.r.jaarNet);
+  NLf('jaarNetD', 'verschil', '{jaarNet}-{jaarNetApp}', 'hoort 0 te zijn');
+
+  // ======== Aangifte inkomstenbelasting ========
+  function aangifte(y, noEW) {
+    let I; if (noEW) { IB_NOEW = true; try { I = ibBest(y).I; } finally { IB_NOEW = false; } } else I = ibBest(y).I;
+    if (!I || !I.p.S) return null;
+    const s = Sheet(noEW ? `Aangifte ${y} zonder woning` : `Aangifte ${y}`, ['', 'Sander', 'Ellen', 'samen', 'uitleg'], [38, 13, 13, 13, 90]);
+    const W = ['S', 'E'], pv = (w, k) => (I.p[w] || {})[k] ?? 0;
+    const in2 = (key, label, k, uitleg, z) => row(s, key, label, W.map(w => ({ v: typeof k === 'function' ? k(w) : pv(w, k) })), uitleg, z);
+    const f2 = (key, label, tpl, uitleg, z, k) => row(s, key, label, W.map((w, i) => ({ f: fill(tpl, s, i + 1, y), v: k ? pv(w, k) : undefined })), uitleg, z);
+    const fD = (key, label, tpl, uitleg, z, v) => { s.idx[key] = s.rows.length; s.rows.push([{ v: label }, null, null, { f: fill(tpl, s, 3, y), v, z: z || FMT.eur }, { v: uitleg }]); };
+    const inD = (key, label, v, uitleg, z) => { s.idx[key] = s.rows.length; s.rows.push([{ v: label }, null, null, { v: v ?? 0, z: z || FMT.eur }, { v: uitleg }]); };
+    if (noEW) s.rows.push([{ v: 'Dezelfde aangifte, maar zonder eigen woning (geen forfait, geen rente). Het verschil met het blad Aangifte is de belasting eigen woning.' }]);
+    title(s, 'Loon (uit de salarisgeschiedenis, maand voor maand doorgerekend zoals op het blad Netto loon)');
+    in2('months', 'aantal maanden', 'months', 'maanden met salaris in dit jaar; is het jaar niet compleet, dan rekent de app met de prognose', FMT.int);
+    in2('hl', 'loon voor de loonheffing, hele jaar', 'hl', 'som van de maanden (zie Netto loon voor één maand)');
+    in2('lh0', 'ingehouden loonheffing over het salaris', 'lh0', 'som van de maanden');
+    in2('vuBase', 'grondslag vakantiegeld', 'vuBase', 'werkelijke salarissen juni t/m mei');
+    in2('ejuBase', 'grondslag eindejaarsuitkering', 'ejuBase', 'werkelijke salarissen van dit jaar');
+    in2('fAvg', 'gemiddelde fte', 'fAvg', '', FMT.n);
+    in2('oth', 'nabetalingen en eenmalige uitkeringen', 'oth', 'kolom belast in de salarisgeschiedenis');
+    f2('vuB', 'vakantiegeld', '{vuBase}*[vu]');
+    f2('ejuB', 'eindejaarsuitkering', '{ejuBase}*[eju]');
+    f2('dcaB', 'DCA', '([dca]+[dcaSport])*{fAvg}');
+    f2('werk', 'inkomen uit werk', '{hl}+{vuB}+{ejuB}+{dcaB}+{oth}', '', FMT.eur, 'werk');
+    f2('marg', 'bijzonder tarief', 'IF({werk}<[b2],[r2]+[verr2],[r3]+[verr3])', 'voor vakantiegeld, eindejaarsuitkering, DCA en eenmalige uitkeringen', FMT.pct);
+    f2('lh', 'ingehouden loonheffing, totaal', '{lh0}+({vuB}+{ejuB}+{dcaB}+{oth})*{marg}', '', FMT.eur, 'lh');
+    blank(s); title(s, 'Eigen woning');
+    inD('woz', 'WOZ-waarde', I.woz, 'beschikking van dit jaar (vermogen IB), anders de schatting');
+    inD('rente', 'betaalde hypotheekrente', I.rente, I.renteHow || 'vermogen IB, kolom rente');
+    row(s, 'sh', 'verdeling eigen woning', [{ v: I.shS }, { v: 1 - I.shS }], 'de app kiest de verdeling waarbij jullie samen het meeste terugkrijgen', FMT.pct);
+    s.rows[s.idx.sh][2] = { f: '1-' + enc({ r: s.idx.sh, c: 1 }), v: 1 - I.shS, z: FMT.pct };
+    f2('ewf', 'eigenwoningforfait', `$D$${s.idx.woz + 1}*[ewf_pct:Q]*{sh}`, 'WOZ × forfait, naar verdeling', FMT.eur, 'ewf');
+    f2('rW', 'aftrekbare rente', `$D$${s.idx.rente + 1}*{sh}`);
+    f2('hil', 'Hillen-aftrek', 'IF({ewf}>{rW},[hillen_pct:Q]*({ewf}-{rW}),0)', 'alleen als de rente lager is dan het forfait', FMT.eur, 'hil');
+    blank(s); title(s, 'Belasting box 1');
+    f2('bel', 'belastbaar inkomen', '{werk}+{ewf}-{rW}-{hil}', '', FMT.eur, 'bel');
+    f2('b1', 'belasting volgens de schijven', 'IF({bel}<=0,0,MIN({bel},[b1])*[r1]+MAX(0,MIN({bel},[b2])-[b1])*[r2]+MAX(0,{bel}-[b2])*[r3])', '', FMT.eur, 'b1');
+    f2('ahk', 'algemene heffingskorting', 'MIN({b1},IF({bel}<=[ahkStart],[ahkMax],MAX(0,[ahkMax]-({bel}-[ahkStart])*[ahkAfb])))', 'over het belastbare inkomen', FMT.eur, 'ahk');
+    f2('ak', 'arbeidskorting', 'MIN({b1}-{ahk},IF({werk}<=0,0,IF({werk}<[akG1],[akP1]*{werk},IF({werk}<[akG2],[akB2]+[akP2]*({werk}-[akG1]),IF({werk}<[akStart],MIN([akMax],[akB3]+[akP3]*({werk}-[akG2])),MAX(0,[akMax]-({werk}-[akStart])*[akAfb]))))))', 'over het inkomen uit werk', FMT.eur, 'ak');
+    f2('ta', 'beperking aftrek (tariefsaanpassing)', '([r3]-[r2])*MIN({rW},MAX(0,{werk}+{ewf}-[b2]))', 'rente-aftrek tegen maximaal het tarief van schijf 2', FMT.eur, 'ta');
+    f2('due', 'verschuldigde belasting box 1', '{b1}-{ahk}-{ak}+{ta}', '', FMT.eur, 'due');
+    f2('res', 'terug (+) of bijbetalen (−), box 1', '{lh}-{due}', '', FMT.eur, 'res');
+    blank(s); title(s, 'Box 3');
+    const B3 = I.box3 || {};
+    inD('sp', 'spaargeld op 1 januari', B3.sp, 'vermogen IB');
+    fD('g', 'grondslag', `MAX(0,{sp}-[box3_vrijstelling:Q])`, 'boven het heffingvrij vermogen (samen)', FMT.eur, B3.g);
+    fD('t3', 'belasting box 3', '{g}*[box3_forfait_bank:Q]*[box3_tarief:Q]', 'forfaitair rendement × tarief', FMT.eur, B3.tax);
+    row(s, 'b3s', 'verdeling box 3', [{ v: B3.shS ?? 0.5 }, null], 'de app kiest de gunstigste verdeling', FMT.pct);
+    s.rows[s.idx.b3s][2] = { f: '1-' + enc({ r: s.idx.b3s, c: 1 }), z: FMT.pct };
+    f2('b3', 'box 3 per persoon', `IF($D$${s.idx.t3 + 1}>0,$D$${s.idx.t3 + 1},0)*{b3s}`, '', FMT.eur, 'b3');
+    blank(s); title(s, 'Uitkomst');
+    f2('ruw', 'terug (+) of bijbetalen (−)', '{res}-{b3}');
+    f2('eff', 'na aanslag- en teruggaafgrens', 'IF(AND({ruw}<0,-{ruw}<=[aanslaggrens:Q]),0,IF(AND({ruw}>0,{ruw}<=[teruggaafgrens:Q]),0,{ruw}))', 'een kleine bijbetaling of teruggaaf wordt niet opgelegd', FMT.eur, 'eff');
+    s.rows[s.idx.eff][3] = { f: `B${s.idx.eff + 1}+C${s.idx.eff + 1}`, z: FMT.eur, v: W.reduce((a, w) => a + pv(w, 'eff'), 0) };
+    const tot = W.reduce((a, w) => a + pv(w, 'eff'), 0);
+    inD('effApp', 'controle: de app', tot);
+    fD('effD', 'verschil', `{eff}-{effApp}`.replace('{eff}', `D${s.idx.eff + 1}`), 'hoort 0 te zijn');
+    s.totRef = `'${s.name}'!$D$${s.idx.eff + 1}`; s.tot = tot;
+    return s;
+  }
+  const AG = aangifte(Y, false), AG0 = aangifte(Y, true), AG1 = aangifte(Y1, false);
+
+  // ======== Nu: inkomsten en uitgaven per maand ========
+  const NU = Sheet('Nu', ['soort', 'groep', 'post', 'bedrag', 'per', 'per maand', 'herkomst'], [11, 18, 34, 13, 10, 13, 100]);
+  const perRow = {}; const perList = Object.keys(PER);
+  // kandidaten om berekende posten aan te koppelen (zelfde bedrag = zelfde berekening)
+  const cand = [];
+  cols.forEach((c, i) => { if (!c || c.y !== Y) return; const col = XLSX.utils.encode_col(i + 1), nl = k => `'Netto loon'!${col}${NL.idx[k] + 1}`;
+    cand.push([c.r.netto, nl('netto')], [c.r.vuN, nl('vuN')], [c.r.ejuN, nl('ejuN')], [c.r.dcaN, nl('dcaN')]); });
+  if (AG && AG0) { cand.push([AG0.tot, AG0.totRef], [AG.tot, AG.totRef], [AG0.tot - AG.tot, `${AG0.totRef}-${AG.totRef}`]); }
+  { const kb = kbYear(Y); if (kb != null) cand.push([kb / 4, `${par('Q', 'kinderbijslag', Y)}/4`], [kb / 12, `${par('Q', 'kinderbijslag', Y)}/12`], [kb, par('Q', 'kinderbijslag', Y)]); }
+  const firstNu = NU.rows.length;
+  for (const [soort, list] of [['inkomsten', UI.inuitEdits.inn], ['uitgaven', UI.inuitEdits.uit]]) for (const it of list) {
+    const link = it.app ? cand.find(([v]) => Math.abs(v - it.amount) < 0.005) : null;
+    const r = NU.rows.length + 1;
+    NU.rows.push([{ v: soort }, { v: it.group || '' }, { v: it.label }, link ? { f: link[1], v: it.amount, z: FMT.eur } : { v: it.amount, z: FMT.eur }, { v: it.per },
+      { f: `D${r}*IF(E${r}="maand",1,IF(E${r}="jaar",1/12,IF(E${r}="kwartaal",1/3,52/12)))`, v: it.amount * PER[it.per], z: FMT.eur },
+      { v: it.app ? `berekend door de app${link ? ' (formule verwijst naar de berekening)' : ''}: ${it.app}` : 'uit de Excel (in_uit)' }]);
+  }
+  const lastNu = NU.rows.length; blank(NU);
+  const T = inuitTotals();
+  const sumIf = s => `SUMIF(A${firstNu + 1}:A${lastNu},"${s}",F${firstNu + 1}:F${lastNu})`;
+  NU.rows.push([{ v: 'totaal' }, null, { v: 'inkomsten per maand' }, null, null, { f: sumIf('inkomsten'), v: T.in, z: FMT.eur }]);
+  NU.rows.push([{ v: 'totaal' }, null, { v: 'uitgaven per maand' }, null, null, { f: sumIf('uitgaven'), v: T.uit, z: FMT.eur }]);
+  const rS = NU.rows.length + 1;
+  NU.rows.push([{ v: 'totaal' }, null, { v: 'SPAREN PER MAAND' }, null, null, { f: `F${rS - 2}-F${rS - 1}`, v: T.spaar, z: FMT.eur }]);
+  NU.rows.push([{ v: 'controle' }, null, { v: 'de app' }, null, null, { v: T.spaar, z: FMT.eur }]);
+  NU.rows.push([{ v: 'controle' }, null, { v: 'verschil' }, null, null, { f: `F${rS}-F${rS + 1}`, z: FMT.eur }, { v: 'hoort 0 te zijn' }]);
+
+  // ======== Prognose spaarvermogen ========
+  const pj = (DATA.vermRaw || []).filter(r => r.svEst != null && !r.svOwn);
+  if (pj.length && DATA.proj && DATA.proj.bases) {
+    const PG = Sheet('Prognose sparen', ['', 'jaar', 'bedrag', 'uitleg'], [40, 8, 14, 90]);
+    title(PG, `Basisuitgaven: gemiddelde van de afgesloten jaren, omgerekend naar prijzen van ${DATA.proj.anchor}`);
+    const b0 = PG.rows.length + 1;
+    for (const b of DATA.proj.bases) PG.rows.push([{ v: 'overige uitgaven (zonder kinderen, hypotheek, kinderbijslag)' }, { v: b.year }, { v: b.adj, z: FMT.eur0 }, { v: `${eur(b.b)} in prijzen van ${b.year}, met de inflatie omgerekend` }]);
+    const b1r = PG.rows.length;
+    PG.rows.push([{ v: 'gemiddelde', b: 1 }, { v: DATA.proj.anchor }, { f: `AVERAGE(C${b0}:C${b1r})`, v: DATA.proj.base0, z: FMT.eur0 }]);
+    blank(PG);
+    const H = ['jaar', 'netto inkomen', 'inflatie', 'basisuitgaven', 'kinderposten', 'hypotheekrente', 'aflossing', 'kinderbijslag', 'verwacht sparen', 'controle: de app', 'verschil'];
+    PG.rows.push(H.map(v => ({ v, b: 1 })));
+    let prevRef = `C${b1r + 1}`, prevBase = DATA.proj.base0;
+    for (const r of pj) {
+      const n = PG.rows.length + 1, inf = r.svBase / prevBase - 1;
+      PG.rows.push([{ v: r.year }, { v: r.svTn, z: FMT.eur0 }, { v: inf, z: '0.0%' }, { f: `${prevRef}*(1+C${n})`, v: r.svBase, z: FMT.eur0 }, { v: r.svPosts || 0, z: FMT.eur0 },
+        { v: r.rente || 0, z: FMT.eur0 }, { v: r.aflossing || 0, z: FMT.eur0 }, { v: r.svKb || 0, z: FMT.eur0 },
+        { f: `B${n}-D${n}-F${n}-G${n}+H${n}-E${n}`, v: r.svEst, z: FMT.eur0 }, { v: r.svEst, z: FMT.eur0 }, { f: `I${n}-J${n}`, z: FMT.eur0 }]);
+      prevRef = `D${n}`; prevBase = r.svBase;
+    }
+    PG.widths = [10, 14, 9, 14, 13, 14, 11, 13, 15, 15, 10];
+    blank(PG); PG.rows.push([{ v: 'Netto inkomen: de prognose van het salaris (cao en fte) doorgerekend zoals op Netto loon. Inflatie: CBS, anders de verwachte inflatie. Kinderposten: posten in in_uit met een begin- of einddatum. Verwacht sparen = netto inkomen − basisuitgaven − rente − aflossing + kinderbijslag − kinderposten.' }]);
+  }
+
+  // ======== Pensioen ========
+  { const PS = Sheet('Pensioen', ['', 'Sander verwacht', 'Sander tegen', 'Sander mee', 'Ellen verwacht', 'Ellen tegen', 'Ellen mee', 'uitleg'], [34, 14, 14, 14, 14, 14, 14, 80]);
+    const pc = []; for (const w of ['S', 'E']) { const p = pensPerson(w, Y); for (const k of ['exp', 'lo', 'hi']) pc.push(p ? p[k] : null); }
+    const Q = pensParams(Y);
+    const pin = (key, label, get, uitleg, z) => row(PS, key, label, pc.map((v, i) => v == null ? null : { v: get(v, i) }), uitleg, z);
+    const pf = (key, label, tpl, uitleg, z, val) => row(PS, key, label, pc.map((v, i) => v == null ? null : { f: fill(tpl, PS, i + 1, Y), v: val ? val(v) : undefined }), uitleg, z);
+    PS.rows.push([{ v: `Per jaar, in prijzen van nu, met de regels voor AOW-gerechtigden van ${Y}` }]);
+    pin('abp', 'ABP-pensioen bruto', v => v, 'uit het pensioenoverzicht (parameters abp_verwacht / abp_tegen / abp_mee)');
+    pf('aow', 'AOW met vakantiegeld', '([aow_bruto_maand:A]+[aow_vakantiegeld_maand:A])*12', 'voor gehuwden en samenwonenden');
+    pf('y', 'bruto samen', '{abp}+{aow}');
+    pf('tax', 'belasting volgens de schijven', 'MIN({y},[b1])*[schijf1_tarief_aow:A]+MAX(0,MIN({y},[b2])-[b1])*[r2]+MAX(0,{y}-[b2])*[r3]', 'schijf 1 zonder AOW-premie');
+    pf('ahk', 'algemene heffingskorting', 'MIN({tax},IF({y}<=[ahkStart],[ahk_max_aow:A],MAX(0,[ahk_max_aow:A]-[ahk_afbouw_pct_aow:A]*({y}-[ahkStart]))))');
+    pf('ok', 'ouderenkorting', 'MIN(MAX(0,{tax}-{ahk}),IF({y}<=[ouderenkorting_grens:A],[ouderenkorting_max:A],MAX(0,[ouderenkorting_max:A]-[ouderenkorting_afbouw_pct:A]*({y}-[ouderenkorting_grens:A]))))');
+    pf('lh', 'belasting na kortingen', 'MAX(0,{tax}-{ahk}-{ok})');
+    pf('zvw', 'bijdrage Zvw', 'MIN({y},[zvw_max:A])*[zvw_pct:A]', 'inkomensafhankelijke bijdrage zorgverzekering');
+    pf('net', 'NETTO PER JAAR', '{y}-{lh}-{zvw}', '', FMT.eur, v => pensNet(v, Q).net);
+    pf('netM', 'netto per maand', '{net}/12');
+    pin('netApp', 'controle: de app', v => pensNet(v, Q).net);
+    pf('netD', 'verschil', '{net}-{netApp}', 'hoort 0 te zijn');
+  }
+
+  // ======== Parameters ========
+  const PA = { name: 'Parameters', rows: [[{ v: 'naam (in de app)' }, { v: 'naam in de Excel' }, { v: Y }, { v: Y1 }]], widths: [52, 30, 12, 12] };
+  for (const { src, key } of parRows) {
+    const xl = src === 'P' ? (REV[key] || '') : key;
+    PA.rows.push([{ v: parLabel(src, key) }, { v: xl }, { v: parVal(src, key, Y) ?? 0, z: FMT.n }, { v: parVal(src, key, Y1) ?? 0, z: FMT.n }]);
+  }
+  // ======== Uitleg ========
+  const UL = { name: 'Uitleg', rows: [], widths: [120] };
+  [`Berekeningen van de app Onze financiën, gemaakt op ${new Date().toLocaleString('nl-NL')} (app-versie ${APP_VERSION}).`,
+    'De getallen komen uit je financieel overzicht en de parameters; alles wat de app uitrekent staat hier als Excel-formule, zodat je elke stap kunt nalopen.',
+    'Elk blad eindigt met een controleregel: de uitkomst van de app en het verschil met de formules. Dat verschil hoort 0 te zijn.',
+    '',
+    'Netto loon: van bruto naar netto per maand (premies, loonheffing, kortingen, vergoedingen) en het netto vakantiegeld, de eindejaarsuitkering en de DCA, voor dit jaar en volgend jaar.',
+    `Aangifte ${Y} en ${Y1}: inkomen uit werk, eigen woning met Hillen-aftrek, heffingskortingen, box 3 en de aanslag- en teruggaafgrens.`,
+    `Aangifte ${Y} zonder woning: dezelfde aangifte zonder eigen woning; het verschil is de belasting eigen woning op de Nu-tab.`,
+    'Nu: alle posten van de Nu-tab; berekende posten verwijzen met een formule naar de berekening op de andere bladen.',
+    'Prognose sparen: hoe de app het spaarvermogen van de komende jaren schat.',
+    'Pensioen: van ABP-pensioen en AOW naar netto, voor verwacht, tegenvallend en meevallend.',
+    'Parameters: alle gebruikte parameters per jaar. Pas je er hier een aan, dan zie je meteen het effect (de app zelf leest alleen je eigen Excel).',
+    '',
+    'Niet als formule: de som van de maanden in de aangifte (die rekent de app per maand uit, zie Netto loon voor één maand), de prognose van het netto inkomen en de inflatie. Die staan er als getal in.',
+    'Dit bestand bevat persoonlijke gegevens: bewaar het niet in het project.'].forEach(t => UL.rows.push([{ v: t }]));
+
+  // ---- schrijven ----
+  const wb = XLSX.utils.book_new();
+  const toWs = s => {
+    const ws = {}; let maxC = 0;
+    s.rows.forEach((r, ri) => (r || []).forEach((c, ci) => {
+      if (!c) return; const a = enc({ r: ri, c: ci }); maxC = Math.max(maxC, ci);
+      if (c.f) { ws[a] = { t: 'n', f: c.f }; if (typeof c.v === 'number' && isFinite(c.v)) ws[a].v = c.v; }
+      else if (typeof c.v === 'number') ws[a] = { t: 'n', v: isFinite(c.v) ? c.v : 0 };
+      else ws[a] = { t: 's', v: c.v == null ? '' : String(c.v) };
+      if (c.z && ws[a].t === 'n') ws[a].z = c.z;
+    }));
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, s.rows.length - 1), c: maxC } });
+    if (s.widths) ws['!cols'] = s.widths.map(w => ({ wch: w }));
+    return ws;
+  };
+  for (const s of [UL, ...sheets, PA]) XLSX.utils.book_append_sheet(wb, toWs(s), s.name.slice(0, 31));
+  wb.Workbook = { CalcPr: { fullCalcOnLoad: true } };
+  const fn = `berekeningen_${TODAY.toISOString().slice(0, 10)}.xlsx`;
+  if (window.__EXPORT_TEST) return { wb, fn };
+  XLSX.writeFile(wb, fn);
+}
+
+{ const b = document.getElementById('calcXlsBtn'); if (b) b.addEventListener('click', () => { try { exportBerekening(); } catch (e) { alert('Maken van de berekeningen lukte niet: ' + e.message); } }); }
 // ===== Inkomen na pensioen =====
 // regels voor AOW-gerechtigden (2026); staan ze in het tabblad parameters, dan gaan die voor
 const PENS_DEF = { aow_bruto_maand: 1122.12, aow_vakantiegeld_maand: 76.10, schijf1_tarief_aow: 0.1785, ahk_max_aow: 1556, ahk_afbouw_pct_aow: 0.03195,
@@ -4660,7 +4936,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-27 21:05';
+const APP_VERSION = '2026-12-28 08:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
