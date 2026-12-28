@@ -4645,6 +4645,66 @@ function exportBerekening() {
     pf('netD', 'verschil', '{net}-{netApp}', 'hoort 0 te zijn');
   }
 
+  // ======== Vermogen ========
+  { const raw = (DATA.vermRaw || []).slice().sort((a, b) => a.year - b.year), by = {}; raw.forEach(r => by[r.year] = r);
+    const al = {}; (DATA.verm || []).forEach(v => al[v.year] = v);
+    const VM = Sheet('Vermogen', ['jaar', 'spaargeld 1-1', 'WOZ', 'hypotheek 1-1', 'vermogen 1-1', 'extra aflossing', 'investeringen', 'giften', 'spaarvermogen', 'controle: de app', 'verschil', 'herkomst'], [8, 14, 13, 14, 14, 14, 13, 11, 14, 15, 10, 60]);
+    VM.ncol = 10; VM.widths = [8, 14, 13, 14, 14, 14, 13, 11, 14, 15, 10, 60];
+    const rows = raw.filter(r => r.spaar != null);
+    const first = VM.rows.length + 1;
+    rows.forEach((r, i) => {
+      const n = first + i, nx = by[r.year + 1] && by[r.year + 1].spaar != null ? n + 1 : null, a = al[r.year] || {};
+      const app = r.svEst != null ? r.svEst : (nx ? by[r.year + 1].spaar - r.spaar + (r.extra || 0) + (r.invest || 0) - (r.giften || 0) : null);
+      VM.rows.push([{ v: r.year }, { v: r.spaar, z: FMT.eur0 }, { v: a.woz ?? 0, z: FMT.eur0 }, { v: a.hyp ?? 0, z: FMT.eur0 },
+        { f: `B${n}+C${n}-D${n}`, v: (a.woz ?? 0) + r.spaar - (a.hyp ?? 0), z: FMT.eur0 }, { v: r.extra || 0, z: FMT.eur0 }, { v: r.invest || 0, z: FMT.eur0 }, { v: r.giften || 0, z: FMT.eur0 },
+        nx ? { f: `B${nx}-B${n}+F${n}+G${n}-H${n}`, v: app, z: FMT.eur0 } : null, app != null ? { v: app, z: FMT.eur0 } : null, nx && app != null ? { f: `I${n}-J${n}`, z: FMT.eur0 } : null,
+        { v: (r.est && r.est.spaar ? 'spaargeld geschat door de app (prognose)' : 'spaargeld uit vermogen IB') + (a.wozEst ? '; WOZ geschat' : '') + (a.hypEst ? '; hypotheek volgens het schema' : '') }]);
+    });
+    blank(VM); VM.rows.push([{ v: 'Spaarvermogen = spaargeld volgend jaar − spaargeld dit jaar + extra aflossing + investeringen − giften. Vermogen = spaargeld + WOZ − hypotheek, op 1 januari (WOZ: de beschikking van dat jaar; hypotheek: de stand op 31 december ervoor).' }]);
+  }
+
+  // ======== Hypotheek: aflosschema per maand ========
+  { const h = DATA.hyp || {}, pr = DATA.proj || {}, em = pr.em || 12, keep = !!pr.keep;
+    const raw = (DATA.vermRaw || []).slice().sort((a, b) => a.year - b.year), by = {}; raw.forEach(r => by[r.year] = r);
+    if (h.rente != null && h.einde) {
+      const HY = Sheet('Hypotheek', ['jaar', 'maand', 'stand begin', 'extra aflossing', 'stand na extra', 'resterende maanden', 'maandlast', 'rente', 'aflossing', 'stand eind', 'uitleg'], [7, 7, 14, 14, 14, 11, 12, 11, 11, 14, 70]);
+      HY.ncol = 9; HY.widths = [7, 7, 14, 14, 14, 11, 12, 11, 11, 14, 70];
+      HY.rows.push([{ v: 'rente per jaar' }, null, { v: h.rente, z: FMT.pct }, { v: 'einddatum' }, { v: new Date(h.einde).toISOString().slice(0, 10) }]);
+      const RR = 'C2', r = h.rente / 12, eY = new Date(h.einde).getUTCFullYear(), eM = new Date(h.einde).getUTCMonth();
+      const ann = (H, n) => H <= 0 ? 0 : (r === 0 ? H / n : H * r / (1 - Math.pow(1 + r, -n)));
+      const anc = hypAnchor(), lastAct = Math.max(-Infinity, ...raw.filter(x => x._xls && x._xls.rente != null && x._xls.hyp != null).map(x => x.year));
+      blank(HY);
+      const sums = [];
+      for (const row of raw) {
+        const prev = by[row.year - 1];
+        if (row.year <= lastAct || !prev || prev.hyp == null || !(row.est && row.est.rente)) continue;
+        let H = prev.hyp, n = Math.max(1, (eY - row.year) * 12 + eM), A = ann(H, n);
+        const extra = row.extra || 0, emY = row.extraMaand >= 1 && row.extraMaand <= 12 ? Math.round(row.extraMaand) : em, useA = anc && anc.y === row.year;
+        const r0 = HY.rows.length + 1; let prevAref = null, prevEnd = null;
+        for (let m = 1; m <= 12 && (H > 0 || (useA && m <= anc.m)); m++) {
+          const k = HY.rows.length + 1; let begin, note = '';
+          if (useA && m === anc.m) { H = anc.H; A = ann(H, n); begin = { v: H, z: FMT.eur }; note = 'stand volgens de geldverstrekker'; prevAref = null; }
+          else begin = prevEnd ? { f: prevEnd, v: H, z: FMT.eur } : { v: H, z: FMT.eur };
+          if (!prevEnd && !note) note = `stand op 31-12-${prev.year}`;
+          const ex = m === emY && extra > 0 && !extraInAnchor(anc, row.year, emY) ? extra : 0;
+          if (ex) { H = Math.max(0, H - ex); if (!keep) { A = ann(H, n); prevAref = null; } note = note || 'extra aflossing'; }
+          const Aform = prevAref && !(useA && m === anc.m) ? prevAref : `IF(E${k}<=0,0,E${k}*${RR}/12/(1-(1+${RR}/12)^(-F${k})))`;
+          if (H <= 0) { n = Math.max(1, n - 1); HY.rows.push([{ v: row.year }, { v: m }, begin, { v: ex, z: FMT.eur }, { f: `MAX(0,C${k}-D${k})`, v: 0, z: FMT.eur }]); prevEnd = `E${k}`; continue; }
+          const i = H * r, a = Math.min(H, A - i);
+          HY.rows.push([{ v: row.year }, { v: m }, begin, { v: ex, z: FMT.eur }, { f: `MAX(0,C${k}-D${k})`, v: H, z: FMT.eur }, { v: n }, { f: Aform, v: A, z: FMT.eur },
+            { f: `E${k}*${RR}/12`, v: i, z: FMT.eur }, { f: `MIN(E${k},G${k}-H${k})`, v: a, z: FMT.eur }, { f: `E${k}-I${k}`, v: H - a, z: FMT.eur }, { v: note }]);
+          H -= a; n = Math.max(1, n - 1); prevAref = `G${k}`; prevEnd = `J${k}`;
+        }
+        const r1 = HY.rows.length, k = r1 + 1;
+        HY.rows.push([{ v: row.year }, { v: 'totaal' }, null, { f: `SUM(D${r0}:D${r1})`, z: FMT.eur }, null, null, null, { f: `SUM(H${r0}:H${r1})`, v: row.rente, z: FMT.eur }, { f: `SUM(I${r0}:I${r1})`, z: FMT.eur }, null, { v: `controle rente: de app ${eur(row.rente)}` }]);
+        HY.rows.push([{ v: row.year }, { v: 'verschil' }, null, null, null, null, null, { f: `H${k}-${row.rente}`, z: FMT.eur }, null, null, { v: 'hoort 0 te zijn' }]);
+        blank(HY);
+        if (H <= 0) break;
+      }
+      HY.rows.push([{ v: `Annuïteit: maandlast = stand × rente/12 ÷ (1 − (1 + rente/12)^−resterende maanden). Na een extra aflossing rekent de app de maandlast opnieuw uit${keep ? ' (hier: maandlast gelijk, de looptijd wordt korter)' : ''}. Alleen de jaren die de app schat; werkelijke jaren komen uit vermogen IB.` }]);
+    }
+  }
+
   // ======== Parameters ========
   const PA = { name: 'Parameters', rows: [[{ v: 'naam (in de app)' }, { v: 'naam in de Excel' }, { v: Y }, { v: Y1 }]], widths: [52, 30, 12, 12] };
   for (const { src, key } of parRows) {
@@ -4663,6 +4723,8 @@ function exportBerekening() {
     'Nu: alle posten van de Nu-tab; berekende posten verwijzen met een formule naar de berekening op de andere bladen.',
     'Prognose sparen: hoe de app het spaarvermogen van de komende jaren schat.',
     'Pensioen: van ABP-pensioen en AOW naar netto, voor verwacht, tegenvallend en meevallend.',
+    'Vermogen: spaarvermogen en vermogen per jaar uit vermogen IB.',
+    'Hypotheek: het aflosschema per maand voor de jaren die de app schat, met de extra aflossingen.',
     'Parameters: alle gebruikte parameters per jaar. Pas je er hier een aan, dan zie je meteen het effect (de app zelf leest alleen je eigen Excel).',
     '',
     'Niet als formule: de som van de maanden in de aangifte (die rekent de app per maand uit, zie Netto loon voor één maand), de prognose van het netto inkomen en de inflatie. Die staan er als getal in.',
@@ -4936,7 +4998,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-28 08:30';
+const APP_VERSION = '2026-12-28 09:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
