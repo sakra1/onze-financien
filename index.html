@@ -682,7 +682,7 @@ section.swiping .pinned-row { visibility: hidden; }
         </div>
         <div class="legend" id="opLegend"></div>
         <div class="chart" id="opChart"></div>
-        <div class="note" id="opNote">Loonheffing = bruto − netto − ouderdomspensioenpremie, dus inclusief de premies voor arbeidsongeschiktheid en AOV (zoals in het notebook). Pensioenpremies uit het tabblad pensioen.</div>
+        <div class="note" id="opNote">Pensioenpremie = alle premies uit het tabblad pensioen: ouderdoms- en nabestaandenpensioen, VUT en flexibel pensioen (tot 2014), arbeidsongeschiktheid (AAOP, IPAP) en AOV. Na het laatste jaar in dat tabblad schat de app ze met de ABP-regels uit de parameters. Loonheffing en overige premies = bruto − netto − pensioenpremie.</div>
       </div>
     </div>
 
@@ -986,11 +986,14 @@ function alignVerm(raw) {
 function parsePensioen(aoa) {
   const head = (aoa[0] || []).map(lc);
   const cy = head.indexOf('year'), cs = head.indexOf('op_s'), ce = head.indexOf('op_e');
+  // alle premiekolommen per persoon (OP, IP_BW, VUT, FP, AAOP, IPAP, AOV): voor de grafiek Waar gaat je salaris heen
+  const allS = head.map((h, i) => /_s$/.test(h) ? i : -1).filter(i => i >= 0), allE = head.map((h, i) => /_e$/.test(h) ? i : -1).filter(i => i >= 0);
+  const sum = (r, cs) => cs.reduce((a, i) => a + (num(r[i]) || 0), 0);
   const out = {};
   if (cy < 0) return out;
   for (let i = 1; i < aoa.length; i++) {
     const r = aoa[i] || []; const y = num(r[cy]); if (y == null) continue;
-    out[y] = { S: cs >= 0 ? num(r[cs]) || 0 : 0, E: ce >= 0 ? num(r[ce]) || 0 : 0 };
+    out[y] = { S: cs >= 0 ? num(r[cs]) || 0 : 0, E: ce >= 0 ? num(r[ce]) || 0 : 0, SA: sum(r, allS), EA: sum(r, allE) };
   }
   return out;
 }
@@ -1664,11 +1667,11 @@ function estPens() {
       const rows = DATA.hist.filter(r => new Date(r.d).getUTCFullYear() === y && r[per[w].f] > 0 && r[per[w].b] != null);
       if (rows.length < 12) continue;
       const jan = rows[0], grond = abpGrond(jan[per[w].b], jan[per[w].f]);
-      let op = 0;
+      let op = 0, all = 0;
       const Py = bnP(y);
       // tot en met 2026 telt het salaris van januari het hele jaar, vanaf 2027 het salaris en de toelage van elke maand (zie calcNet)
-      for (const r of rows) op += calcNet({ ...x, grondFull: grond, f: r[per[w].f], full: r[per[w].b] / r[per[w].f], toelage: r[per[w].t] || 0 }, Py).op;
-      (out[y] = out[y] || { S: 0, E: 0 })[w] = op;
+      for (const r of rows) { const c = calcNet({ ...x, grondFull: grond, f: r[per[w].f], full: r[per[w].b] / r[per[w].f], toelage: r[per[w].t] || 0 }, Py); op += c.op; all += c.premies; }
+      (out[y] = out[y] || { S: 0, E: 0, SA: 0, EA: 0 })[w] = op; out[y][w + 'A'] = all;
       (est[y] = est[y] || {})[w] = true;
     }
   }
@@ -3441,7 +3444,9 @@ function renderOpbouw() {
   for (const y of ys) {
     const br = who === 'S' ? A[y].sb : who === 'E' ? A[y].eb : A[y].tb;
     const ne = who === 'S' ? A[y].sn : who === 'E' ? A[y].en : A[y].tn;
-    const op = who === 'S' ? P[y].S : who === 'E' ? P[y].E : P[y].S + P[y].E;
+    // alle pensioenpremies (ouderdom, nabestaanden, VUT/FP, arbeidsongeschiktheid, AOV); zonder die kolommen alleen het OP
+    const pa = k => P[y][k + 'A'] ?? P[y][k];
+    const op = who === 'S' ? pa('S') : who === 'E' ? pa('E') : pa('S') + pa('E');
     if (!br) continue;
     const f = pct ? 100 / br : 1;
     parts.n[y] = ne * f; parts.p[y] = op * f; parts.b[y] = (br - ne - op) * f;
@@ -4998,7 +5003,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2026-12-28 09:30';
+const APP_VERSION = '2026-12-28 09:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
