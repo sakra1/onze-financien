@@ -1915,7 +1915,8 @@ function renderSchattingen() {
   const raw = (DATA.vermRaw || []).slice().sort((a, b) => a.year - b.year), by = {}; raw.forEach(r => by[r.year] = r);
   const vb = {}; (DATA.verm || []).forEach(v => vb[v.year] = v);
   const PE = DATA.pensEst || {};
-  const ys = [...new Set(raw.filter(r => Object.keys(r.est || {}).length || r.svEst != null || (vb[r.year] && vb[r.year].wozEst)).map(r => r.year).concat(Object.keys(PE).map(Number)))].sort((a, b) => a - b);
+  // t/m volgend jaar: de rij daarna bestaat alleen om het spaargeld op 1 januari vast te houden, en daarvoor is verder nauwelijks iets bekend
+  const ys = [...new Set(raw.filter(r => Object.keys(r.est || {}).length || r.svEst != null || (vb[r.year] && vb[r.year].wozEst)).map(r => r.year).concat(Object.keys(PE).map(Number)))].filter(y => y <= THIS_YEAR + 1).sort((a, b) => a - b);
   $('#sec-schat').hidden = !ys.length;
   if (!ys.length) { host.innerHTML = ''; } else {
     const n = v => v == null ? '–' : NUM0.format(Math.round(v));
@@ -5031,7 +5032,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 09:40';
+const APP_VERSION = '2027-01-01 09:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
