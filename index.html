@@ -5008,7 +5008,7 @@ function openReport(Y) {
 
   const est = v0.wozEst || v1.wozEst;
   const sVm = sec('vm', 'Vermogen', tbl(['', `1 jan ${Y}`, `1 jan ${Y + 1}`, 'verschil'], vmRows) + `<div class="rp-chart" id="rpVerm"></div><div class="rp-leg"><i style="--c:var(--s3)"></i>Vermogen <i style="--c:var(--s1)"></i>Spaargeld <i style="--c:var(--s2)"></i>Hypotheek</div>`,
-    `Vermogen = spaargeld + WOZ-waarde − hypotheek, op 1 januari. Spaarpolissen buiten de Excel tellen niet mee.${est ? ' * WOZ geschat door de app (de beschikking is er nog niet).' : ''} De groei komt uit sparen, aflossen en de waardeontwikkeling van het huis.${pensNote}`);
+    `Vermogen = spaargeld + WOZ-waarde − hypotheek, op 1 januari. Spaarpolissen buiten de Excel tellen niet mee.${est ? ` * WOZ geschat door de app (de beschikking is er nog niet)${v1.wozHow ? ': ' + esc(v1.wozHow) : ''}.` : ''} De groei komt uit sparen, aflossen en de waardeontwikkeling van het huis.${pensNote}`);
   // ---- hypotheek ----
   const sHy = r.hyp != null || r.rente != null ? sec('hy', 'Hypotheek', tbl(['', String(Y)], [
     row(['Stand 1 januari', eur(v0.hyp)]), row(['Betaalde rente', eur(r.rente)]), row(['Gewone aflossing', eur(r.aflossing)]),
@@ -5313,7 +5313,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 16:40';
+const APP_VERSION = '2027-01-01 16:50';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
