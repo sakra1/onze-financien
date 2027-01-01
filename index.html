@@ -4996,7 +4996,8 @@ function openReport(Y) {
       if (b && f && b[0] && f[0] && f[1]) { const g = (b[1] / f[1]) / (b[0] / f[0]) - 1; if (Math.abs(g) > 0.003) vt.push(`Het salaris van ${n} (omgerekend naar voltijd) ${g > 0 ? 'steeg' : 'daalde'} in de loop van het jaar met ${pct(Math.abs(g)).replace(/^[+−]/, '')}.`); }
     }
     if (a0) vt.push(`Samen kwam er ${eur(a.tn)} netto binnen, ${a.tn >= a0.tn ? eur(a.tn - a0.tn) + ' meer' : eur(a0.tn - a.tn) + ' minder'} dan in ${Y - 1}${infl != null ? `, bij een inflatie van ${pct(infl)}` : ''}.`);
-    if (sv != null) vt.push(`Jullie hielden ${eur(sv)} over (${PCT0.format(sq)}). Daarvan ging ${r.extra ? eur(r.extra) + ' naar een extra aflossing' : 'niets naar extra aflossing'}${r.invest ? `, ${eur(r.invest)} naar investeringen` : ''} en groeide het spaargeld met ${eur((v1.spaar || 0) - (v0.spaar || 0))}${r.giften ? `, mede door ${eur(r.giften)} aan giften` : ''}.`);
+    if (sv != null) { const g_ = r.giften || 0, parts = [r.extra ? `${eur(r.extra)} extra aflossing` : '', r.invest ? `${eur(r.invest)} investeringen` : '', `${eur((v1.spaar || 0) - (v0.spaar || 0))} ${(v1.spaar || 0) >= (v0.spaar || 0) ? 'erbij op' : 'af van'} de spaarrekening`].filter(Boolean);
+      vt.push(`Van jullie inkomen hielden jullie ${eur(sv)} over (${PCT0.format(sq)}).${g_ ? ` Samen met ${eur(g_)} aan giften was er ${eur(sv + g_)} te besteden:` : ' Dat ging naar:'} ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' en ' + parts[parts.length - 1] : parts[0]}.`); }
     if (r.extra && v1.hyp != null) vt.push(`De hypotheek daalde van ${eur(v0.hyp)} naar ${eur(v1.hyp)}${r.maandlast ? `; de maandlast is nu ${eur(r.maandlast)}` : ''}.`);
     if (v0.woz && v1.woz && Math.abs(v1.woz - v0.woz) > 1) vt.push(`De WOZ-waarde ${v1.woz > v0.woz ? 'steeg' : 'daalde'} met ${eur(Math.abs(v1.woz - v0.woz))}${v1.wozEst ? ' (geschat)' : ''}.`);
     if (net0 != null && net1 != null) vt.push(`Per saldo groeide het vermogen met ${eur(net1 - net0)} tot ${eur(net1)}${pvT > 0 ? `, of ongeveer ${eur(net1 + pvT)} als je het opgebouwde pensioen meetelt` : ''}.`);
@@ -5313,7 +5314,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 16:50';
+const APP_VERSION = '2027-01-01 17:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
