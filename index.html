@@ -2670,6 +2670,16 @@ function initInUit() {
   const mk = kind => i => { const a = appInUit(i, kind); return a && isFinite(a.amount) ? { ...i, amount: a.amount, per: a.per, orig: a.amount, app: a.how, xls: i.xlsEmpty ? null : i.amount, xlsPer: i.per } : { ...i, orig: i.amount }; };
   UI.inuitEdits = { uit: DATA.inuit.uit.filter(p => postOn(p, nowMonth())).map(mk('uit')), inn: DATA.inuit.inn.filter(p => postOn(p, nowMonth())).map(mk('inn')) };
 }
+// berekende posten opnieuw uitrekenen als er iets veranderd is (bijvoorbeeld de geschatte WOZ zodra de live CBS-cijfers binnen zijn);
+// een post die je in de app zelf hebt aangepast, blijft staan
+function refreshAppPosts() {
+  if (!UI.inuitEdits || !DATA || !DATA.inuit) return;
+  for (const kind of ['uit', 'inn']) for (const it of UI.inuitEdits[kind]) {
+    if (!it.app || it.amount !== it.orig) continue;
+    const a = appInUit(it, kind); if (!a || !isFinite(a.amount)) continue;
+    it.amount = it.orig = a.amount; it.per = a.per; it.app = a.how;
+  }
+}
 function inuitTotals() {
   const E = UI.inuitEdits || { uit: [], inn: [] };
   const uit = E.uit.reduce((s, i) => s + i.amount * PER[i.per], 0);
@@ -4933,6 +4943,7 @@ function renderAll() {
   if (!DATA) return;
   initChartTools();
   recomputeVerm();
+  try { refreshAppPosts(); } catch (e) { console.error(e); }
   renderWerkelijk();
   renderKpis(); renderBNInputs(); renderBN(); renderMaand();
   renderCharts();
@@ -5009,7 +5020,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 07:40';
+const APP_VERSION = '2027-01-01 08:00';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
