@@ -475,7 +475,7 @@ section.swiping .pinned-row { visibility: hidden; }
 .lane-h::before { content: ''; width: 10px; height: 3px; border-radius: 2px; background: var(--c); }
 .stickyctl-spacer { display: none; }
 .stickyctl-spacer.on { display: block; }
-.item.has-how{cursor:pointer}.item-how{display:block;margin-top:3px;line-height:1.35;white-space:normal}.how-tog{opacity:.7}
+.item.has-how{cursor:pointer}.item-how{display:block;margin-top:3px;line-height:1.35;white-space:normal}.item-how[hidden]{display:none}.how-tog{opacity:.7}
 </style>
 </head>
 <body>
@@ -2653,7 +2653,7 @@ function appInUit(item, kind) {
       const c = ibEwCost(THIS_YEAR); if (c == null) return null;
       const I = ibBest(THIS_YEAR).I || {}, raw = (DATA.vermRaw || []).find(r => r.year === THIS_YEAR), vb = (DATA.verm || []).find(v => v.year === THIS_YEAR - 1);
       const wozTxt = I.woz ? `WOZ ${eur(I.woz)}${raw && raw.woz != null ? ' (beschikking ' + THIS_YEAR + ')' : vb && vb.wozEst ? ', geschat: ' + String(vb.wozHow || '').replace(/^WOZ /, '') : ''}. Forfait ${eur(I.ewf)}, rente ${eur(I.rente)}. ` : '';
-      return { amount: c, per: 'jaar', how: `${wozTxt}Aangifte ${THIS_YEAR}: eigenwoningforfait min hypotheekrente en Hillen-aftrek (${PCT1.format(hillenPct(THIS_YEAR))}, verdwijnt stap voor stap tot 2041). Negatief = de rente-aftrek levert meer op dan het forfait kost. Dit bedrag zit niet in de belastingteruggaaf bij de inkomsten.` };
+      return { amount: c, per: 'jaar', how: `${wozTxt}Aangifte ${THIS_YEAR}: eigenwoningforfait min hypotheekrente en Hillen-aftrek (${PCT1.format(hillenPct(THIS_YEAR))}, verdwijnt stap voor stap tot 2041). Negatief = de rente-aftrek levert meer op dan het forfait kost. De belastingteruggaaf bij de inkomsten is zonder de eigen woning berekend, zodat dit bedrag niet dubbel telt.` };
     } else if (/^hypotheek/.test(l)) {
       const raw = DATA.vermRaw || [], by = {}; raw.forEach(r => by[r.year] = r);
       const row = by[THIS_YEAR], prev = by[THIS_YEAR - 1], rente = DATA.hyp && DATA.hyp.rente, einde = DATA.hyp && DATA.hyp.einde;
@@ -5028,7 +5028,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 09:10';
+const APP_VERSION = '2027-01-01 09:20';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
