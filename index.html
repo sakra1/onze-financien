@@ -491,7 +491,17 @@ body.report-open #report { display: block; position: fixed; inset: 0; overflow: 
 .rp-sub { color: #4b5866; font-size: 13px; }
 .rp-sec { margin-top: 22px; }
 .rp-sec h2 { font-size: 17px; color: #14324f; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid #dfe4ea; }
-.rp-note { font-size: 12px; line-height: 1.5; color: #2b4a6a; margin: 10px 0 0; background: #eaf2fb; border-left: 3px solid #8fb8e6; border-radius: 6px; padding: 8px 11px; }
+.rp-note { font-size: 12px; line-height: 1.5; color: #2b4a6a; margin: 10px 0 0; background: #f3f7fc; border-left: 3px solid #8fb8e6; border-radius: 6px; padding: 8px 11px; }
+.rp-note b { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #14324f; margin-bottom: 2px; }
+.rp-intro { margin: 0 0 10px; }
+.rp-fig { margin: 16px 0 0; }
+.rp-ft { font-weight: 600; font-size: 13px; color: #14324f; }
+.rp-fig .rp-chart { margin-top: 6px; }
+.rp-cap { font-size: 12px; color: #4b5866; margin: 4px 0 0; font-style: italic; }
+.rp-sum { margin-top: 18px; background: #eaf2fb; border: 1px solid #cfe0f3; border-radius: 12px; padding: 14px 18px 10px; }
+.rp-sum h2 { font-size: 17px; color: #14324f; margin: 0 0 6px; }
+.rp-sum ul { margin: 0; padding-left: 18px; }
+.rp-sum li { margin: 0 0 6px; }
 .rp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 560px) { .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-page { padding: 20px 14px; border-radius: 0; margin-top: 0; } }
 .rp-tile { background: #f3f5f8; border-radius: 10px; padding: 10px 12px; }
@@ -525,8 +535,10 @@ body.report-open #report { display: block; position: fixed; inset: 0; overflow: 
   body.report-open #report { position: static; overflow: visible; background: #fff; }
   .rp-bar { display: none !important; }
   .rp-page { max-width: none; margin: 0; padding: 0; border-radius: 0; }
-  .rp-sec { break-inside: avoid; page-break-inside: avoid; }
-  .rp-tile, .rp-note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rp-sec h2, .rp-intro { break-after: avoid; page-break-after: avoid; }
+  .rp-keep, .rp-tw, .rp-note, .rp-tiles { break-inside: avoid; page-break-inside: avoid; }
+  .rp-tile, .rp-note, .rp-sum { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rp-sum, .rp-fig { break-inside: avoid; page-break-inside: avoid; }
   .rp-stack span, .rp-leg i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
@@ -4869,7 +4881,14 @@ function openReport(Y) {
   const gN = a0 ? a.tn / a0.tn - 1 : null, kk = gN != null && infl != null ? (1 + gN) / (1 + infl) - 1 : null;
   const PXy = typeof pctFor === 'function' ? pctFor(Y) : null, pos = PXy ? pctPos(a.tb, PXy) : null;
   const net0 = v0.net, net1 = v1.net;
-  const sec = (id, t, body, note) => `<section class="rp-sec" id="rp-${id}"><h2>${t}</h2>${body}${note ? `<p class="rp-note">${note}</p>` : ''}</section>`;
+  // kop, inleiding en tabel blijven bij elkaar op één pagina; een figuur mag op de volgende pagina beginnen
+  const sec = (id, t, body, note, intro) => {
+    const i = body.indexOf('<figure'), head = i < 0 ? body : body.slice(0, i), rest = i < 0 ? '' : body.slice(i);
+    const nt = note ? `<div class="rp-note"><b>Toelichting</b>${note}</div>` : '';
+    return `<section class="rp-sec" id="rp-${id}"><div class="rp-keep"><h2>${t}</h2>${intro ? `<p class="rp-intro">${intro}</p>` : ''}${head}${rest ? '' : nt}</div>${rest}${rest ? nt : ''}</section>`;
+  };
+  let figN = 0;
+  const fig = (id, title, caption, legend) => `<figure class="rp-fig"><figcaption class="rp-ft">Figuur ${++figN} · ${title}</figcaption><div class="rp-chart" id="${id}"></div>${legend ? `<div class="rp-leg">${legend}</div>` : ''}${caption ? `<p class="rp-cap">${caption}</p>` : ''}</figure>`;
   const tbl = (head, rowsH, cls = '') => `<div class="rp-tw"><table class="rp-t ${cls}"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rowsH.map(rw => `<tr${rw.cls ? ` class="${rw.cls}"` : ''}>${rw.map((c, i) => `<td${i ? ' class="n"' : ''}>${c ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const row = (cells, cls) => { const x = cells.slice(); x.cls = cls; return x; };
   const eurS = v => v == null || !isFinite(v) ? '–' : (v < 0 ? '−' : '') + eur(Math.abs(v));
@@ -4897,8 +4916,9 @@ function openReport(Y) {
     row(['Gemiddelde fte', avg('fs') != null ? NUM1f(avg('fs'), 2) : '–', avg('fe') != null ? NUM1f(avg('fe'), 2) : '–', '', '']),
   ];
   if (avg('ts')) inkRows.push(row(['Toelage per maand (gemiddeld)', eur(avg('ts')), avg('te') ? eur(avg('te')) : '–', '', '']));
-  const sInk = sec('ink', 'Inkomen', tbl(['', 'Sander', 'Ellen', 'Samen', `t.o.v. ${Y - 1}`], inkRows) + `<div class="rp-chart" id="rpMaand"></div><div class="rp-leg"><i style="--c:var(--s1)"></i>Sander <i style="--c:var(--s2)"></i>Ellen</div>`,
-    `Bruto inclusief vakantiegeld, eindejaarsuitkering, DCA en eenmalige uitkeringen; netto is wat er op de rekening kwam. De grafiek toont het netto per maand: in mei het vakantiegeld, in november/december de eindejaarsuitkering.`);
+  const sInk = sec('ink', 'Inkomen', tbl(['', 'Sander', 'Ellen', 'Samen', `t.o.v. ${Y - 1}`], inkRows) + fig('rpMaand', `Netto inkomen per maand in ${Y}`, `De twee uitschieters zijn het vakantiegeld in mei en de eindejaarsuitkering in november. Gemiddeld kwam er ${eur(a.tn / 12)} per maand binnen.`, '<i style="--c:var(--s1)"></i>Sander <i style="--c:var(--s2)"></i>Ellen'),
+    'Bruto is inclusief vakantiegeld, eindejaarsuitkering, DCA en eenmalige uitkeringen; netto is wat er op de rekening kwam. Fte en toelage zijn gemiddelden over het jaar.',
+    a0 ? `Samen verdienden jullie ${eur(a.tb)} bruto, ${ch(a.tb, a0.tb)} ten opzichte van ${Y - 1}. Netto was dat ${eur(a.tn)} (${ch(a.tn, a0.tn)}).${infl != null ? ` De inflatie was ${pct(infl)}, dus de koopkracht ${kk >= 0 ? 'steeg' : 'daalde'} met ${pct(Math.abs(kk)).replace(/^[+−]/, '')}.` : ''}` : '');
 
   // ---- van bruto naar netto ----
   const split = w => { const b = w === 'S' ? a.sb : a.eb, n = w === 'S' ? a.sn : a.en, p = prem(w); return { b, n, p, l: b - n - p }; };
@@ -4906,7 +4926,8 @@ function openReport(Y) {
   const bar = x => x.b > 0 ? `<div class="rp-stack"><span style="width:${x.n / x.b * 100}%;background:var(--s3)"></span><span style="width:${x.p / x.b * 100}%;background:var(--s1)"></span><span style="width:${x.l / x.b * 100}%;background:var(--s4)"></span></div>` : '';
   const bnRows = [['Sander', sS], ['Ellen', sE], ['Samen', sT]].map(([n, x]) => row([`${n}${bar(x)}`, `${eur(x.n)}<br><span class="rp-m">${PCT0.format(x.n / x.b)}</span>`, `${eur(x.p)}<br><span class="rp-m">${PCT0.format(x.p / x.b)}</span>`, `${eur(x.l)}<br><span class="rp-m">${PCT0.format(x.l / x.b)}</span>`]));
   const sBN = sec('bn', 'Van bruto naar netto', tbl(['', 'Netto', 'Pensioenpremie', 'Loonheffing en overige premies'], bnRows, 'rp-bn') + `<div class="rp-leg"><i style="--c:var(--s3)"></i>Netto <i style="--c:var(--s1)"></i>Pensioenpremie <i style="--c:var(--s4)"></i>Loonheffing en overige premies</div>`,
-    'Pensioenpremie: het werknemersdeel van alle premies uit het tabblad pensioen (ouderdom, nabestaanden, arbeidsongeschiktheid, AOV). Loonheffing en overige premies: bruto − netto − pensioenpremie.');
+    'Pensioenpremie: het werknemersdeel van alle premies uit het tabblad pensioen (ouderdom, nabestaanden, arbeidsongeschiktheid, AOV). Loonheffing en overige premies: bruto − netto − pensioenpremie. De balkjes tonen de verhouding per persoon.',
+    `Van elke euro die jullie bruto verdienden, kwam gemiddeld ${Math.round(sT.n / sT.b * 100)} cent op de rekening. ${Math.round(sT.p / sT.b * 100)} cent ging naar pensioen en ${Math.round(sT.l / sT.b * 100)} cent naar loonheffing en premies.`);
 
   // ---- belasting ----
   let sIB = '';
@@ -4917,7 +4938,8 @@ function openReport(Y) {
     ibRows.splice(2, 0, row(['Hypotheekrente (aftrek)', eurS(-I.rente * I.shS), eurS(-I.rente * (1 - I.shS)), eurS(-I.rente)]));
     let ewTxt = ''; try { IB_NOEW = true; const I0 = ibBest(Y).I; IB_NOEW = false; const t0 = ['S', 'E'].reduce((s, w) => s + ((I0.p[w] || {}).eff || 0), 0); ewTxt = ` Zonder eigen woning was de uitkomst ${eur(t0)} geweest: de woning ${t0 - agT >= 0 ? 'kostte' : 'leverde'} per saldo ${eur(Math.abs(t0 - agT))} aan belasting${t0 - agT >= 0 ? '' : ' op'}.`; } catch (e) { IB_NOEW = false; }
     sIB = sec('ib', `Aangifte inkomstenbelasting ${Y}`, tbl(['', 'Sander', 'Ellen', 'Samen'], ibRows),
-      `Zoals de app de aangifte berekent, met de eigen woning voor ${PCT0.format(I.shS)} bij Sander (de gunstigste verdeling). WOZ ${eur(I.woz)}, rente ${eur(I.rente)}.${ewTxt} Kleine verschillen met de echte aanslag ontstaan door afronding en posten die de app niet kent.`);
+      `Zoals de app de aangifte berekent, met de eigen woning voor ${PCT0.format(I.shS)} bij Sander (de gunstigste verdeling). WOZ ${eur(I.woz)}, rente ${eur(I.rente)}. Kleine verschillen met de echte aanslag ontstaan door afronding en posten die de app niet kent.`,
+      `Over ${Y} ${agT >= 0 ? `krijgen jullie naar verwachting ${eur(agT)} terug` : `moeten jullie naar verwachting ${eur(-agT)} bijbetalen`}: er is door het jaar heen ${agT >= 0 ? 'iets te veel' : 'iets te weinig'} loonheffing ingehouden.${ewTxt}`);
   }
 
   // ---- sparen en uitgaven ----
@@ -4935,8 +4957,11 @@ function openReport(Y) {
     row(['Giften ontvangen', ...yrs.map(y => eur((by[y] || {}).giften || 0))]),
     row(['Spaargeld 31 december', ...yrs.map(y => eur(V[y + 1].spaar))], 'b'),
   ];
-  const sSp = sec('sp', 'Sparen en uitgaven', tbl(['', ...yrs.map(String)], spRows) + `<div class="rp-chart" id="rpSpaar"></div>`,
-    `Spaarvermogen = spaargeld eind van het jaar − spaargeld begin + extra aflossing + investeringen − giften: wat jullie overhielden, ongeacht waar het naartoe ging. De uitgaven zijn afgeleid: netto inkomen min spaarvermogen, rente en aflossing (dus inclusief alles wat niet apart in de Excel staat, zoals kinderbijslag en belastingteruggaaf). De grafiek toont het spaarvermogen van de afgelopen jaren.`);
+  const svHist = Object.keys(V).map(Number).filter(y => y > Y - 10 && y <= Y && V[y + 1] && V[y].spaar != null && V[y + 1].spaar != null).sort((p, q) => p - q);
+  const svMax = svHist.length ? Math.max(...svHist.map(svY)) : null, svAvg = svHist.length ? svHist.reduce((t, y) => t + svY(y), 0) / svHist.length : null;
+  const sSp = sec('sp', 'Sparen en uitgaven', tbl(['', ...yrs.map(String)], spRows) + fig('rpSpaar', `Spaarvermogen per jaar, ${svHist[0]}–${Y}`, svHist.length > 2 ? `Wat jullie elk jaar overhielden van jullie inkomen, zonder giften. ${sv != null && Math.abs(sv - svMax) < 1 ? `${Y} was het hoogste van deze jaren.` : ''} Het gemiddelde over deze jaren is ${eur(svAvg)}.` : ''),
+    `Spaarvermogen = spaargeld eind van het jaar − spaargeld begin + extra aflossing + investeringen − giften: wat jullie van jullie inkomen overhielden, ongeacht waar het naartoe ging. De uitgaven zijn afgeleid: netto inkomen min spaarvermogen, rente en aflossing. Daarin zit dus alles wat niet apart in de Excel staat, ook de kinderbijslag en de belastingteruggaaf (als negatieve uitgave).`,
+    sv != null ? `Jullie hielden ${eur(sv)} over, ${PCT0.format(sq)} van het netto inkomen${yrs.includes(Y - 1) ? ` (${Y - 1}: ${PCT0.format(svY(Y - 1) / A[Y - 1].tn)})` : ''}. Aan het huishouden gaven jullie ongeveer ${eur(uitg)} uit, ${eur(uitg / 12)} per maand.` : '');
 
   // ---- vermogen ----
   const vmRows = [
@@ -4985,6 +5010,7 @@ function openReport(Y) {
     ['Vermogen', 'vi', x => NUM1f(x, 1) + ' jaar', 'vermogen in jaren netto inkomen'],
     ['Groei vermogen', 'gr', x => pct(x), 'in dit jaar']];
   const sKg = k1 ? sec('kg', 'Kengetallen', tbl(['', String(Y), String(Y - 1), ''], kgDefs.map(([l, k, f, t]) => row([l, k1[k] == null ? '–' : f(k1[k]), k0 && k0[k] != null ? f(k0[k]) : '–', `<span class="rp-m" style="display:block;text-align:left;white-space:normal">${t}</span>`]))),
+    'De getallen zijn berekend uit dezelfde cijfers als de tabellen hierboven. Hypotheek en WOZ per 31 december; buffer = spaargeld gedeeld door de afgeleide uitgaven.',
     'Zoals een bedrijf zijn solvabiliteit en rendement noemt: een paar verhoudingsgetallen om jaren met elkaar en met gangbare normen te vergelijken.') : '';
 
   // ---- het jaar in het kort ----
@@ -5005,17 +5031,18 @@ function openReport(Y) {
     if (pos != null) vt.push(hl[hl.length - 1]);
     if (agT != null) vt.push(`Volgens de berekening van de app ${agT >= 0 ? `krijgen jullie ${eur(agT)} terug` : `betalen jullie ${eur(-agT)} bij`} over ${Y}.`);
   }
-  const sVt = vt.length ? sec('vt', `${Y} in het kort`, `<div class="rp-story">${vt.map(t => `<p>${t}</p>`).join('')}</div>`) : '';
+  const sVt = vt.length ? `<section class="rp-sum" id="rp-vt"><h2>Samenvatting ${Y}</h2><ul>${vt.map(t => `<li>${t}</li>`).join('')}</ul></section>` : '';
 
   const est = v0.wozEst || v1.wozEst;
-  const sVm = sec('vm', 'Vermogen', tbl(['', `1 jan ${Y}`, `1 jan ${Y + 1}`, 'verschil'], vmRows) + `<div class="rp-chart" id="rpVerm"></div><div class="rp-leg"><i style="--c:var(--s3)"></i>Vermogen <i style="--c:var(--s1)"></i>Spaargeld <i style="--c:var(--s2)"></i>Hypotheek</div>`,
-    `Vermogen = spaargeld + WOZ-waarde − hypotheek, op 1 januari. Spaarpolissen buiten de Excel tellen niet mee.${est ? ` * WOZ geschat door de app (de beschikking is er nog niet)${v1.wozHow ? ': ' + esc(v1.wozHow) : ''}.` : ''} De groei komt uit sparen, aflossen en de waardeontwikkeling van het huis.${pensNote}`);
+  const sVm = sec('vm', 'Vermogen', tbl(['', `1 jan ${Y}`, `1 jan ${Y + 1}`, 'verschil'], vmRows) + fig('rpVerm', 'Vermogen, spaargeld en hypotheek op 1 januari', `Het vermogen (groen) is spaargeld plus de waarde van het huis min de hypotheek. De hypotheek (oranje) is in tien jaar gedaald van ${eur((V[Math.max(Y - 9, Math.min(...Object.keys(V).map(Number)))] || {}).hyp)} naar ${eur(v1.hyp)}.`, '<i style="--c:var(--s3)"></i>Vermogen <i style="--c:var(--s1)"></i>Spaargeld <i style="--c:var(--s2)"></i>Hypotheek'),
+    `Vermogen = spaargeld + WOZ-waarde − hypotheek, op 1 januari. Spaarpolissen buiten de Excel tellen niet mee.${est ? ` * WOZ geschat door de app (de beschikking is er nog niet)${v1.wozHow ? ': ' + esc(v1.wozHow) : ''}.` : ''} ${pensNote}`,
+    net0 != null && net1 != null ? `Het vermogen groeide met ${eur(net1 - net0)} (${pct(net1 / net0 - 1)}) tot ${eur(net1)}. Daarvan kwam ${eur(sv)} uit sparen${v0.woz && v1.woz ? ` en ${eur(v1.woz - v0.woz)} uit de waardestijging van het huis` : ''}${r.giften ? `, en ${eur(r.giften)} uit giften` : ''}${r.invest ? `; ${eur(r.invest)} ging op aan investeringen` : ''}.` : '');
   // ---- hypotheek ----
   const sHy = r.hyp != null || r.rente != null ? sec('hy', 'Hypotheek', tbl(['', String(Y)], [
     row(['Stand 1 januari', eur(v0.hyp)]), row(['Betaalde rente', eur(r.rente)]), row(['Gewone aflossing', eur(r.aflossing)]),
     row(['Extra aflossing', eur(r.extra || 0) + (r.extra ? ` (${MAANDEN ? MAANDEN[(r.extraMaand || (DATA.proj && DATA.proj.em) || 12) - 1] : ''})` : '')]),
     row(['Stand 31 december', eur(r.hyp)], 'b'), row(['Maandlast eind van het jaar', eur(r.maandlast)])]),
-    r.hypHow ? esc(r.hypHow) + '.' : '') : '';
+    r.hypHow ? esc(r.hypHow) + '.' : '', r.extra ? `Met een extra aflossing van ${eur(r.extra)} daalde de hypotheek in één jaar met ${eur((v0.hyp || 0) - (r.hyp || 0))}. De rente-aftrek wordt daardoor kleiner: zie de aangifte.` : '') : '';
 
   // ---- pensioen ----
   let sPe = '';
@@ -5024,7 +5051,8 @@ function openReport(Y) {
     for (const [w, n] of [['S', 'Sander'], ['E', 'Ellen']]) { const p = pensPerson(w, Y); if (!p) continue; const nt = pensNet(p.exp, Q).net;
       pr.push(row([n, eur(prem(w)), eur(p.exp), eur(nt / 12), p.aow ? new Date(p.aow).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' }) : '–'])); }
     if (pr.length) sPe = sec('pe', 'Pensioen', tbl(['', `Premie ${Y}`, 'ABP verwacht (bruto/jaar)', 'Netto per maand met AOW', 'AOW vanaf'], pr),
-      'Premie: werknemersdeel van alle pensioenpremies in dit jaar. ABP verwacht: uit het pensioenoverzicht (parameters), in prijzen van nu. Netto per maand: ABP plus AOW voor samenwonenden, na belasting en Zvw-bijdrage, met de regels van dit jaar.');
+      'Premie: werknemersdeel van alle pensioenpremies in dit jaar. ABP verwacht: uit het pensioenoverzicht (parameters), in prijzen van nu. Netto per maand: ABP plus AOW voor samenwonenden, na belasting en Zvw-bijdrage, met de regels van dit jaar.',
+      `Samen betaalden jullie ${eur(prem('S') + prem('E'))} aan pensioenpremie. Wat dat later oplevert, staat hieronder per persoon.`);
   } catch (e) { }
 
   // ---- vooruitblik ----
@@ -5314,7 +5342,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 17:00';
+const APP_VERSION = '2027-01-01 17:30';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
