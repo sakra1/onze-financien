@@ -479,6 +479,55 @@ section.swiping .pinned-row { visibility: hidden; }
 .stickyctl-spacer { display: none; }
 .stickyctl-spacer.on { display: block; }
 .item.has-how{cursor:pointer}.item-how{display:block;margin-top:3px;line-height:1.35;white-space:normal}.item-how[hidden]{display:none}.how-tog{opacity:.7}
+/* ===== Jaaroverzicht ===== */
+#report { display: none; }
+body.report-open { overflow: hidden; }
+body.report-open #report { display: block; position: fixed; inset: 0; overflow: auto; z-index: 1000; background: #e9edf2; -webkit-overflow-scrolling: touch; }
+.rp-bar { position: sticky; top: 0; z-index: 3; display: flex; gap: 8px; justify-content: flex-end; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); background: rgba(233,237,242,.94); backdrop-filter: blur(6px); }
+.rp-page { max-width: 760px; margin: 4px auto 40px; background: #fff; color: #12202e; padding: 26px 22px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+.rp-head { border-bottom: 2px solid #14324f; padding-bottom: 12px; margin-bottom: 8px; }
+.rp-kick { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #7a8693; }
+.rp-head h1 { margin: 2px 0 2px; font-size: 28px; color: #14324f; }
+.rp-sub { color: #4b5866; font-size: 13px; }
+.rp-sec { margin-top: 22px; }
+.rp-sec h2 { font-size: 17px; color: #14324f; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid #dfe4ea; }
+.rp-note { font-size: 12px; color: #4b5866; margin: 8px 0 0; }
+.rp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-page { padding: 20px 14px; border-radius: 0; margin-top: 0; } }
+.rp-tile { background: #f3f5f8; border-radius: 10px; padding: 10px 12px; }
+.rp-tile .l { font-size: 11.5px; color: #4b5866; }
+.rp-tile .v { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.rp-tile .s { font-size: 11.5px; color: #7a8693; margin-top: 2px; }
+.rp-hl { margin: 12px 0 0; padding-left: 18px; }
+.rp-hl li { margin: 3px 0; }
+.rp-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+.rp-t th { font-weight: 600; color: #4b5866; font-size: 12px; text-align: left; padding: 4px 6px; border-bottom: 1px solid #dfe4ea; }
+.rp-t td { padding: 4px 6px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
+.rp-t .n { text-align: right; white-space: nowrap; }
+.rp-t th.n { white-space: normal; }
+.rp-t tr.b td { font-weight: 700; }
+.rp-m { font-size: 11px; color: #7a8693; font-weight: 400; }
+.rp-stack { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 5px; max-width: 200px; }
+.rp-stack span { display: block; height: 100%; }
+.rp-leg { font-size: 12px; color: #4b5866; margin-top: 4px; }
+.rp-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin: 0 4px 0 10px; vertical-align: -1px; }
+.rp-leg i:first-child { margin-left: 0; }
+.rp-chart { margin: 12px 16px 0 0; position: relative; }
+.rp-tw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 560px) { .rp-t { font-size: 12px; } .rp-t td, .rp-t th { padding: 4px 4px; } }
+.rp-chart .tip { display: none !important; }
+.rp-foot { margin-top: 26px; padding-top: 8px; border-top: 1px solid #dfe4ea; font-size: 11px; color: #7a8693; }
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  html, body.report-open { overflow: visible !important; background: #fff !important; }
+  body.report-open > *:not(#report) { display: none !important; }
+  body.report-open #report { position: static; overflow: visible; background: #fff; }
+  .rp-bar { display: none !important; }
+  .rp-page { max-width: none; margin: 0; padding: 0; border-radius: 0; }
+  .rp-sec { break-inside: avoid; page-break-inside: avoid; }
+  .rp-tile { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rp-stack span, .rp-leg i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 </style>
 </head>
 <body>
@@ -511,6 +560,7 @@ section.swiping .pinned-row { visibility: hidden; }
     <div class="dp-row"><div><b>Samenvatting Ellen</b> <span class="small" id="stShare"></span></div><button class="btn sm" type="button" id="shareBtn">Bijwerken</button></div>
     <div class="small" id="loadMsg" role="status"></div>
     <div class="small" id="stWarn"></div>
+    <div class="dp-row"><div><b>Jaaroverzicht</b> <span class="small muted">alle cijfers en grafieken van een jaar, af te drukken of te bewaren als pdf</span></div><span style="display:flex;gap:6px;flex:none"><select id="reportYear" aria-label="Jaar" style="font:inherit;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></select><button class="btn sm" type="button" id="reportBtn">Maak</button></span></div>
     <div class="dp-row"><div><b>Berekeningen</b> <span class="small muted">alle berekeningen als Excel-formules, om na te lopen</span></div><button class="btn sm" type="button" id="calcXlsBtn">Download</button></div>
     <div class="dp-row"><div class="small">App-versie <span id="appVer"></span> <span class="muted" id="updMsg"></span></div><button class="btn sm" type="button" id="updBtn">Zoek update</button></div>
     <details class="dp-more" id="dpEst"><summary>Werkelijk en geschat</summary><div class="small" id="stEst"></div></details>
@@ -4786,6 +4836,175 @@ function exportBerekening() {
 }
 
 { const b = document.getElementById('calcXlsBtn'); if (b) b.addEventListener('click', () => { try { exportBerekening(); } catch (e) { alert('Maken van de berekeningen lukte niet: ' + e.message); } }); }
+/* ================= Jaaroverzicht =================
+   Een afdrukbaar overzicht van één afgesloten jaar: kerncijfers, inkomen, van bruto naar netto, belasting,
+   sparen, vermogen, hypotheek, pensioen en een korte vooruitblik. Afdrukken of bewaren als pdf via de knop bovenaan. */
+function reportYears() {
+  const A = yearAgg();
+  return Object.keys(A).map(Number).filter(y => A[y].n >= 12 && !A[y].prog && y < THIS_YEAR + 1).sort((a, b) => b - a);
+}
+function openReport(Y) {
+  const A = yearAgg(), a = A[Y], a0 = A[Y - 1];
+  if (!a) { alert('Voor ' + Y + ' zijn er geen salarisgegevens.'); return; }
+  const prevTheme = document.documentElement.getAttribute('data-theme');
+  document.documentElement.setAttribute('data-theme', 'light');
+  let R = document.getElementById('report');
+  if (!R) { R = document.createElement('div'); R.id = 'report'; document.body.appendChild(R); }
+  const pct = (x, d = 1) => x == null || !isFinite(x) ? '–' : (x >= 0 ? '+' : '−') + NUM1f(Math.abs(x) * 100, d) + '%';
+  const NUM1f = (v, d) => new Intl.NumberFormat('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  const ch = (n, o) => o ? pct(n / o - 1) : '–';
+  const by = {}; (DATA.vermRaw || []).forEach(r => by[r.year] = r);
+  const V = {}; (DATA.verm || []).forEach(v => V[v.year] = v);
+  const r = by[Y] || {}, v0 = V[Y] || {}, v1 = V[Y + 1] || {};
+  const rows = DATA.hist.filter(h => new Date(h.d).getUTCFullYear() === Y && !h.proj);
+  const avg = k => { const xs = rows.map(h => h[k]).filter(x => x != null && isFinite(x)); return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null; };
+  const P = DATA.pens && DATA.pens[Y] || {}, prem = w => P[w + 'A'] ?? P[w] ?? 0;
+  const sv = v1.spaar != null && v0.spaar != null ? v1.spaar - v0.spaar + (r.extra || 0) + (r.invest || 0) - (r.giften || 0) : null;
+  const uitg = sv != null ? a.tn - sv - (r.rente || 0) - (r.aflossing || 0) : null;
+  const sq = sv != null ? sv / a.tn : null;
+  let I = null; try { I = ibBest(Y).I; } catch (e) { }
+  const agT = I ? ['S', 'E'].reduce((s, w) => s + ((I.p[w] || {}).eff || 0), 0) : null;
+  const infl = CPI && CPI[Y] != null ? CPI[Y] / 100 : null;
+  const gN = a0 ? a.tn / a0.tn - 1 : null, kk = gN != null && infl != null ? (1 + gN) / (1 + infl) - 1 : null;
+  const PXy = typeof pctFor === 'function' ? pctFor(Y) : null, pos = PXy ? pctPos(a.tb, PXy) : null;
+  const net0 = v0.net, net1 = v1.net;
+  const sec = (id, t, body, note) => `<section class="rp-sec" id="rp-${id}"><h2>${t}</h2>${body}${note ? `<p class="rp-note">${note}</p>` : ''}</section>`;
+  const tbl = (head, rowsH, cls = '') => `<div class="rp-tw"><table class="rp-t ${cls}"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rowsH.map(rw => `<tr${rw.cls ? ` class="${rw.cls}"` : ''}>${rw.map((c, i) => `<td${i ? ' class="n"' : ''}>${c ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const row = (cells, cls) => { const x = cells.slice(); x.cls = cls; return x; };
+  const eurS = v => v == null || !isFinite(v) ? '–' : (v < 0 ? '−' : '') + eur(Math.abs(v));
+  const tile = (lab, val, sub) => `<div class="rp-tile"><div class="l">${lab}</div><div class="v">${val}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+
+  // ---- kerncijfers ----
+  const tiles = [
+    tile('Bruto inkomen samen', eur(a.tb), a0 ? `${ch(a.tb, a0.tb)} t.o.v. ${Y - 1}` : ''),
+    tile('Netto inkomen samen', eur(a.tn), a0 ? `${ch(a.tn, a0.tn)} t.o.v. ${Y - 1}` : ''),
+    tile('Spaarvermogen', eur(sv), sq != null ? `${PCT0.format(sq)} van het netto inkomen` : ''),
+    tile('Vermogen 1 januari', eur(net1), net0 != null && net1 != null ? `${net1 >= net0 ? '+' : '−'}${eur(Math.abs(net1 - net0))} in ${Y}` : ''),
+    tile(`Aangifte ${Y}`, agT == null ? '–' : (agT >= 0 ? eur(agT) + ' terug' : eur(-agT) + ' bijbetalen'), 'volgens de berekening van de app'),
+    tile('Hypotheek 31 december', eur(r.hyp), (r.extra ? `waarvan ${eur(r.extra)} extra afgelost` : '')),
+  ].join('');
+  const hl = [];
+  if (kk != null) hl.push(`Het netto inkomen steeg met ${pct(gN)}, de inflatie was ${pct(infl)}: jullie koopkracht ${kk >= 0 ? 'nam toe' : 'nam af'} met ${pct(kk).replace(/^[+−]/, '')}.`);
+  if (sv != null) hl.push(`Jullie spaarden ${eur(sv)}: ${PCT0.format(sq)} van wat er netto binnenkwam${r.extra ? `, waarvan ${eur(r.extra)} als extra aflossing op de hypotheek` : ''}.`);
+  if (pos != null) hl.push(`Met ${eur(a.tb)} bruto zat jullie huishouden rond percentiel ${Math.round(pos)} van alle huishoudens${PXy.est ? ' (geschat)' : ''}.`);
+  const sKern = sec('kern', `Kerncijfers ${Y}`, `<div class="rp-tiles">${tiles}</div>${hl.length ? `<ul class="rp-hl">${hl.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}`);
+
+  // ---- inkomen ----
+  const inkRows = [
+    row(['Bruto', eur(a.sb), eur(a.eb), eur(a.tb), a0 ? ch(a.tb, a0.tb) : '–']),
+    row(['Netto', eur(a.sn), eur(a.en), eur(a.tn), a0 ? ch(a.tn, a0.tn) : '–'], 'b'),
+    row(['Gemiddelde fte', avg('fs') != null ? NUM1f(avg('fs'), 2) : '–', avg('fe') != null ? NUM1f(avg('fe'), 2) : '–', '', '']),
+  ];
+  if (avg('ts')) inkRows.push(row(['Toelage per maand (gemiddeld)', eur(avg('ts')), avg('te') ? eur(avg('te')) : '–', '', '']));
+  const sInk = sec('ink', 'Inkomen', tbl(['', 'Sander', 'Ellen', 'Samen', `t.o.v. ${Y - 1}`], inkRows) + `<div class="rp-chart" id="rpMaand"></div><div class="rp-leg"><i style="--c:var(--s1)"></i>Sander <i style="--c:var(--s2)"></i>Ellen</div>`,
+    `Bruto inclusief vakantiegeld, eindejaarsuitkering, DCA en eenmalige uitkeringen; netto is wat er op de rekening kwam. De grafiek toont het netto per maand: in mei het vakantiegeld, in november/december de eindejaarsuitkering.`);
+
+  // ---- van bruto naar netto ----
+  const split = w => { const b = w === 'S' ? a.sb : a.eb, n = w === 'S' ? a.sn : a.en, p = prem(w); return { b, n, p, l: b - n - p }; };
+  const sS = split('S'), sE = split('E'), sT = { b: sS.b + sE.b, n: sS.n + sE.n, p: sS.p + sE.p, l: sS.l + sE.l };
+  const bar = x => x.b > 0 ? `<div class="rp-stack"><span style="width:${x.n / x.b * 100}%;background:var(--s3)"></span><span style="width:${x.p / x.b * 100}%;background:var(--s1)"></span><span style="width:${x.l / x.b * 100}%;background:var(--s4)"></span></div>` : '';
+  const bnRows = [['Sander', sS], ['Ellen', sE], ['Samen', sT]].map(([n, x]) => row([`${n}${bar(x)}`, `${eur(x.n)}<br><span class="rp-m">${PCT0.format(x.n / x.b)}</span>`, `${eur(x.p)}<br><span class="rp-m">${PCT0.format(x.p / x.b)}</span>`, `${eur(x.l)}<br><span class="rp-m">${PCT0.format(x.l / x.b)}</span>`]));
+  const sBN = sec('bn', 'Van bruto naar netto', tbl(['', 'Netto', 'Pensioenpremie', 'Loonheffing en overige premies'], bnRows, 'rp-bn') + `<div class="rp-leg"><i style="--c:var(--s3)"></i>Netto <i style="--c:var(--s1)"></i>Pensioenpremie <i style="--c:var(--s4)"></i>Loonheffing en overige premies</div>`,
+    'Pensioenpremie: het werknemersdeel van alle premies uit het tabblad pensioen (ouderdom, nabestaanden, arbeidsongeschiktheid, AOV). Loonheffing en overige premies: bruto − netto − pensioenpremie.');
+
+  // ---- belasting ----
+  let sIB = '';
+  if (I && I.p.S) {
+    const q = (w, k) => (I.p[w] || {})[k];
+    const lines = [['Inkomen uit werk', 'werk'], ['Eigenwoningforfait', 'ewf'], ['Hillen-aftrek', 'hil', -1], ['Belastbaar inkomen box 1', 'bel'], ['Belasting volgens de schijven', 'b1'], ['Algemene heffingskorting', 'ahk', -1], ['Arbeidskorting', 'ak', -1], ['Beperking renteaftrek', 'ta'], ['Verschuldigd box 1', 'due'], ['Ingehouden loonheffing', 'lh'], ['Box 3', 'b3', -1], ['Terug (+) of bijbetalen (−)', 'eff']];
+    const ibRows = lines.filter(([, k]) => (q('S', k) || 0) || (q('E', k) || 0)).map(([lab, k, sg]) => row([lab, eurS((sg || 1) * (q('S', k) || 0)), eurS((sg || 1) * (q('E', k) || 0)), eurS((sg || 1) * ((q('S', k) || 0) + (q('E', k) || 0)))], k === 'eff' || k === 'due' ? 'b' : ''));
+    ibRows.splice(2, 0, row(['Hypotheekrente (aftrek)', eurS(-I.rente * I.shS), eurS(-I.rente * (1 - I.shS)), eurS(-I.rente)]));
+    let ewTxt = ''; try { IB_NOEW = true; const I0 = ibBest(Y).I; IB_NOEW = false; const t0 = ['S', 'E'].reduce((s, w) => s + ((I0.p[w] || {}).eff || 0), 0); ewTxt = ` Zonder eigen woning was de uitkomst ${eur(t0)} geweest: de woning ${t0 - agT >= 0 ? 'kostte' : 'leverde'} per saldo ${eur(Math.abs(t0 - agT))} aan belasting${t0 - agT >= 0 ? '' : ' op'}.`; } catch (e) { IB_NOEW = false; }
+    sIB = sec('ib', `Aangifte inkomstenbelasting ${Y}`, tbl(['', 'Sander', 'Ellen', 'Samen'], ibRows),
+      `Zoals de app de aangifte berekent, met de eigen woning voor ${PCT0.format(I.shS)} bij Sander (de gunstigste verdeling). WOZ ${eur(I.woz)}, rente ${eur(I.rente)}.${ewTxt} Kleine verschillen met de echte aanslag ontstaan door afronding en posten die de app niet kent.`);
+  }
+
+  // ---- sparen en uitgaven ----
+  const yrs = [Y - 2, Y - 1, Y].filter(y => A[y] && V[y] && V[y + 1] && V[y].spaar != null && V[y + 1].spaar != null);
+  const svY = y => { const q = by[y] || {}; return V[y + 1].spaar - V[y].spaar + (q.extra || 0) + (q.invest || 0) - (q.giften || 0); };
+  const spRows = [
+    row(['Netto inkomen', ...yrs.map(y => eur(A[y].tn))]),
+    row(['− Uitgaven (afgeleid)', ...yrs.map(y => eur(A[y].tn - svY(y) - ((by[y] || {}).rente || 0) - ((by[y] || {}).aflossing || 0)))]),
+    row(['− Hypotheekrente', ...yrs.map(y => eur((by[y] || {}).rente))]),
+    row(['− Gewone aflossing', ...yrs.map(y => eur((by[y] || {}).aflossing))]),
+    row(['= Spaarvermogen', ...yrs.map(y => eur(svY(y)))], 'b'),
+    row(['Spaarquote', ...yrs.map(y => PCT0.format(svY(y) / A[y].tn))]),
+    row(['Besteding: extra aflossing', ...yrs.map(y => eur((by[y] || {}).extra || 0))]),
+    row(['Besteding: investeringen', ...yrs.map(y => eur((by[y] || {}).invest || 0))]),
+    row(['Giften ontvangen', ...yrs.map(y => eur((by[y] || {}).giften || 0))]),
+    row(['Spaargeld 31 december', ...yrs.map(y => eur(V[y + 1].spaar))], 'b'),
+  ];
+  const sSp = sec('sp', 'Sparen en uitgaven', tbl(['', ...yrs.map(String)], spRows) + `<div class="rp-chart" id="rpSpaar"></div>`,
+    `Spaarvermogen = spaargeld eind van het jaar − spaargeld begin + extra aflossing + investeringen − giften: wat jullie overhielden, ongeacht waar het naartoe ging. De uitgaven zijn afgeleid: netto inkomen min spaarvermogen, rente en aflossing (dus inclusief alles wat niet apart in de Excel staat, zoals kinderbijslag en belastingteruggaaf). De grafiek toont het spaarvermogen van de afgelopen jaren.`);
+
+  // ---- vermogen ----
+  const vmRows = [
+    row(['Spaargeld', eur(v0.spaar), eur(v1.spaar), v0.spaar != null && v1.spaar != null ? eur(v1.spaar - v0.spaar) : '–']),
+    row(['WOZ-waarde huis', eur(v0.woz) + (v0.wozEst ? '*' : ''), eur(v1.woz) + (v1.wozEst ? '*' : ''), v0.woz != null && v1.woz != null ? eur(v1.woz - v0.woz) : '–']),
+    row(['− Hypotheek', eur(v0.hyp), eur(v1.hyp), v0.hyp != null && v1.hyp != null ? eur(v0.hyp - v1.hyp) : '–']),
+    row(['= Vermogen', eur(net0), eur(net1), net0 != null && net1 != null ? eur(net1 - net0) : '–'], 'b'),
+  ];
+  const est = v0.wozEst || v1.wozEst;
+  const sVm = sec('vm', 'Vermogen', tbl(['', `1 jan ${Y}`, `1 jan ${Y + 1}`, 'verschil'], vmRows) + `<div class="rp-chart" id="rpVerm"></div><div class="rp-leg"><i style="--c:var(--s3)"></i>Vermogen <i style="--c:var(--s1)"></i>Spaargeld <i style="--c:var(--s2)"></i>Hypotheek</div>`,
+    `Vermogen = spaargeld + WOZ-waarde − hypotheek, op 1 januari. Pensioen en spaarpolissen buiten de Excel tellen niet mee.${est ? ' * WOZ geschat door de app (de beschikking is er nog niet).' : ''} De groei komt uit sparen, aflossen en de waardeontwikkeling van het huis.`);
+
+  // ---- hypotheek ----
+  const sHy = r.hyp != null || r.rente != null ? sec('hy', 'Hypotheek', tbl(['', String(Y)], [
+    row(['Stand 1 januari', eur(v0.hyp)]), row(['Betaalde rente', eur(r.rente)]), row(['Gewone aflossing', eur(r.aflossing)]),
+    row(['Extra aflossing', eur(r.extra || 0) + (r.extra ? ` (${MAANDEN ? MAANDEN[(r.extraMaand || (DATA.proj && DATA.proj.em) || 12) - 1] : ''})` : '')]),
+    row(['Stand 31 december', eur(r.hyp)], 'b'), row(['Maandlast eind van het jaar', eur(r.maandlast)])]),
+    r.hypHow ? esc(r.hypHow) + '.' : '') : '';
+
+  // ---- pensioen ----
+  let sPe = '';
+  try {
+    const Q = pensParams(Y), pr = [];
+    for (const [w, n] of [['S', 'Sander'], ['E', 'Ellen']]) { const p = pensPerson(w, Y); if (!p) continue; const nt = pensNet(p.exp, Q).net;
+      pr.push(row([n, eur(prem(w)), eur(p.exp), eur(nt / 12), p.aow ? new Date(p.aow).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' }) : '–'])); }
+    if (pr.length) sPe = sec('pe', 'Pensioen', tbl(['', `Premie ${Y}`, 'ABP verwacht (bruto/jaar)', 'Netto per maand met AOW', 'AOW vanaf'], pr),
+      'Premie: werknemersdeel van alle pensioenpremies in dit jaar. ABP verwacht: uit het pensioenoverzicht (parameters), in prijzen van nu. Netto per maand: ABP plus AOW voor samenwonenden, na belasting en Zvw-bijdrage, met de regels van dit jaar.');
+  } catch (e) { }
+
+  // ---- vooruitblik ----
+  const aN = A[Y + 1], rN = by[Y + 1] || {};
+  const vb = [];
+  if (aN) vb.push(`Netto inkomen ${Y + 1}: naar verwachting ${eur(aN.tn)} (${ch(aN.tn, a.tn)}), met de cao-verhogingen die al bekend zijn.`);
+  if (rN.svEst != null) vb.push(`Verwacht spaarvermogen ${Y + 1}: ${eur(rN.svEst)}.`);
+  if (rN.extra) vb.push(`Geplande extra aflossing: ${eur(rN.extra)}.`);
+  const sVb = vb.length ? sec('vb', `Vooruitblik ${Y + 1}`, `<ul class="rp-hl">${vb.map(t => `<li>${t}</li>`).join('')}</ul>`, 'Schattingen van de app; ze veranderen zodra de echte cijfers in de Excel staan.') : '';
+
+  R.innerHTML = `<div class="rp-bar"><button class="btn" type="button" id="rpPrint">Afdrukken / pdf</button><button class="btn" type="button" id="rpClose" style="background:transparent;color:var(--ink);border-color:var(--line)">Sluiten</button></div>
+    <div class="rp-page"><header class="rp-head"><div class="rp-kick">Onze financiën</div><h1>Jaaroverzicht ${Y}</h1><div class="rp-sub">Sander en Ellen · gemaakt op ${TODAY.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}</div></header>
+    ${sKern}${sInk}${sBN}${sIB}${sSp}${sVm}${sHy}${sPe}${sVb}
+    <footer class="rp-foot">Gemaakt met de app Onze financiën (versie ${APP_VERSION}) uit ${esc(DATA.fileName || 'financieel_overzicht.xlsx')}. Bedragen in euro's, afgerond.</footer></div>`;
+  document.body.classList.add('report-open'); R.scrollTop = 0;
+  // grafieken
+  try {
+    const M = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'], vs = {}, ve = {};
+    rows.forEach(h => { const m = M[new Date(h.d).getUTCMonth()]; vs[m] = (vs[m] || 0) + (h.sn || 0); ve[m] = (ve[m] || 0) + (h.en || 0); });
+    barChart($('#rpMaand'), M, [{ name: 'Sander', color: '--s1', values: vs, on: true }, { name: 'Ellen', color: '--s2', values: ve, on: true }], { stack: true, fmt: eur, yFmt: compactEur, height: 190, label: 'netto per maand' });
+  } catch (e) { console.error(e); }
+  try {
+    const ys = Object.keys(V).map(Number).filter(y => y > Y - 10 && y < Y + 1 && V[y + 1] && V[y].spaar != null && V[y + 1].spaar != null).sort((p, q) => p - q);
+    const vals = {}; ys.forEach(y => vals[y] = svY(y));
+    barChart($('#rpSpaar'), ys.map(String), [{ name: 'Spaarvermogen', color: '--s3', values: Object.fromEntries(ys.map(y => [String(y), vals[y]])), on: true }], { fmt: eur, yFmt: compactEur, height: 180, label: 'spaarvermogen per jaar' });
+  } catch (e) { console.error(e); }
+  try {
+    const ys = Object.keys(V).map(Number).filter(y => y > Y - 10 && y <= Y + 1 && V[y].net != null).sort((p, q) => p - q);
+    lineChart($('#rpVerm'), [
+      { name: 'Vermogen', color: '--s3', points: ys.map(y => ({ x: y, y: V[y].net })) },
+      { name: 'Spaargeld', color: '--s1', points: ys.filter(y => V[y].spaar != null).map(y => ({ x: y, y: V[y].spaar })) },
+      { name: 'Hypotheek', color: '--s2', points: ys.filter(y => V[y].hyp != null).map(y => ({ x: y, y: V[y].hyp })) }],
+      { xFmt: String, tipTitle: y => '1 januari ' + y, yFmt: compactEur, tipFmt: eur, height: 200, label: 'vermogen' });
+  } catch (e) { console.error(e); }
+  const close = () => { document.body.classList.remove('report-open'); R.innerHTML = ''; if (prevTheme == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', prevTheme); };
+  $('#rpClose').addEventListener('click', close);
+  $('#rpPrint').addEventListener('click', () => window.print());
+}
+{ const b = document.getElementById('reportBtn'); if (b) b.addEventListener('click', () => { const s = document.getElementById('reportYear'); openReport(+(s && s.value) || THIS_YEAR - 1); });
+  const fillYears = () => { const s = document.getElementById('reportYear'); if (!s || !DATA) return; const ys = reportYears(); s.innerHTML = ys.slice(0, 8).map(y => `<option value="${y}">${y}</option>`).join(''); };
+  document.addEventListener('visibilitychange', fillYears); window.__fillReportYears = fillYears; }
+
 // ===== Inkomen na pensioen =====
 // regels voor AOW-gerechtigden (2026); staan ze in het tabblad parameters, dan gaan die voor
 const PENS_DEF = { aow_bruto_maand: 1122.12, aow_vakantiegeld_maand: 76.10, schijf1_tarief_aow: 0.1785, ahk_max_aow: 1556, ahk_afbouw_pct_aow: 0.03195,
@@ -4956,6 +5175,7 @@ function renderAll() {
   initChartTools();
   recomputeVerm();
   try { refreshAppPosts(); } catch (e) { console.error(e); }
+  try { window.__fillReportYears && window.__fillReportYears(); } catch (e) { }
   renderWerkelijk();
   renderKpis(); renderBNInputs(); renderBN(); renderMaand();
   renderCharts();
@@ -5032,7 +5252,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 09:50';
+const APP_VERSION = '2027-01-01 15:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
