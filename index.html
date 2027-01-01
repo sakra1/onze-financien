@@ -135,6 +135,8 @@ body.nodata main > section { display: none !important; }
 .tiles3 { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tiles3 .tile { padding: 10px; }
 #sec-schat { min-width: 0; }
+/* breedte van de kaart aanhouden, ook als de tabel breder is: dan scrolt de tabel binnen de kaart */
+#schatList { width: 0; min-width: 100%; }
 #schatList .tablewrap { overflow-x: auto; max-width: 100%; }
 table.schat { font-size: 12px; font-variant-numeric: tabular-nums; width: 100%; }
 table.schat th, table.schat td { padding: 5px 3px; }
@@ -325,7 +327,8 @@ input.xl.lab:focus { border: 1.5px solid #107c41; border-radius: 8px; padding: 4
 .tip .r { display: flex; justify-content: space-between; gap: 12px; }
 .tip .r i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--c); }
 details.table summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
-.tablewrap { overflow-x: auto; margin-top: 8px; }
+.tablewrap { overflow-x: auto; margin-top: 8px; max-width: 100%; min-width: 0; contain: paint; -webkit-overflow-scrolling: touch; }
+.card { min-width: 0; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; }
@@ -5028,7 +5031,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 09:20';
+const APP_VERSION = '2027-01-01 09:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
