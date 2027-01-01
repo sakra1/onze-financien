@@ -499,6 +499,7 @@ body.report-open #report { display: block; position: fixed; inset: 0; overflow: 
 .rp-tile .v { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .rp-tile .s { font-size: 11.5px; color: #7a8693; margin-top: 2px; }
 .rp-hl { margin: 12px 0 0; padding-left: 18px; }
+.rp-story p { margin: 0 0 6px; }
 .rp-hl li { margin: 3px 0; }
 .rp-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
 .rp-t th { font-weight: 600; color: #4b5866; font-size: 12px; text-align: left; padding: 4px 6px; border-bottom: 1px solid #dfe4ea; }
@@ -4887,7 +4888,7 @@ function openReport(Y) {
   if (kk != null) hl.push(`Het netto inkomen steeg met ${pct(gN)}, de inflatie was ${pct(infl)}: jullie koopkracht ${kk >= 0 ? 'nam toe' : 'nam af'} met ${pct(kk).replace(/^[+−]/, '')}.`);
   if (sv != null) hl.push(`Jullie spaarden ${eur(sv)}: ${PCT0.format(sq)} van wat er netto binnenkwam${r.extra ? `, waarvan ${eur(r.extra)} als extra aflossing op de hypotheek` : ''}.`);
   if (pos != null) hl.push(`Met ${eur(a.tb)} bruto zat jullie huishouden rond percentiel ${Math.round(pos)} van alle huishoudens${PXy.est ? ' (geschat)' : ''}.`);
-  const sKern = sec('kern', `Kerncijfers ${Y}`, `<div class="rp-tiles">${tiles}</div>${hl.length ? `<ul class="rp-hl">${hl.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}`);
+  const sKern = sec('kern', `Kerncijfers ${Y}`, `<div class="rp-tiles">${tiles}</div>`);
 
   // ---- inkomen ----
   const inkRows = [
@@ -4944,10 +4945,70 @@ function openReport(Y) {
     row(['− Hypotheek', eur(v0.hyp), eur(v1.hyp), v0.hyp != null && v1.hyp != null ? eur(v0.hyp - v1.hyp) : '–']),
     row(['= Vermogen', eur(net0), eur(net1), net0 != null && net1 != null ? eur(net1 - net0) : '–'], 'b'),
   ];
+
+  // ---- pensioen als bezit (schatting) ----
+  const pensVal = {}; let pensNote = '';
+  try {
+    const rr = num(paramsFor(Y).pensioen_rekenrente) ?? 0.015, LL = num(paramsFor(Y).pensioen_jaren_na_aow) ?? 20;
+    for (const w of ['S', 'E']) {
+      const p = pensPerson(w, Y); if (!p || !p.exp || !p.aow) continue;
+      const ys = Object.keys(DATA.pens || {}).map(Number).filter(y => (DATA.pens[y][w] || 0) > 0);
+      if (!ys.length) continue;
+      const start = Math.min(...ys), aowY = new Date(p.aow).getUTCFullYear() + new Date(p.aow).getUTCMonth() / 12;
+      const frac = Math.min(1, Math.max(0, (Y + 1 - start) / (aowY - start))), T = Math.max(0, aowY - (Y + 1));
+      let af = 0; for (let t = 0; t < LL; t++) af += Math.pow(1 + rr, -(T + t));
+      pensVal[w] = { acc: p.exp * frac, val: p.exp * frac * af, start, frac, T };
+    }
+    if (Object.keys(pensVal).length) pensNote = ` Pensioen (schatting): het deel van het verwachte ABP-pensioen dat al is opgebouwd (dienstjaren tot nu gedeeld door dienstjaren tot de AOW-leeftijd), omgerekend naar een bedrag van nu: ${LL} jaar uitkering na de AOW-leeftijd, verdisconteerd met ${NUM1f(rr * 100, 1)}% per jaar boven de inflatie. Een grove benadering: het ABP rekent met eigen sterftetafels en rente, en de AOW telt niet mee.`;
+  } catch (e) { }
+  const pvT = Object.values(pensVal).reduce((t, x) => t + x.val, 0);
+  if (pvT > 0) {
+    vmRows.push(row([`+ Opgebouwd pensioen Sander${pensVal.S ? ` (${eur(pensVal.S.acc)} per jaar)` : ''}`, '', pensVal.S ? eur(pensVal.S.val) : '–', '']));
+    vmRows.push(row([`+ Opgebouwd pensioen Ellen${pensVal.E ? ` (${eur(pensVal.E.acc)} per jaar)` : ''}`, '', pensVal.E ? eur(pensVal.E.val) : '–', '']));
+    vmRows.push(row(['= Vermogen inclusief pensioen', '', eur((net1 || 0) + pvT), ''], 'b'));
+  }
+
+  // ---- kengetallen ----
+  const kg = y => {
+    const q = by[y] || {}, a_ = A[y], w0 = V[y] || {}, w1 = V[y + 1] || {};
+    if (!a_ || w1.spaar == null || w0.spaar == null) return null;
+    const s_ = svY(y), u_ = a_.tn - s_ - (q.rente || 0) - (q.aflossing || 0);
+    return { sq: s_ / a_.tn, hq: ((q.rente || 0) + (q.aflossing || 0)) / a_.tn, ltv: w1.woz ? (w1.hyp || 0) / w1.woz : null, lti: (w1.hyp || 0) / a_.tb,
+      buf: u_ > 0 ? w1.spaar / u_ : null, vi: w1.net != null ? w1.net / a_.tn : null, gr: w0.net && w1.net != null ? w1.net / w0.net - 1 : null };
+  };
+  const k1 = kg(Y), k0 = kg(Y - 1);
+  const kgDefs = [['Spaarquote', 'sq', x => PCT0.format(x), 'deel van het netto inkomen dat jullie overhielden'],
+    ['Hypotheeklasten', 'hq', x => PCT1.format(x), 'rente en gewone aflossing als deel van het netto inkomen'],
+    ['Hypotheek ten opzichte van de WOZ', 'ltv', x => PCT1.format(x), 'op 31 december; banken lenen tot 100%'],
+    ['Hypotheek ten opzichte van bruto inkomen', 'lti', x => NUM1f(x, 2) + '×', 'banken lenen doorgaans tot 4 à 5 keer het bruto inkomen'],
+    ['Buffer', 'buf', x => NUM1f(x, 1) + ' jaar', 'spaargeld in jaren uitgaven'],
+    ['Vermogen', 'vi', x => NUM1f(x, 1) + ' jaar', 'vermogen in jaren netto inkomen'],
+    ['Groei vermogen', 'gr', x => pct(x), 'in dit jaar']];
+  const sKg = k1 ? sec('kg', 'Kengetallen', tbl(['', String(Y), String(Y - 1), ''], kgDefs.map(([l, k, f, t]) => row([l, k1[k] == null ? '–' : f(k1[k]), k0 && k0[k] != null ? f(k0[k]) : '–', `<span class="rp-m" style="display:block;text-align:left;white-space:normal">${t}</span>`]))),
+    'Zoals een bedrijf zijn solvabiliteit en rendement noemt: een paar verhoudingsgetallen om jaren met elkaar en met gangbare normen te vergelijken.') : '';
+
+  // ---- het jaar in het kort ----
+  const vt = [];
+  { const fst = (w, k) => { const xs = rows.map(h => h[k]).filter(v => v != null); return xs.length ? [xs[0], xs[xs.length - 1]] : null; };
+    for (const [w, n, kb, kf] of [['S', 'Sander', 'bs', 'fs'], ['E', 'Ellen', 'be', 'fe']]) {
+      const b = fst(w, kb), f = fst(w, kf);
+      if (f && Math.abs(f[1] - f[0]) > 0.005) vt.push(`${n} ging van ${NUM1f(f[0], 2)} naar ${NUM1f(f[1], 2)} fte.`);
+      if (b && f && b[0] && f[0] && f[1]) { const g = (b[1] / f[1]) / (b[0] / f[0]) - 1; if (Math.abs(g) > 0.003) vt.push(`Het salaris van ${n} (omgerekend naar voltijd) ${g > 0 ? 'steeg' : 'daalde'} in de loop van het jaar met ${pct(Math.abs(g)).replace(/^[+−]/, '')}.`); }
+    }
+    if (a0) vt.push(`Samen kwam er ${eur(a.tn)} netto binnen, ${a.tn >= a0.tn ? eur(a.tn - a0.tn) + ' meer' : eur(a0.tn - a.tn) + ' minder'} dan in ${Y - 1}${infl != null ? `, bij een inflatie van ${pct(infl)}` : ''}.`);
+    if (sv != null) vt.push(`Jullie hielden ${eur(sv)} over (${PCT0.format(sq)}). Daarvan ging ${r.extra ? eur(r.extra) + ' naar een extra aflossing' : 'niets naar extra aflossing'}${r.invest ? `, ${eur(r.invest)} naar investeringen` : ''} en groeide het spaargeld met ${eur((v1.spaar || 0) - (v0.spaar || 0))}${r.giften ? `, mede door ${eur(r.giften)} aan giften` : ''}.`);
+    if (r.extra && v1.hyp != null) vt.push(`De hypotheek daalde van ${eur(v0.hyp)} naar ${eur(v1.hyp)}${r.maandlast ? `; de maandlast is nu ${eur(r.maandlast)}` : ''}.`);
+    if (v0.woz && v1.woz && Math.abs(v1.woz - v0.woz) > 1) vt.push(`De WOZ-waarde ${v1.woz > v0.woz ? 'steeg' : 'daalde'} met ${eur(Math.abs(v1.woz - v0.woz))}${v1.wozEst ? ' (geschat)' : ''}.`);
+    if (net0 != null && net1 != null) vt.push(`Per saldo groeide het vermogen met ${eur(net1 - net0)} tot ${eur(net1)}${pvT > 0 ? `, of ongeveer ${eur(net1 + pvT)} als je het opgebouwde pensioen meetelt` : ''}.`);
+    if (kk != null) vt.push(hl[0]);
+    if (pos != null) vt.push(hl[hl.length - 1]);
+    if (agT != null) vt.push(`Volgens de berekening van de app ${agT >= 0 ? `krijgen jullie ${eur(agT)} terug` : `betalen jullie ${eur(-agT)} bij`} over ${Y}.`);
+  }
+  const sVt = vt.length ? sec('vt', `${Y} in het kort`, `<div class="rp-story">${vt.map(t => `<p>${t}</p>`).join('')}</div>`) : '';
+
   const est = v0.wozEst || v1.wozEst;
   const sVm = sec('vm', 'Vermogen', tbl(['', `1 jan ${Y}`, `1 jan ${Y + 1}`, 'verschil'], vmRows) + `<div class="rp-chart" id="rpVerm"></div><div class="rp-leg"><i style="--c:var(--s3)"></i>Vermogen <i style="--c:var(--s1)"></i>Spaargeld <i style="--c:var(--s2)"></i>Hypotheek</div>`,
-    `Vermogen = spaargeld + WOZ-waarde − hypotheek, op 1 januari. Pensioen en spaarpolissen buiten de Excel tellen niet mee.${est ? ' * WOZ geschat door de app (de beschikking is er nog niet).' : ''} De groei komt uit sparen, aflossen en de waardeontwikkeling van het huis.`);
-
+    `Vermogen = spaargeld + WOZ-waarde − hypotheek, op 1 januari. Spaarpolissen buiten de Excel tellen niet mee.${est ? ' * WOZ geschat door de app (de beschikking is er nog niet).' : ''} De groei komt uit sparen, aflossen en de waardeontwikkeling van het huis.${pensNote}`);
   // ---- hypotheek ----
   const sHy = r.hyp != null || r.rente != null ? sec('hy', 'Hypotheek', tbl(['', String(Y)], [
     row(['Stand 1 januari', eur(v0.hyp)]), row(['Betaalde rente', eur(r.rente)]), row(['Gewone aflossing', eur(r.aflossing)]),
@@ -4975,7 +5036,7 @@ function openReport(Y) {
 
   R.innerHTML = `<div class="rp-bar"><button class="btn" type="button" id="rpPrint">Afdrukken / pdf</button><button class="btn" type="button" id="rpClose" style="background:transparent;color:var(--ink);border-color:var(--line)">Sluiten</button></div>
     <div class="rp-page"><header class="rp-head"><div class="rp-kick">Onze financiën</div><h1>Jaaroverzicht ${Y}</h1><div class="rp-sub">Sander en Ellen · gemaakt op ${TODAY.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}</div></header>
-    ${sKern}${sInk}${sBN}${sIB}${sSp}${sVm}${sHy}${sPe}${sVb}
+    ${sVt}${sKern}${sInk}${sBN}${sIB}${sSp}${sVm}${sKg}${sHy}${sPe}${sVb}
     <footer class="rp-foot">Gemaakt met de app Onze financiën (versie ${APP_VERSION}) uit ${esc(DATA.fileName || 'financieel_overzicht.xlsx')}. Bedragen in euro's, afgerond.</footer></div>`;
   document.body.classList.add('report-open'); R.scrollTop = 0;
   // grafieken
@@ -5252,7 +5313,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 16:05';
+const APP_VERSION = '2027-01-01 16:40';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
