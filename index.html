@@ -2253,7 +2253,9 @@ function renderKpis(onlyKpis) {
       if (!NU || !NU.v0 || NU.v0.net == null) return 'overwaarde + spaargeld';
       const d = NU.net - NU.v0.net, pd = NU.pd.net;
       LIVE_CTRS = { netLive: { base: NU.net, t0: NU.t, pd }, owLive: { base: NU.woz - NU.hyp, t0: NU.t, pd: NU.pd.ow, plain: true }, spLive: { base: NU.spaar, t0: NU.t, pd: NU.pd.sp, plain: true } };
-      return `<span class="up">${d >= 0 ? '+' : '−'} ${eur(Math.abs(Math.round(d / 1000) * 1000))}</span> sinds 1 januari (${eur(NU.v0.net)})`;
+      // afronden op duizenden pas als het verschil groot genoeg is; begin januari anders steeds € 0
+      const st = Math.abs(d) >= 20000 ? 1000 : Math.abs(d) >= 2000 ? 100 : 10;
+      return `<span class="up">${d >= 0 ? '+' : '−'} ${eur(Math.abs(Math.round(d / st) * st))}</span> sinds 1 januari (${eur(NU.v0.net)})`;
     })()}</em>${cur && cur.net > 0 ? (() => { const ow = Math.max(0, cur.woz - cur.hyp), sp = Math.max(0, cur.spaar), T = ow + sp || 1;
       return `<div class="split" aria-hidden="true"><i class="o" style="width:${(ow / T * 100).toFixed(1)}%"></i><i class="p" style="width:${(sp / T * 100).toFixed(1)}%"></i></div>
       <div class="split-leg"><span><i class="dot o"></i>overwaarde ${PCT0.format(ow / T)}</span><span><i class="dot p"></i>spaargeld ${PCT0.format(sp / T)}</span></div>`; })() : ''}</div>
@@ -5342,7 +5344,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rend
 /* ================= zelf bijwerken =================
    Een app op het beginscherm houdt een oude versie vast. Bij het openen vergelijkt de app zijn
    versienummer met dat van de versie op GitHub, en herlaadt zichzelf als die nieuwer is. */
-const APP_VERSION = '2027-01-01 17:30';
+const APP_VERSION = '2027-01-02 12:45';
 // opruimen: kaartgegevens van een eerdere versie
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('of-geo-')) localStorage.removeItem(k); } catch (e) { }
 $('#appVer').textContent = APP_VERSION;
